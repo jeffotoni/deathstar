@@ -52,8 +52,8 @@ export class AssetManager {
   private classicPlayerShip(root: TransformNode) {
     const hull = this.material('ivory alloy', '#c3d9e7');
     const dark = this.material('carbon', '#182533');
-    const trim = this.material('teal trim', '#69f4ee', 0.9);
-    const engine = this.material('ion drive', '#73eaff', 4);
+    const trim = this.material('teal trim', '#69f4ee', 0.6);
+    const engine = this.material('ion drive', '#73eaff', 2.7);
     const body = MeshBuilder.CreateCylinder('tapered fuselage', { height: 5.8, diameterTop: 0.16, diameterBottom: 1.6, tessellation: 6 }, this.scene);
     body.rotation.x = Math.PI / 2; body.parent = root; body.material = hull; body.isPickable = false;
     this.box('keel', root, [0.9, 0.75, 3.2], [0, -0.25, -0.9], dark);
@@ -75,12 +75,12 @@ export class AssetManager {
   }
   private legoPlayerShip(root: TransformNode) {
     const blue = this.material('lego cobalt blue', '#1878ff', 0.18);
-    const blueLight = this.material('lego sky blue', '#35c9ff', 0.35);
+    const blueLight = this.material('lego sky blue', '#35c9ff', 0.28);
     const navy = this.material('lego deep blue', '#10366f', 0.08);
-    const yellow = this.material('lego golden yellow', '#ffd43b', 0.55);
-    const orange = this.material('lego orange accent', '#ff8b2b', 0.75);
-    const engine = this.material('lego white thruster', '#f5ffff', 5.2);
-    const canopy = this.material('lego cockpit glass', '#72eaff', 1.8);
+    const yellow = this.material('lego golden yellow', '#ffd43b', 0.32);
+    const orange = this.material('lego orange accent', '#ff8b2b', 0.45);
+    const engine = this.material('lego white thruster', '#f5ffff', 3.0);
+    const canopy = this.material('lego cockpit glass', '#72eaff', 1.0);
     canopy.alpha = 0.82; canopy.backFaceCulling = false;
 
     // The player ship is deliberately made from readable, toy-like blocks.

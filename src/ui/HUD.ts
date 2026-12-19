@@ -9,11 +9,32 @@ import type { VisualStyle } from '../visual/VisualStyle';
 
 export type Screen = 'menu' | 'intro' | 'playing' | 'pause' | 'victory' | 'defeat';
 type MarkerView = { root: HTMLDivElement; label: HTMLSpanElement };
+const MENU_STORAGE_KEY = 'veu-menu-settings';
+
+function loadMenuSettings(): { ship?: PlayerShipVariant; visualStyle?: VisualStyle } {
+  try {
+    const raw = localStorage.getItem(MENU_STORAGE_KEY);
+    if (!raw) return {};
+    const stored = JSON.parse(raw) as { ship?: PlayerShipVariant; visualStyle?: VisualStyle };
+    return {
+      ship: stored.ship === 'lego' || stored.ship === 'classic' ? stored.ship : undefined,
+      visualStyle: stored.visualStyle === 'original' || stored.visualStyle === 'draft' ? stored.visualStyle : undefined,
+    };
+  } catch { return {}; }
+}
+
+function saveMenuSettings(ship: PlayerShipVariant, visualStyle: VisualStyle) {
+  try { localStorage.setItem(MENU_STORAGE_KEY, JSON.stringify({ version: 1, ship, visualStyle })); } catch { /* Storage can be unavailable in privacy mode. */ }
+}
 
 export class HUD {
   onStart: (fast: boolean) => void = () => {};
   onResume = () => {};
+  onPause = () => {};
   onRestart = () => {};
+  onHelp = () => {};
+  onCustomize = () => {};
+  onTouchControlsChanged = () => {};
   onShipSelect: (variant: PlayerShipVariant) => void = () => {};
   onVisualStyle: (style: VisualStyle) => void = () => {};
   onVolume: (bus: 'master' | 'music' | 'sfx', value: number) => void = () => {};
@@ -34,13 +55,17 @@ export class HUD {
   private markerViews: MarkerView[] = [];
   private shieldVisible = false;
   private audioMuted = false;
-  private selectedShip: PlayerShipVariant = 'lego';
-  private selectedVisualStyle: VisualStyle = 'original';
+  private selectedShip: PlayerShipVariant = loadMenuSettings().ship ?? 'lego';
+  private selectedVisualStyle: VisualStyle = loadMenuSettings().visualStyle ?? 'original';
+  private trainingVisible = false;
+  private touchControlsEnabled = false;
+  private pauseOverlayVisible = false;
+  private customizationOpen = false;
   private helpKeyHandler = (event: KeyboardEvent) => {
-    if (this.currentScreen !== 'playing' || event.repeat || event.target instanceof HTMLInputElement) return;
+    if (!['playing', 'pause'].includes(this.currentScreen) || event.repeat || event.target instanceof HTMLInputElement) return;
     if (event.code === 'KeyH') {
       event.preventDefault();
-      this.toggleControlsHelp();
+      this.onHelp();
     }
   };
   debug = CONFIG.debug;
@@ -61,7 +86,7 @@ export class HUD {
       <header class="topbar"><a class="wordmark" href="./" aria-label="${t('brand.start')}"><span class="brand-icon"><i>∨</i></span><span class="brand-name">${t('brand.name')}</span><span class="brand-sub">${t('brand.sub')}</span></a><div class="build"><span class="status-dot"></span> ${t('systems.online')} <span class="divider">/</span> <span id="backend">${this.backend}</span></div><div class="locale-toggle" aria-label="${t('locale.select')}">${this.localeButtons()}</div></header>
       <section id="menu" class="screen menu">
         <div class="menu-hero">
-          <div class="menu-copy"><div class="eyebrow menu-chapter"><span class="line"></span><span>${t('menu.chapter')}</span></div><h1>${t('menu.title')}</h1><p class="lead">${t('menu.lead')}</p></div>
+          <div class="menu-copy"><div class="eyebrow menu-chapter"><span class="line"></span><span>${t('brand.sub')}</span></div><h1>${t('brand.name')}</h1><p class="lead">${t('menu.lead')}</p></div>
           <div class="menu-stage">
             <aside class="ship-preview" aria-label="${t('menu.preview')}">
               <div class="preview-frame"><i></i><i></i><i></i><i></i><span class="preview-axis axis-x"></span><span class="preview-axis axis-y"></span></div>
@@ -79,14 +104,14 @@ export class HUD {
                 </div>
                 <button type="button" class="ship-cycle" data-ship-cycle="next" aria-label="${t('menu.next-ship')}">›</button>
               </div></div>
-              <div class="launch-panel">
-                <div class="launch-ready"><i class="status-dot"></i><span>${t('menu.ready')}</span></div>
-                <div class="mission-meta"><span>${t('menu.mission')}</span><span>${t('menu.open-space')}</span><span>${t('menu.duration')}</span></div>
-                <details class="mission-options mission-config"><summary>${t('menu.configure')}</summary><div class="mission-config-body"><div class="visual-style-picker"><div class="visual-style-heading"><span>${t('menu.visual-style')}</span><span>${t('menu.visual-style-count')}</span></div><div class="visual-options">
+              <div class="visual-style-picker direct-style-picker"><div class="visual-style-heading"><span>${t('menu.visual-style')}</span><span>${t('menu.visual-style-count')}</span></div><div class="visual-options">
                   ${this.visualOption('original', 'menu.visual-original', 'menu.visual-original-description')}
                   ${this.visualOption('draft', 'menu.visual-draft', 'menu.visual-draft-description')}
-                </div></div><label class="test-option"><input id="fast" type="checkbox"><span><b>${t('menu.test-flight')}</b><small>${t('menu.test-flight-description')}</small></span></label></div></details>
+                </div></div>
+              <div class="launch-panel">
+                <div class="launch-ready"><i class="status-dot"></i><span>${t('menu.ready')}</span></div>
                 <button id="start" class="primary launch-primary"><span class="launch-copy">${t('menu.start')}</span><span class="launch-arrow">↗</span></button>
+                <details class="mission-options mission-config"><summary>${t('menu.configure')}</summary><div class="mission-config-body"><label class="test-option"><input id="fast" type="checkbox"><span><b>${t('menu.test-flight')}</b><small>${t('menu.test-flight-description')}</small></span></label></div></details>
               </div>
               <div class="console-footer"><span>${t('menu.footer-story')}</span><span>${t('menu.footer-prototype')} <b>0.1</b></span></div>
             </div>
@@ -98,7 +123,7 @@ export class HUD {
         <div class="mission-block"><div class="eyebrow"><span class="mission-label">${t('hud.operation')}</span><span id="mission-time">00:00</span></div><h3 id="stage-title">${stageTitle(0)}</h3><p id="objective">${stageObjective(0)}</p><div class="stage-track">${STAGES.map((_, i) => `<i data-stage="${i}"></i>`).join('')}</div></div>
         <div class="combat-stats"><span class="tiny-label">${t('hud.kills')}</span><strong id="kills">00</strong><span class="tiny-label">${t('hud.score')} <b id="score">00000</b></span></div>
         <div id="boss-info" class="hidden"><span class="eyebrow">${t('hud.capital-ship')}</span><strong id="boss-objective"></strong></div>
-        <div id="crosshair"><span></span><i></i><b></b></div><div id="aim-cursor"></div><div id="hitmarker">×</div><div id="threat-warning"><span>${t('hud.incoming')}</span></div><div id="solar-warning"><span>${t('hud.solar-hazard')}</span><i></i></div><div id="markers"></div><div id="target-arrow" class="hidden">△<span>${t('hud.target')}</span></div>
+        <div id="crosshair"><span></span><i></i><b></b></div><div id="aim-cursor"></div><div id="hitmarker">×</div><div id="training-hint" class="training-hint ${this.trainingVisible ? '' : 'hidden'}" role="status" aria-live="polite">${t('training.hint')}</div><div id="threat-warning"><span>${t('hud.incoming')}</span></div><div id="solar-warning"><span>${t('hud.solar-hazard')}</span><i></i></div><div id="markers"></div><div id="target-arrow" class="hidden">△<span>${t('hud.target')}</span></div>
         <div id="toast"><span class="tiny-label">${t('hud.communication')}</span><p id="toast-text"></p></div>
         <div class="bottom-hud">
           <div class="ship-status"><div class="panel-heading"><span class="ship-symbol">⋀</span><div><strong id="hud-ship-name">${t(this.selectedShip === 'lego' ? 'menu.lego-name' : 'menu.classic-name')}</strong><span>${t('hud.ship-status')}</span></div></div><div class="meter-row"><label>${t('hud.shield')}</label><div class="meter"><i id="shield-bar"></i></div><b id="shield-value">120</b></div><div class="meter-row hull"><label>${t('hud.hull')}</label><div class="meter"><i id="hull-bar"></i></div><b id="hull-value">100</b></div><div class="shield-toggle"><kbd>V</kbd><span id="shield-visibility">${t(this.shieldVisible ? 'hud.shield-visible' : 'hud.shield-hidden')}</span></div></div>
@@ -109,25 +134,40 @@ export class HUD {
         <div class="control-strip"><span><kbd>MOUSE</kbd> ${t('hud.direction')}</span><span><kbd>ARROWS</kbd> ${t('hud.turn-pitch')}</span><span><kbd>W S</kbd> ${t('hud.throttle')}</span><span><kbd>A D</kbd> ${t('hud.roll')}</span><span><kbd>Q E</kbd> ${t('hud.lateral')}</span><span><kbd>ESPAÇO</kbd> ${t('hud.dodge')}</span><span><kbd>F / TAB</kbd> ${t('hud.lock-target')}</span><span><kbd>ESC</kbd> ${t('hud.pause')}</span></div>
         <button id="audio-toggle" class="audio-toggle" type="button" aria-pressed="${this.audioMuted}" aria-label="${t(this.audioMuted ? 'hud.audio-unmute' : 'hud.audio-mute')}" title="${t(this.audioMuted ? 'hud.audio-unmute' : 'hud.audio-mute')}">${this.audioMuted ? '🔇' : '🔊'}</button>
         <button id="controls-help-toggle" class="controls-help-toggle" type="button" aria-expanded="false" aria-controls="controls-help" aria-label="${t('hud.controls')}" title="${t('hud.controls')}">?</button>
-        <div id="controls-help" class="controls-help hidden" role="dialog" aria-labelledby="controls-help-title">
-          <div class="controls-help-panel">
-            <div class="controls-help-heading"><div><span id="controls-help-title">${t('hud.controls')}</span><small>${t('hud.controls-shortcut')}</small></div><button id="controls-help-close" type="button" aria-label="${t('hud.close-controls')}">×</button></div>
-            <div class="controls-help-grid">
-              <span><kbd>MOUSE</kbd>${t('hud.direction')}</span><span><kbd>LMB</kbd>${t('hud.laser')}</span>
-              <span><kbd>RMB</kbd>${t('hud.plasma')}</span><span><kbd>ARROWS</kbd>${t('hud.turn-pitch')}</span>
-              <span><kbd>W S</kbd>${t('hud.throttle')}</span><span><kbd>A D</kbd>${t('hud.roll')}</span>
-              <span><kbd>Q E</kbd>${t('hud.lateral')}</span><span><kbd>SHIFT</kbd>${t('hud.boost-action')}</span>
-              <span><kbd>ESPAÇO</kbd>${t('hud.dodge')}</span><span><kbd>F / TAB</kbd>${t('hud.lock-target')}</span>
-              <span><kbd>V</kbd>${t('hud.shield-toggle')}</span><span><kbd>R</kbd>${t('hud.burst')}</span>
-              <span><kbd>M</kbd>${t('hud.mute')}</span><span><kbd>ESC</kbd>${t('hud.pause')}</span>
-              <span><kbd>H</kbd>${t('hud.help-action')}</span><span><kbd>F3</kbd>${t('hud.debug')}</span>
-            </div>
+        <button id="pause-toggle" class="pause-toggle" type="button" aria-label="${t('hud.pause')}" title="${t('hud.pause')}">Ⅱ</button>
+        <button id="customize-toggle" class="customize-toggle" type="button" aria-label="${t('hud.customize')}" title="${t('hud.customize')}">🎨</button>
+        <div id="target-info">${t('hud.no-target')} <span>· ${t('hud.lock')}</span></div><pre id="debug" class="hidden"></pre>
+        <div id="touch-controls" class="touch-controls hidden" aria-label="${t('hud.touch-controls')}">
+          <div id="touch-joystick" class="touch-joystick" role="application" aria-label="${t('hud.touch-joystick')}" tabindex="-1"><span id="touch-joystick-knob"></span></div>
+          <button id="touch-fire" class="touch-fire" type="button" aria-label="${t('hud.touch-fire')}"><span>●</span><small>${t('hud.touch-fire')}</small></button>
+          <div id="touch-actions" class="touch-actions" aria-label="${t('hud.touch-actions')}">
+            <button id="touch-shield" class="touch-action touch-shield" type="button" aria-pressed="${this.shieldVisible}" aria-label="${t('hud.touch-shield')}"><span>◈</span><small>V</small></button>
+            <button id="touch-boost" class="touch-action touch-boost" type="button" aria-label="${t('hud.touch-boost')}"><span>»</span><small>SHIFT</small></button>
+            <button id="touch-dodge" class="touch-action touch-dodge" type="button" aria-label="${t('hud.touch-dodge')}"><span>↻</span><small>SPACE</small></button>
+          </div>
+          <button id="touch-pause" class="touch-pause" type="button" aria-label="${t('hud.pause')}">Ⅱ</button>
+          <button id="touch-customize" class="touch-customize" type="button" aria-label="${t('hud.customize')}">🎨</button>
+        </div>
+      </section>
+      <div id="controls-help" class="controls-help hidden" role="dialog" aria-modal="true" aria-labelledby="controls-help-title">
+        <div class="controls-help-panel">
+          <div class="controls-help-heading"><div><span id="controls-help-title">${t('hud.controls')}</span><small>${t('hud.controls-shortcut')}</small></div><button id="controls-help-close" type="button" aria-label="${t('hud.close-controls')}">×</button></div>
+          <div class="controls-help-grid">
+            <span><kbd>MOUSE</kbd>${t('hud.direction')}</span><span><kbd>LMB</kbd>${t('hud.laser')}</span>
+            <span><kbd>RMB</kbd>${t('hud.plasma')}</span><span><kbd>ARROWS</kbd>${t('hud.turn-pitch')}</span>
+            <span><kbd>W S</kbd>${t('hud.throttle')}</span><span><kbd>A D</kbd>${t('hud.roll')}</span>
+            <span><kbd>Q E</kbd>${t('hud.lateral')}</span><span><kbd>SHIFT</kbd>${t('hud.boost-action')}</span>
+            <span><kbd>ESPAÇO</kbd>${t('hud.dodge')}</span><span><kbd>F / TAB</kbd>${t('hud.lock-target')}</span>
+            <span><kbd>V</kbd>${t('hud.shield-toggle')}</span><span><kbd>R</kbd>${t('hud.burst')}</span>
+            <span><kbd>M</kbd>${t('hud.mute')}</span><span><kbd>ESC</kbd>${t('hud.pause')}</span>
+            <span><kbd>H</kbd>${t('hud.help-action')}</span><span><kbd>N</kbd>${t('hud.switch-ship')}</span>
+            <span><kbd>T</kbd>${t('hud.switch-style')}</span><span><kbd>F3</kbd>${t('hud.debug')}</span>
           </div>
         </div>
-        <div id="target-info">${t('hud.no-target')} <span>· ${t('hud.lock')}</span></div><pre id="debug" class="hidden"></pre>
-      </section>
-      <section id="pause" class="screen centered hidden"><div class="eyebrow">${t('pause.eyebrow')}</div><h2>${t('pause.title')}</h2><p>${t('pause.text')}</p><button id="resume" class="primary">${t('pause.resume')} <span>↗</span></button><div class="locale-toggle pause-locale" aria-label="${t('locale.select')}">${this.localeButtons()}</div><div class="audio-settings">${(['master', 'music', 'sfx'] as const).map(bus => `<label>${t(`audio.${bus}`)}<input data-audio="${bus}" type="range" min="0" max="1" step="0.01" value="${audioValues.get(bus) ?? audioPreferences[bus]}"></label>`).join('')}</div><button id="restart-pause" class="text-button">${t('pause.restart')}</button></section>
+      </div>
+      <section id="pause" class="screen centered hidden"><div class="eyebrow">${t('pause.eyebrow')}</div><h2>${t('pause.title')}</h2><p>${t(this.touchControlsEnabled ? 'pause.text-touch' : 'pause.text')}</p><div id="pause-customization" class="pause-customization"><div class="pause-customization-heading"><span>${t('hud.customize')}</span><small>${t('hud.customize-hint')}</small></div><div class="pause-ship-options">${this.shipOption('lego', '01', 'menu.lego-name', 'menu.lego-role')}${this.shipOption('classic', '02', 'menu.classic-name', 'menu.classic-role')}</div><div class="pause-visual-options">${this.visualOption('original', 'menu.visual-original', 'menu.visual-original-description')}${this.visualOption('draft', 'menu.visual-draft', 'menu.visual-draft-description')}</div></div><button id="resume" class="primary">${t('pause.resume')} <span>↗</span></button><button id="pause-help" class="text-button">${t('hud.controls')}</button><div class="locale-toggle pause-locale" aria-label="${t('locale.select')}">${this.localeButtons()}</div><div class="audio-settings">${(['master', 'music', 'sfx'] as const).map(bus => `<label>${t(`audio.${bus}`)}<input data-audio="${bus}" type="range" min="0" max="1" step="0.01" value="${audioValues.get(bus) ?? audioPreferences[bus]}"></label>`).join('')}</div><button id="restart-pause" class="text-button">${t('pause.restart')}</button></section>
       <section id="result" class="screen centered hidden"><div id="result-label" class="eyebrow"></div><h2 id="result-title"></h2><p id="result-text"></p><div id="result-stats"></div><button id="restart" class="primary">${t('result.restart')} <span>↗</span></button></section>
+      <div class="orientation-hint" role="status" aria-live="polite"><span>↻</span>${t('hud.rotate-device')}</div>
       `;
 
     this.elements = {};
@@ -137,8 +177,13 @@ export class HUD {
     this.radar = (this.elements.radar as HTMLCanvasElement).getContext('2d')!;
     this.elements.start.onclick = () => this.onStart((this.elements.fast as HTMLInputElement).checked);
     this.elements['audio-toggle'].onclick = () => this.onAudioToggle();
-    this.elements['controls-help-toggle'].onclick = () => this.toggleControlsHelp();
-    this.elements['controls-help-close'].onclick = () => this.toggleControlsHelp(false);
+    this.elements['controls-help-toggle'].onclick = () => this.onHelp();
+    this.elements['pause-toggle'].onclick = () => this.onPause();
+    this.elements['customize-toggle'].onclick = () => this.onCustomize();
+    this.elements['controls-help-close'].onclick = () => this.onHelp();
+    this.elements['pause-help'].onclick = () => this.onHelp();
+    this.elements['touch-pause'].onclick = () => this.onPause();
+    this.elements['touch-customize'].onclick = () => this.onCustomize();
     this.elements.resume.onclick = () => this.onResume();
     this.elements.restart.onclick = this.elements['restart-pause'].onclick = () => this.onRestart();
     this.root.querySelectorAll<HTMLButtonElement>('[data-ship]').forEach(button => {
@@ -160,6 +205,9 @@ export class HUD {
     });
     if (this.resultData) this.renderResult(this.resultData.won, this.resultData.progression);
     if (this.toastMessage) this.elements['toast-text'].textContent = this.toastMessage;
+    this.setControlsHelp(this.controlsHelpOpen);
+    if (this.trainingVisible) this.trainingHint(true);
+    this.updateTouchControls();
   }
 
   private localeButtons() { return `<button type="button" data-locale="en-US">EN</button><span>/</span><button type="button" data-locale="pt-BR">PT-BR</button>`; }
@@ -176,7 +224,14 @@ export class HUD {
 
   private selectShip(variant: PlayerShipVariant) {
     if (variant === this.selectedShip) return;
+    this.setShipSelection(variant);
+    this.onShipSelect(variant);
+  }
+
+  setShipSelection(variant: PlayerShipVariant) {
+    if (variant === this.selectedShip) return;
     this.selectedShip = variant;
+    saveMenuSettings(this.selectedShip, this.selectedVisualStyle);
     this.root.querySelectorAll<HTMLButtonElement>('[data-ship]').forEach(button => {
       const active = button.dataset.ship === variant;
       button.classList.toggle('active', active); button.setAttribute('aria-pressed', String(active));
@@ -186,7 +241,8 @@ export class HUD {
     this.elements['selected-ship-name'].textContent = t(variant === 'lego' ? 'menu.lego-name' : 'menu.classic-name');
     this.elements['selected-ship-role'].textContent = t(variant === 'lego' ? 'menu.lego-role' : 'menu.classic-role');
     this.elements['selected-ship-label'].textContent = t('menu.ship-selected');
-    this.onShipSelect(variant);
+    const hudName = this.elements['hud-ship-name'];
+    if (hudName) hudName.textContent = t(variant === 'lego' ? 'menu.lego-name' : 'menu.classic-name');
   }
 
   private cycleShip(direction: number) {
@@ -197,7 +253,14 @@ export class HUD {
 
   private selectVisualStyle(style: VisualStyle) {
     if (style === this.selectedVisualStyle) return;
+    this.setVisualStyleSelection(style);
+    this.onVisualStyle(style);
+  }
+
+  setVisualStyleSelection(style: VisualStyle) {
+    if (style === this.selectedVisualStyle) return;
     this.selectedVisualStyle = style;
+    saveMenuSettings(this.selectedShip, this.selectedVisualStyle);
     this.root.querySelectorAll<HTMLButtonElement>('[data-visual-style]').forEach(button => {
       const active = button.dataset.visualStyle === style;
       button.classList.toggle('active', active); button.setAttribute('aria-pressed', String(active));
@@ -205,12 +268,44 @@ export class HUD {
       if (marker) marker.textContent = active ? '●' : '○';
     });
     this.root.classList.toggle('draft-visual', style === 'draft');
-    this.onVisualStyle(style);
   }
 
   private changeLocale(locale: Locale) {
     if (locale === getLocale()) return;
+    const pauseVisible = this.pauseOverlayVisible;
+    const customizationVisible = this.customizationOpen;
     setLocale(locale); this.render(); this.show(this.currentScreen);
+    if (pauseVisible) this.setPauseOverlay(true);
+    if (customizationVisible) this.setCustomizationOpen(true);
+    this.onTouchControlsChanged();
+  }
+
+  get touchJoystickElement() { return this.elements['touch-joystick']; }
+  get touchJoystickKnobElement() { return this.elements['touch-joystick-knob']; }
+  get touchFireElement() { return this.elements['touch-fire']; }
+  get touchBoostElement() { return this.elements['touch-boost']; }
+  get touchDodgeElement() { return this.elements['touch-dodge']; }
+  get touchShieldElement() { return this.elements['touch-shield']; }
+  get selectedShipVariant() { return this.selectedShip; }
+  get selectedVisualStyleValue() { return this.selectedVisualStyle; }
+
+  setTouchControlsEnabled(enabled: boolean) {
+    this.touchControlsEnabled = enabled;
+    this.root.classList.toggle('touch-enabled', enabled);
+    this.updateTouchControls();
+  }
+
+  setPauseOverlay(visible: boolean) {
+    this.pauseOverlayVisible = visible;
+    this.elements.pause?.classList.toggle('hidden', !visible);
+    this.root.classList.toggle('pause-open', visible);
+    this.updateTouchControls();
+  }
+
+  setCustomizationOpen(visible: boolean) {
+    this.customizationOpen = visible;
+    this.root.classList.toggle('customize-open', visible);
+    this.elements['pause-customization']?.classList.toggle('active', visible);
   }
 
   show(screen: Screen) {
@@ -223,10 +318,20 @@ export class HUD {
     this.root.classList.toggle('in-flight', screen === 'playing');
     this.root.classList.toggle('is-menu', screen === 'menu');
     this.root.classList.toggle('draft-visual', this.selectedVisualStyle === 'draft');
+    this.updateTouchControls();
   }
 
   countdown(value: string) { this.countdownValue = value; this.elements.countdown.textContent = value; }
   toast(message: string) { this.toastMessage = message; this.elements['toast-text'].textContent = message; this.toastTime = 6; }
+  trainingHint(visible: boolean) {
+    this.trainingVisible = visible;
+    const hint = this.elements['training-hint'];
+    if (hint) {
+      hint.textContent = t(this.touchControlsEnabled ? 'training.hint-touch' : 'training.hint');
+      hint.classList.toggle('hidden', !visible);
+    }
+  }
+  trainingComplete() { this.trainingHint(false); this.toast(t('training.complete')); }
   hit(heavy = false) { this.hitTime = heavy ? 0.2 : 0.13; this.impactTime = Math.max(this.impactTime, heavy ? 0.2 : 0.1); this.elements.hitmarker.classList.toggle('heavy', heavy); }
   threat() { this.threatTime = Math.max(this.threatTime, 0.5); }
   solarWarning(heat: number) { const warning = this.elements['solar-warning']; warning.classList.toggle('visible', heat > 0); warning.style.setProperty('--solar-heat', heat.toFixed(3)); }
@@ -263,6 +368,7 @@ export class HUD {
     e.speed.classList.toggle('boosting', player.boosting); e.speed.classList.toggle('accelerating', !player.boosting && player.speedTrend > 2.5); e.speed.classList.toggle('braking', !player.boosting && player.speedTrend < -2.5);
     e['shield-bar'].style.width = `${player.health.shield / CONFIG.player.shield * 100}%`; e['hull-bar'].style.width = `${player.health.hull}%`; e['boost-bar'].style.width = `${player.boost}%`;
     text('dodge-status', player.dodgeCooldown > 0 ? t('hud.dodge-cooldown', { seconds: player.dodgeCooldown.toFixed(1) }) : t('hud.dodge-ready'));
+    this.updateTouchActions(player);
     e['plasma-weapon'].classList.toggle('locked', progression.weaponLevel < 2); e['burst-weapon'].classList.toggle('locked', progression.weaponLevel < 3);
     text('plasma-status', progression.weaponLevel < 2 ? '◇' : plasmaCd > 0 ? plasmaCd.toFixed(1) : '●'); text('burst-status', progression.weaponLevel < 3 ? '◇' : burstCd > 0 ? `${Math.ceil(burstCd)}s` : '●');
     for (const el of this.stageElements) el.classList.toggle('active', Number(el.dataset.stage) <= progression.stage);
@@ -278,12 +384,44 @@ export class HUD {
   aim(x: number, y: number) { this.elements['aim-cursor'].style.left = `${(x + 1) * 50}%`; this.elements['aim-cursor'].style.top = `${(y + 1) * 50}%`; }
   debugInfo(value: string) { this.elements.debug.classList.toggle('hidden', !this.debug); if (this.debug) this.elements.debug.textContent = value; }
 
+  get controlsHelpOpen() { return this.controlsHelpIsOpen; }
+
+  private controlsHelpIsOpen = false;
+
+  openControlsHelp() { this.setControlsHelp(true); }
+  closeControlsHelp() { this.setControlsHelp(false); }
+
   private toggleControlsHelp(open?: boolean) {
+    this.setControlsHelp(open ?? !this.controlsHelpIsOpen);
+  }
+
+  private setControlsHelp(open: boolean) {
     const panel = this.elements['controls-help'];
     const toggle = this.elements['controls-help-toggle'];
-    const isOpen = open ?? panel.classList.contains('hidden');
-    panel.classList.toggle('hidden', !isOpen);
-    toggle.setAttribute('aria-expanded', String(isOpen));
+    if (!panel || !toggle) return;
+    this.controlsHelpIsOpen = open;
+    panel.classList.toggle('hidden', !open);
+    toggle.setAttribute('aria-expanded', String(open));
+    this.root.classList.toggle('help-open', open);
+  }
+
+  private updateTouchControls() {
+    const controls = this.elements['touch-controls'];
+    if (!controls) return;
+    controls.classList.toggle('hidden', !this.touchControlsEnabled || this.currentScreen !== 'playing' || this.pauseOverlayVisible);
+  }
+
+  private updateTouchActions(player: PlayerShip) {
+    const shield = this.elements['touch-shield'];
+    const boost = this.elements['touch-boost'];
+    const dodge = this.elements['touch-dodge'];
+    if (!shield || !boost || !dodge) return;
+    shield.classList.toggle('active', player.shieldVisible);
+    shield.setAttribute('aria-pressed', String(player.shieldVisible));
+    boost.classList.toggle('active', player.boosting);
+    boost.classList.toggle('unavailable', player.boost <= 1 && !player.boosting);
+    dodge.classList.toggle('cooldown', player.dodgeCooldown > 0);
+    dodge.setAttribute('aria-label', player.dodgeCooldown > 0 ? t('hud.dodge-cooldown', { seconds: player.dodgeCooldown.toFixed(1) }) : t('hud.touch-dodge'));
   }
 
   private drawMarkers(scene: Scene, player: PlayerShip, targets: Target[], selected?: Target) {

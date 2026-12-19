@@ -36,7 +36,7 @@ export class ProjectileManager {
     p.mesh.scaling.set(kind === 'laser' ? 0.68 : kind === 'enemy' ? 0.5 : 2, kind === 'laser' ? 0.68 : kind === 'enemy' ? 0.5 : 2, kind === 'laser' ? 14 : kind === 'burst' ? 8 : kind === 'plasma' ? 4 : 8);
     p.mesh.lookAt(position.add(direction)); p.mesh.setEnabled(true);
   }
-  update(dt: number, targets: Target[], player: Vector3, obstacles: Target[] = []) {
+  update(dt: number, targets: Target[], player: Vector3, obstacles: Target[] = [], auxiliaryTarget?: Target) {
     for (const p of this.pool) {
       if (p.life <= 0) continue;
       p.life -= dt; p.previous.copyFrom(p.mesh.position); p.mesh.position.addInPlace(p.velocity.scale(dt));
@@ -53,6 +53,7 @@ export class ProjectileManager {
           if (t < hitT && segmentDistanceSquared(p.previous, p.mesh.position, target.position) < (target.radius + (p.kind === 'laser' ? 1.6 : 4)) ** 2) { hitTarget = target; hitT = t; }
         };
         for (const target of targets) consider(target);
+        if (auxiliaryTarget) consider(auxiliaryTarget);
         if (p.kind === 'laser' || p.kind === 'plasma') for (const obstacle of obstacles) consider(obstacle);
         if (hitTarget) {
           const impact = hitTarget.position.clone(); hitTarget.hit(p.damage); this.onHit(hitTarget, impact, p.kind); p.life = 0;

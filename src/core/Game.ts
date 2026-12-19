@@ -13,6 +13,8 @@ import { CapitalShip } from '../boss/CapitalShip';
 import { HUD, Screen } from '../ui/HUD';
 import { stageTitle, t } from '../localization/i18n';
 import { VisualStyleManager, type VisualStyle } from '../visual/VisualStyle';
+import { TrainingDrone } from '../training/TrainingDrone';
+import { resizeEngine } from './Engine';
 
 export class Game {
   private scene: Scene;
@@ -43,19 +45,23 @@ export class Game {
   private actualTime = 0;
   private selectedShip: PlayerShipVariant = 'lego';
   private visualStyles: VisualStyleManager;
+  private training?: TrainingDrone;
+  private helpReturnState?: 'playing' | 'pause';
 
   constructor(private engine: AbstractEngine, canvas: HTMLCanvasElement, backend: string) {
     this.scene = new Scene(engine);
-    this.scene.imageProcessingConfiguration.exposure = 1.08;
-    this.scene.imageProcessingConfiguration.contrast = 1.1;
+    // Keep the original cinematic palette while reserving highlight headroom
+    // for thrusters, weapons and the solar landmark.
+    this.scene.imageProcessingConfiguration.exposure = 1.02;
+    this.scene.imageProcessingConfiguration.contrast = 1.06;
     this.scene.skipPointerMovePicking = true;
     this.camera = new FreeCamera('chase camera', new Vector3(0, 7, -25), this.scene);
     this.camera.minZ = 0.4; this.camera.maxZ = 24000; this.camera.fov = 0.92;
     this.camera.inputs.clear();
     const ambient = new HemisphericLight('starlight', new Vector3(0.2, 1, -0.3), this.scene);
-    ambient.intensity = 0.65; ambient.diffuse = new Color3(0.66, 0.8, 0.96); ambient.groundColor = new Color3(0.13, 0.17, 0.26);
-    const sun = new DirectionalLight('Náris sun', new Vector3(-0.8, -0.35, 0.6), this.scene); sun.intensity = 2.2; sun.diffuse = new Color3(1, 0.84, 0.7);
-    const glow = new GlowLayer('energy bloom', this.scene, { mainTextureRatio: 0.45, blurKernelSize: 32 }); glow.intensity = 0.8;
+    ambient.intensity = 0.56; ambient.diffuse = new Color3(0.66, 0.8, 0.96); ambient.groundColor = new Color3(0.10, 0.14, 0.22);
+    const sun = new DirectionalLight('Náris sun', new Vector3(-0.8, -0.35, 0.6), this.scene); sun.intensity = 1.65; sun.diffuse = new Color3(1, 0.84, 0.7);
+    const glow = new GlowLayer('energy bloom', this.scene, { mainTextureRatio: 0.45, blurKernelSize: 32 }); glow.intensity = 0.55;
     this.assets = new AssetManager(this.scene);
     this.player = new PlayerShip(this.assets, this.selectedShip);
     this.world = new SpaceEnvironment(this.scene, this.assets);
@@ -65,14 +71,31 @@ export class Game {
     this.visualStyles = new VisualStyleManager(this.scene);
     this.input = new InputManager(canvas);
     this.hud = new HUD(backend);
+    // Apply the menu's persisted choices before the first mission starts.
+    // New players retain the existing defaults exposed by HUD (lego/original).
+    this.selectedShip = this.hud.selectedShipVariant;
+    if (this.selectedShip !== 'lego') {
+      this.player.root.dispose();
+      this.player = new PlayerShip(this.assets, this.selectedShip);
+    }
+    this.visualStyles.setStyle(this.hud.selectedVisualStyleValue);
+    this.bindTouchControls();
+    this.hud.onTouchControlsChanged = () => this.bindTouchControls();
     this.hud.onStart = (fast) => this.start(fast);
     this.hud.onShipSelect = variant => this.selectShip(variant);
     this.hud.onVisualStyle = style => this.selectVisualStyle(style);
     this.hud.onResume = () => this.resume();
+    this.hud.onPause = () => { if (this.state === 'playing') this.pause(); else if (this.state === 'pause') this.resume(); };
+    this.hud.onCustomize = () => this.openCustomization();
     this.hud.onRestart = () => this.start(this.progression.fast);
+    this.hud.onHelp = () => this.toggleHelp();
     this.hud.onVolume = (bus, volume) => this.audio.setVolume(bus, volume);
     this.hud.onAudioToggle = () => this.toggleAudio();
-    this.input.onPause = () => { if (this.state === 'playing') this.pause(); else if (this.state === 'pause') this.resume(); };
+    this.input.onPause = () => {
+      if (this.hud.controlsHelpOpen) this.toggleHelp();
+      else if (this.state === 'playing') this.pause();
+      else if (this.state === 'pause') this.resume();
+    };
     this.enemies.onDestroyed = (enemy) => {
       this.effects.explosion(enemy.position, enemy.kind === 'assault' ? 2 : 1.2);
       this.audio.explosion(enemy.position, enemy.kind === 'assault' ? 2 : 1.2); this.hud.hit(true); this.progression.recordKill(enemy.kind);
@@ -90,19 +113,63 @@ export class Game {
       else this.audio.hit(position, heavy);
       this.effects.explosion(position, destroyedAsteroid ? (kind === 'plasma' ? 2.2 : 1.35) : kind === 'laser' ? 0.25 : 1.2);
       this.effects.shake = Math.max(this.effects.shake, heavy ? 0.16 : 0.055);
+      if (this.training === _target) this.completeTraining();
     };
     this.projectiles.onPlayerHit = (damage, position, normal) => this.damage(damage, position, normal);
     this.hud.show('menu');
     engine.runRenderLoop(() => this.frame());
-    window.addEventListener('resize', () => engine.resize());
+    const resize = () => resizeEngine(engine, canvas);
+    window.addEventListener('resize', resize);
+    window.addEventListener('orientationchange', resize);
+    window.visualViewport?.addEventListener('resize', resize);
   }
   private selectShip(variant: PlayerShipVariant) {
-    if (this.state !== 'menu' || variant === this.selectedShip) return;
+    if (variant === this.selectedShip) return;
     this.selectedShip = variant;
-    this.player.root.dispose(); this.player = new PlayerShip(this.assets, variant); this.visualStyles.refresh();
+    this.replacePlayerShip(variant);
   }
   private selectVisualStyle(style: VisualStyle) { this.visualStyles.setStyle(style); }
+  private replacePlayerShip(variant: PlayerShipVariant) {
+    const previous = this.player;
+    const replacement = new PlayerShip(this.assets, variant);
+    replacement.copyRuntimeStateFrom(previous);
+    previous.root.dispose();
+    this.player = replacement;
+    this.visualStyles.refresh();
+    this.hud.shieldVisibility(replacement.shieldVisible);
+  }
+  private cycleShip() {
+    const next: PlayerShipVariant = this.selectedShip === 'lego' ? 'classic' : 'lego';
+    this.selectedShip = next;
+    this.hud.setShipSelection(next);
+    this.replacePlayerShip(next);
+  }
+  private toggleVisualStyle() {
+    const next: VisualStyle = this.visualStyles.style === 'original' ? 'draft' : 'original';
+    this.hud.setVisualStyleSelection(next);
+    this.visualStyles.setStyle(next);
+  }
+  private openCustomization() {
+    if (this.state === 'playing') this.pause();
+    if (this.state === 'pause') this.hud.setCustomizationOpen(true);
+  }
+  private bindTouchControls() {
+    // HUD locale changes rebuild its inner DOM. Rebinding here is idempotent:
+    // InputManager removes the old element listeners before attaching these.
+    this.input.attachTouchControls(this.hud.touchJoystickElement, this.hud.touchJoystickKnobElement, this.hud.touchFireElement, {
+      boost: this.hud.touchBoostElement,
+      dodge: this.hud.touchDodgeElement,
+      shield: this.hud.touchShieldElement,
+    });
+    this.hud.setTouchControlsEnabled(this.input.supportsTouch);
+  }
   private start(fast: boolean) {
+    this.helpReturnState = undefined;
+    this.bindTouchControls();
+    this.hud.closeControlsHelp();
+    this.hud.setPauseOverlay(false);
+    this.hud.setCustomizationOpen(false);
+    this.clearTraining();
     this.enemies.clear(); this.projectiles.clear(); this.boss?.dispose(); this.boss = undefined; this.selected = undefined;
     this.player.root.dispose(); this.player = new PlayerShip(this.assets, this.selectedShip); this.visualStyles.refresh();
     this.progression = new ProgressionManager(); this.progression.fast = fast;
@@ -113,18 +180,53 @@ export class Game {
   }
   private launch() {
     this.state = 'playing'; this.hud.show('playing'); this.input.setEnabled(true);
-    this.hud.toast(t('toast.launch'));
+    this.training = new TrainingDrone(this.assets, this.player);
+    this.hud.trainingHint(true);
+    this.hud.toast(t(this.input.supportsTouch ? 'toast.launch-touch' : 'toast.launch'));
   }
-  private pause() { this.state = 'pause'; this.input.setEnabled(false); this.hud.show('pause'); this.audio.pause(); }
-  private resume() { this.state = 'playing'; this.hud.show('playing'); this.input.setEnabled(true); this.audio.start(); }
+  private pause(showPauseScreen = true) {
+    this.state = 'pause'; this.input.setEnabled(false);
+    if (showPauseScreen) {
+      this.hud.show('playing');
+      this.hud.setPauseOverlay(true);
+    }
+    this.audio.pause();
+  }
+  private resume() { this.bindTouchControls(); this.hud.setCustomizationOpen(false); this.state = 'playing'; this.hud.setPauseOverlay(false); this.hud.show('playing'); this.input.setEnabled(true); this.audio.start(); }
+  private toggleHelp() {
+    if (this.hud.controlsHelpOpen) {
+      const returnState = this.helpReturnState;
+      this.helpReturnState = undefined;
+      this.hud.closeControlsHelp();
+      if (returnState === 'playing') this.resume();
+      return;
+    }
+    if (this.state !== 'playing' && this.state !== 'pause') return;
+    this.helpReturnState = this.state;
+    if (this.state === 'playing') this.pause(false);
+    this.hud.openControlsHelp();
+  }
   private toggleAudio() {
     this.muted = !this.muted;
     this.audio.setMuted(this.muted);
     this.hud.audioMutedState(this.muted);
-    void this.audio.resume().catch(() => undefined);
+    if (!this.muted) this.audio.activate();
   }
   private finish(won: boolean) {
+    this.helpReturnState = undefined;
+    this.hud.closeControlsHelp();
+    this.hud.setPauseOverlay(false);
+    this.clearTraining();
     this.state = won ? 'victory' : 'defeat'; this.input.setEnabled(false); this.audio.pause(); this.hud.result(won, this.progression);
+  }
+  private completeTraining() {
+    if (!this.training) return;
+    this.training.dispose(); this.training = undefined;
+    this.hud.trainingComplete();
+  }
+  private clearTraining() {
+    this.training?.dispose(); this.training = undefined;
+    this.hud.trainingHint(false);
   }
   private enterStage(stage: number) {
     this.audio.alert();
@@ -185,6 +287,8 @@ export class Game {
   }
   private update(dt: number) {
     this.actualTime += dt;
+    if (this.input.consume('KeyN')) this.cycleShip();
+    if (this.input.consume('KeyT')) this.toggleVisualStyle();
     this.player.update(dt, this.input);
     this.progression.update(dt);
     if (this.input.consume('KeyF')) this.chooseTarget(false);
@@ -192,6 +296,7 @@ export class Game {
     if (this.input.consume('KeyV')) this.hud.shieldVisibility(this.player.toggleShield());
     if (this.input.consume('F3')) this.hud.debug = !this.hud.debug;
     if (this.input.consume('KeyM')) this.toggleAudio();
+    this.training?.update(dt);
     const targets = this.targets;
     if (this.selected && !targets.includes(this.selected)) this.selected = undefined;
     this.laserCooldown -= dt; this.plasmaCooldown -= dt; this.burstCooldown -= dt; this.collisionCooldown -= dt;
@@ -199,6 +304,7 @@ export class Game {
     if (this.input.secondary && this.plasmaCooldown <= 0 && this.progression.weaponLevel >= 2) this.fire('plasma');
     if (this.input.consume('KeyR') && this.burstCooldown <= 0 && this.progression.weaponLevel >= 3) this.fire('burst');
     if (this.progression.nextSpawn <= 0 && (this.boss?.phase ?? 0) < 4) {
+      this.clearTraining();
       const stage = STAGES[this.progression.stage];
       this.enemies.spawn(stage.count, this.progression.stage, this.player);
       this.progression.nextSpawn = stage.interval;
@@ -206,7 +312,7 @@ export class Game {
     }
     this.enemies.update(dt, this.player);
     this.boss?.update(dt, this.player, this.projectiles, this.effects);
-    this.projectiles.update(dt, targets, this.player.position, this.world.targets);
+    this.projectiles.update(dt, targets, this.player.position, this.world.targets, this.training);
     const solarHeat = this.world.solarHeat(this.player.position);
     this.solarDamageCooldown -= dt;
     if (solarHeat > 0 && this.solarDamageCooldown <= 0) {
@@ -231,7 +337,7 @@ export class Game {
     if (this.debugTimer < 0) {
       this.debugTimer = 0.3;
       const p = this.player.position;
-      this.hud.debugInfo(`FPS ${Math.round(this.engine.getFps())} | ${this.engine.getClassName()}\nPOS ${p.x.toFixed(0)}, ${p.y.toFixed(0)}, ${p.z.toFixed(0)}\nSPEED ${this.player.speed.toFixed(0)} m/s\nENEMIES ${this.enemies.enemies.length} | SHOTS ${this.projectiles.count}\nMESHES ${this.scene.getActiveMeshes().length}\nSTAGE ${this.progression.stage + 1} | REAL TIME ${this.actualTime.toFixed(0)}s`);
+      this.hud.debugInfo(`FPS ${Math.round(this.engine.getFps())} | FRAME ${this.engine.getDeltaTime().toFixed(1)}ms | RES ${this.engine.getRenderWidth()}×${this.engine.getRenderHeight()} | SCALE ${this.engine.getHardwareScalingLevel().toFixed(2)} | ${this.engine.getClassName()}\n${this.audio.diagnostics()}\nPOS ${p.x.toFixed(0)}, ${p.y.toFixed(0)}, ${p.z.toFixed(0)}\nSPEED ${this.player.speed.toFixed(0)} m/s\nENEMIES ${this.enemies.enemies.length} | SHOTS ${this.projectiles.count}\nMESHES ${this.scene.getActiveMeshes().length}\nSTAGE ${this.progression.stage + 1} | REAL TIME ${this.actualTime.toFixed(0)}s`);
     }
     if (this.boss?.complete) this.finish(true);
   }
@@ -251,7 +357,7 @@ export class Game {
       } else {
         // Menu-only framing keeps the 3D ship readable while leaving more
         // negative space around the title and launch controls.
-        this.camera.position.set(-13, 8, -18.5); this.camera.setTarget(new Vector3(-9, 1.2, 3));
+        this.camera.position.set(-11.5, 7.2, -20.5); this.camera.setTarget(new Vector3(-6.5, -0.8, 3));
       }
       this.camera.upVector = Vector3.Up();
       this.world.update(dt, Vector3.Zero());

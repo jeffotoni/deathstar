@@ -2342,6 +2342,209 @@ body {
   }
 }
 
+/* Final visual refinement: clearer launch hierarchy, calmer highlights and
+   stronger information grouping. This layer intentionally stays presentation-only. */
+#ui.is-menu .menu-copy {
+  max-width: 650px;
+  padding-left: clamp(4px, 1.2vw, 18px);
+}
+
+#ui.is-menu .menu h1 {
+  max-width: 650px;
+  font-size: clamp(54px, 5.7vw, 88px);
+  line-height: .96;
+  letter-spacing: clamp(-2.8px, -.16vw, -1px);
+}
+
+#ui.is-menu .menu .lead {
+  max-width: 420px;
+  line-height: 1.6;
+}
+
+#ui.is-menu .menu-stage {
+  grid-template-rows: minmax(330px, 1fr) auto;
+  gap: 16px;
+}
+
+#ui.is-menu .ship-preview {
+  display: grid;
+  place-items: center;
+  border: 1px solid rgba(114, 216, 234, .12);
+  background: radial-gradient(ellipse at 56% 54%, rgba(35, 172, 205, .12), transparent 47%);
+  clip-path: polygon(0 24px, 24px 0, calc(100% - 24px) 0, 100% 24px, 100% calc(100% - 24px), calc(100% - 24px) 100%, 24px 100%, 0 calc(100% - 24px));
+}
+
+#ui.is-menu .preview-frame {
+  display: block;
+  inset: 12px;
+  opacity: .72;
+  background-size: auto, 54px 54px, 54px 54px;
+}
+
+#ui.is-menu .preview-head,
+#ui.is-menu .preview-signal,
+#ui.is-menu .preview-ship-data,
+#ui.is-menu .preview-orbit { display: flex; }
+
+#ui.is-menu .preview-head { top: 23px; left: 29px; right: 29px; }
+#ui.is-menu .preview-signal { right: 29px; }
+#ui.is-menu .preview-ship-data { left: 29px; bottom: 27px; }
+#ui.is-menu .preview-orbit { right: 29px; bottom: 27px; }
+
+#ui.is-menu .launch-console {
+  width: min(640px, 100%);
+  padding: 10px 12px 0;
+  border: 1px solid rgba(138, 225, 235, .2);
+  background: linear-gradient(112deg, rgba(4, 17, 31, .7), rgba(4, 13, 25, .52));
+  box-shadow: 0 18px 50px rgba(0, 0, 0, .26), inset 0 1px rgba(226, 255, 255, .06);
+  clip-path: polygon(0 12px, 12px 0, calc(100% - 12px) 0, 100% 12px, 100% 100%, 0 100%);
+}
+
+#ui.is-menu .ship-picker { padding: 8px 8px 12px; }
+#ui.is-menu .ship-picker-heading { padding-bottom: 8px; font-size: 10px; }
+#ui.is-menu .ship-options { gap: 10px; }
+
+#ui.is-menu .ship-option,
+#ui.is-menu .ship-option:hover,
+#ui.is-menu .ship-option.active {
+  min-height: 104px;
+  align-items: flex-start;
+  gap: 5px;
+  padding: 11px 13px;
+  border: 1px solid rgba(148, 211, 220, .22);
+  background: linear-gradient(135deg, rgba(12, 35, 53, .74), rgba(5, 18, 31, .82));
+  text-align: left;
+  transform: none;
+}
+
+#ui.is-menu .ship-option-head { display: flex; }
+#ui.is-menu .ship-option strong {
+  width: 100%;
+  text-align: left;
+  font-size: clamp(16px, 1.45vw, 22px);
+  letter-spacing: 1.25px;
+}
+
+#ui.is-menu .ship-option:not(.active) { opacity: .62; }
+#ui.is-menu .ship-option:not(.active) strong { font-size: clamp(14px, 1.15vw, 18px); }
+#ui.is-menu .ship-option .ship-role { display: block; font-size: 9px; line-height: 1.25; }
+#ui.is-menu .ship-option small { display: flex; font-size: 7px; }
+#ui.is-menu .ship-option.active {
+  border-color: var(--ship-glow);
+  background: linear-gradient(135deg, rgba(16, 61, 82, .94), rgba(7, 27, 43, .94));
+  box-shadow: inset 3px 0 var(--ship-glow), 0 9px 24px rgba(0, 0, 0, .28), 0 0 18px color-mix(in srgb, var(--ship-glow) 16%, transparent);
+}
+#ui.is-menu .ship-option.active strong { color: #f2ffff; text-shadow: 0 0 14px color-mix(in srgb, var(--ship-glow) 30%, transparent); }
+#ui.is-menu .ship-option.active .ship-role { color: #c9e0e3; }
+
+#ui.is-menu .launch-panel {
+  padding: 14px 8px 12px;
+  border-top: 1px solid rgba(145, 221, 230, .14);
+  background: rgba(4, 15, 26, .24);
+  row-gap: 9px;
+}
+
+#ui.is-menu .launch-ready { font-size: 10px; letter-spacing: 2px; }
+#ui.is-menu .launch-primary { width: min(430px, 100%); min-height: 64px; font-size: 14px; }
+
+#ui.in-flight .bottom-hud { gap: 20px; }
+#ui.in-flight .bottom-hud > div {
+  padding: 12px 14px;
+  border: 1px solid rgba(156, 220, 218, .15);
+  background: linear-gradient(145deg, rgba(4, 17, 29, .64), rgba(3, 12, 22, .38));
+  box-shadow: 0 10px 30px rgba(0, 0, 0, .16), inset 0 1px rgba(222, 255, 249, .04);
+}
+#ui.in-flight .meter { height: 4px; }
+#ui.in-flight #target-info {
+  bottom: 248px;
+  padding: 7px 12px;
+  border: 1px solid rgba(156, 220, 218, .16);
+  background: rgba(3, 14, 24, .55);
+  text-shadow: 0 2px 10px rgba(0, 0, 0, .8);
+}
+#ui.in-flight #target-info.has-target { color: #d8fff4; border-color: rgba(166, 231, 223, .42); }
+#ui.in-flight #crosshair { width: 52px; height: 52px; opacity: .94; border-color: rgba(184, 233, 226, .5); }
+#ui.in-flight .target-marker.selected { box-shadow: 0 0 18px rgba(166, 231, 223, .3); }
+
+#ui.in-flight.draft-visual .bottom-hud > div {
+  border: 1px solid rgba(38, 59, 85, .34);
+  background: rgba(255, 255, 255, .86);
+  box-shadow: 3px 4px 0 rgba(82, 88, 92, .08);
+}
+#ui.in-flight.draft-visual .mission-block,
+#ui.in-flight.draft-visual .combat-stats,
+#ui.in-flight.draft-visual #target-info,
+#ui.in-flight.draft-visual .flight-status strong,
+#ui.in-flight.draft-visual .combat-stats strong,
+#ui.in-flight.draft-visual .ship-symbol { color: #344c63; }
+#ui.in-flight.draft-visual .tiny-label,
+#ui.in-flight.draft-visual .mission-block p,
+#ui.in-flight.draft-visual .panel-heading div span,
+#ui.in-flight.draft-visual .meter-row label,
+#ui.in-flight.draft-visual .flight-caption,
+#ui.in-flight.draft-visual .weapon,
+#ui.in-flight.draft-visual .control-strip,
+#ui.in-flight.draft-visual .unit,
+#ui.in-flight.draft-visual .meter-row b { color: #55738b; }
+#ui.in-flight.draft-visual .stage-track i,
+#ui.in-flight.draft-visual .meter,
+#ui.in-flight.draft-visual .boost-track { background: rgba(51, 78, 103, .2); }
+#ui.in-flight.draft-visual .stage-track i.active,
+#ui.in-flight.draft-visual .meter i,
+#ui.in-flight.draft-visual .boost-track i { background: #2b71b1; }
+#ui.in-flight.draft-visual .meter-row.hull .meter i { background: #b87524; }
+#ui.in-flight.draft-visual #target-info { border-color: rgba(38, 59, 85, .34); background: rgba(255, 255, 255, .88); text-shadow: none; }
+#ui.in-flight.draft-visual #crosshair { border-color: rgba(43, 113, 177, .7); }
+#ui.in-flight.draft-visual #crosshair::before,
+#ui.in-flight.draft-visual #crosshair::after,
+#ui.in-flight.draft-visual #crosshair span::before,
+#ui.in-flight.draft-visual #crosshair span::after { background: #2b71b1; }
+#ui.in-flight.draft-visual #aim-cursor { border-color: #a83d4d; }
+#ui.in-flight.draft-visual .target-marker { border-color: rgba(43, 113, 177, .72); }
+#ui.in-flight.draft-visual .target-marker.selected { border-color: #a83d4d; box-shadow: 3px 3px 0 rgba(168, 61, 77, .16); }
+
+#ui.is-menu.draft-visual .launch-console { background: rgba(255, 255, 255, .84); border-color: rgba(38, 59, 85, .34); }
+#ui.is-menu.draft-visual .ship-option,
+#ui.is-menu.draft-visual .ship-option:hover,
+#ui.is-menu.draft-visual .ship-option.active { background: rgba(255, 255, 255, .74); border-color: rgba(38, 59, 85, .34); box-shadow: none; }
+#ui.is-menu.draft-visual .ship-option.active { border-color: #155ca8; box-shadow: inset 4px 0 #155ca8, 3px 3px 0 rgba(21, 92, 168, .12); }
+#ui.is-menu.draft-visual .ship-option strong,
+#ui.is-menu.draft-visual .ship-option .ship-role,
+#ui.is-menu.draft-visual .ship-option-head,
+#ui.is-menu.draft-visual .ship-option-head i,
+#ui.is-menu.draft-visual .ship-option small span,
+#ui.is-menu.draft-visual .ship-option small b { color: #344c63; }
+#ui.is-menu.draft-visual .ship-option.active strong { color: #102d49; text-shadow: none; }
+#ui.is-menu.draft-visual .ship-option.active .ship-role { color: #405a6c; }
+#ui.is-menu.draft-visual .preview-frame { border-color: rgba(38, 59, 85, .24); background-image: linear-gradient(90deg, rgba(43, 113, 177, .08) 1px, transparent 1px), linear-gradient(rgba(43, 113, 177, .08) 1px, transparent 1px); }
+
+@media (max-width: 700px) {
+  #ui.is-menu .menu h1 { font-size: clamp(42px, 12vw, 56px); line-height: .98; }
+  #ui.is-menu .menu-stage { grid-template-rows: minmax(190px, 27vh) auto; gap: 8px; }
+  #ui.is-menu .ship-preview { min-height: 190px; height: clamp(190px, 50vw, 245px); }
+  #ui.is-menu .preview-head,
+  #ui.is-menu .preview-signal,
+  #ui.is-menu .preview-orbit { display: none; }
+  #ui.is-menu .preview-ship-data { left: 20px; bottom: 18px; }
+  #ui.is-menu .launch-console { padding: 7px 8px 0; }
+  #ui.is-menu .ship-picker { padding: 6px 2px 9px; }
+  #ui.is-menu .ship-selector-row,
+  #ui.is-menu .ship-options { width: 100%; min-width: 0; }
+  #ui.is-menu .ship-selector-row { grid-template-columns: 38px minmax(0, 1fr) 38px; gap: 5px; }
+  #ui.is-menu .ship-cycle { width: 38px; min-width: 38px; }
+  #ui.is-menu .ship-option,
+  #ui.is-menu .ship-option:hover,
+  #ui.is-menu .ship-option.active { width: 100%; min-width: 0; max-width: 100%; min-height: 92px; padding: 10px 8px; }
+  #ui.is-menu .ship-option strong { font-size: clamp(14px, 4.3vw, 18px); }
+  #ui.is-menu .ship-option:not(.active) strong { font-size: clamp(11px, 3.3vw, 14px); }
+  #ui.is-menu .ship-option .ship-role { font-size: 10px; }
+  #ui.is-menu .ship-option small { display: none; }
+  #ui.is-menu .launch-panel { padding: 11px 2px 8px; }
+  #ui.is-menu .launch-primary { min-height: 58px; font-size: 13px; }
+  #ui.in-flight .bottom-hud > div { padding: 8px; }
+  #ui.in-flight #target-info { bottom: 205px; max-width: 84vw; overflow: hidden; text-overflow: ellipsis; }
+}
+
 /* Gameplay audio control and compact mission readout. Audio remains a single
    gameplay service; these rules only provide a small responsive affordance. */
 #ui.in-flight .audio-toggle {
@@ -2431,6 +2634,75 @@ body {
 
 @media (max-width: 700px) and (max-height: 620px) {
   #ui.in-flight .mission-block p { display: none; }
+}
+
+/* HELP can also be opened while the normal pause screen is active. In that
+   case the root is not in-flight, so keep the overlay's presentation
+   independent from the HUD visibility while sharing the same visual system. */
+#ui.help-open .controls-help {
+  position: fixed;
+  inset: 0;
+  z-index: 12;
+  display: grid;
+  align-items: end;
+  justify-items: end;
+  padding: 24px max(24px, env(safe-area-inset-right)) calc(70px + env(safe-area-inset-bottom)) max(24px, env(safe-area-inset-left));
+  background: rgba(1, 8, 15, .24);
+  pointer-events: auto;
+}
+
+#ui.help-open .controls-help-panel {
+  width: min(540px, calc(100vw - 40px));
+  padding: 18px 20px 20px;
+  border: 1px solid rgba(163, 222, 220, .3);
+  background: rgba(4, 17, 29, .96);
+  box-shadow: 0 20px 60px rgba(0, 0, 0, .45), inset 0 1px rgba(224, 255, 250, .08);
+  pointer-events: auto;
+}
+
+#ui.help-open .controls-help-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding-bottom: 12px;
+  border-bottom: 1px solid rgba(163, 222, 220, .18);
+  color: #d7f5ed;
+  font-size: clamp(12px, 1vw, 14px);
+  letter-spacing: 2px;
+}
+
+#ui.help-open .controls-help-heading > div { display: flex; flex-direction: column; gap: 5px; }
+#ui.help-open .controls-help-heading small { color: #8eadae; font-size: clamp(9px, .75vw, 10px); letter-spacing: 1px; }
+#ui.help-open .controls-help-heading button { width: 30px; height: 30px; padding: 0; border: 0; color: #b9d8d4; background: transparent; font-size: 24px; line-height: 1; pointer-events: auto; }
+#ui.help-open .controls-help-heading button:hover,
+#ui.help-open .controls-help-heading button:focus-visible { color: #ffffff; }
+#ui.help-open .controls-help-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 11px 22px; padding-top: 16px; color: #a9c3c2; font-size: clamp(10px, .78vw, 11px); line-height: 1.3; letter-spacing: .6px; }
+#ui.help-open .controls-help-grid span { display: flex; align-items: center; gap: 9px; min-width: 0; overflow-wrap: anywhere; }
+#ui.help-open .controls-help-grid kbd { flex: 0 0 auto; min-width: 52px; border-color: rgba(170, 203, 199, .35); padding: 5px 6px; font-size: clamp(7px, .62vw, 9px); white-space: nowrap; }
+
+#ui.help-open.draft-visual .controls-help { background: rgba(255, 255, 255, .16); }
+#ui.help-open.draft-visual .controls-help-panel { border-color: var(--pencil-line); background: rgba(255, 255, 255, .94); box-shadow: 3px 4px 0 rgba(82, 88, 92, .12); }
+#ui.help-open.draft-visual .controls-help-heading,
+#ui.help-open.draft-visual .controls-help-heading button,
+#ui.help-open.draft-visual .controls-help-grid { color: var(--pencil); }
+#ui.help-open.draft-visual .controls-help-heading { border-color: var(--pencil-line); }
+#ui.help-open.draft-visual .controls-help-heading small { color: var(--pencil-soft); }
+#ui.help-open.draft-visual .controls-help-grid kbd { border-color: var(--pencil-line); color: var(--pencil); }
+
+@media (max-width: 700px) {
+  #ui.help-open .controls-help { align-items: end; justify-items: stretch; padding: 14px max(12px, env(safe-area-inset-right)) calc(12px + env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left)); }
+  #ui.help-open .controls-help-panel { width: 100%; max-height: min(78dvh, 480px); overflow-y: auto; padding: 18px; }
+  #ui.help-open .controls-help-heading { font-size: 13px; }
+  #ui.help-open .controls-help-heading small { font-size: 8px; }
+  #ui.help-open .controls-help-grid { gap: 10px 8px; padding-top: 15px; font-size: 10px; line-height: 1.25; letter-spacing: .35px; }
+  #ui.help-open .controls-help-grid span { align-items: flex-start; gap: 5px; }
+  #ui.help-open .controls-help-grid kbd { min-width: 44px; padding: 5px 3px; font-size: 7px; }
+}
+
+@media (max-width: 370px) {
+  #ui.help-open .controls-help-panel { padding: 15px; }
+  #ui.help-open .controls-help-grid { gap: 9px 6px; font-size: 9px; }
+  #ui.help-open .controls-help-grid kbd { min-width: 40px; font-size: 6px; }
 }
 
 /* Portrait home layout: replace inherited desktop positioning with a real flow. */
@@ -2682,4 +2954,770 @@ body {
   #ui.is-menu .ship-cycle { width: 40px; min-width: 40px; font-size: 36px; }
   #ui.is-menu .ship-option { min-height: 90px; padding-inline: 5px; }
   #ui.is-menu .ship-option.active .ship-role { font-size: 10px; }
+}
+
+/* Keep the final mobile card geometry after the portrait flow rules above. */
+@media (max-width: 700px) {
+  #ui.is-menu .ship-selector-row { grid-template-columns: 38px minmax(0, 1fr) 38px; gap: 5px; }
+  #ui.is-menu .ship-cycle { width: 38px; min-width: 38px; }
+  #ui.is-menu .ship-options { width: 100%; min-width: 0; gap: 7px; }
+  #ui.is-menu .ship-option,
+  #ui.is-menu .ship-option:hover,
+  #ui.is-menu .ship-option.active { width: 100%; min-width: 0; max-width: 100%; }
+}
+
+/* Hand lettering needs a little more horizontal breathing room than the
+   condensed display face, otherwise the translated title becomes a tall list. */
+#ui.is-menu.draft-visual .menu h1 {
+  max-width: 650px;
+  font-size: clamp(44px, 4.4vw, 70px);
+  line-height: 1.02;
+  letter-spacing: 0;
+}
+
+@media (max-width: 700px) {
+  #ui.is-menu.draft-visual .menu h1 { font-size: clamp(40px, 11vw, 54px); }
+}
+
+/* Launch calibration cue: close to the reticle, quiet enough to leave the
+   combat center readable once the first wave arrives. */
+#ui.in-flight .training-hint {
+  position: absolute;
+  z-index: 2;
+  top: calc(50% + 42px);
+  left: 50%;
+  max-width: min(86vw, 360px);
+  padding: 7px 12px;
+  border: 1px solid rgba(166, 231, 223, .25);
+  color: #b9ded8;
+  background: rgba(3, 14, 24, .52);
+  box-shadow: 0 6px 22px rgba(0, 0, 0, .18);
+  font-size: 9px;
+  letter-spacing: 1.1px;
+  text-align: center;
+  text-transform: uppercase;
+  transform: translateX(-50%);
+  pointer-events: none;
+}
+
+#ui.in-flight.draft-visual .training-hint {
+  border: 1px dashed rgba(38, 59, 85, .36);
+  color: #344c63;
+  background: rgba(255, 255, 255, .82);
+  box-shadow: 3px 3px 0 rgba(82, 88, 92, .08);
+  text-transform: none;
+}
+
+@media (max-width: 700px) {
+  #ui.in-flight .training-hint { top: calc(50% + 36px); font-size: 8px; letter-spacing: .7px; }
+}
+
+/* Touch flight controls: the center remains clear for aiming while both
+   control clusters stay inside the device's safe areas. */
+#ui.touch-enabled.in-flight .touch-controls {
+  position: fixed;
+  inset: 0;
+  z-index: 11;
+  pointer-events: none;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+#ui.touch-enabled.in-flight .touch-joystick,
+#ui.touch-enabled.in-flight .touch-fire,
+#ui.touch-enabled.in-flight .touch-pause {
+  position: absolute;
+  pointer-events: auto;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+
+#ui.touch-enabled.in-flight .touch-joystick {
+  left: max(20px, env(safe-area-inset-left));
+  bottom: calc(22px + env(safe-area-inset-bottom));
+  width: 126px;
+  height: 126px;
+  border: 1px solid rgba(177, 231, 224, .34);
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(126, 214, 202, .16) 0 28%, rgba(5, 22, 34, .34) 29% 100%);
+  box-shadow: inset 0 0 0 12px rgba(177, 231, 224, .04), 0 8px 30px rgba(0, 0, 0, .22);
+}
+
+#ui.touch-enabled.in-flight .touch-joystick::before,
+#ui.touch-enabled.in-flight .touch-joystick::after {
+  content: '';
+  position: absolute;
+  background: rgba(190, 239, 232, .18);
+  pointer-events: none;
+}
+
+#ui.touch-enabled.in-flight .touch-joystick::before { width: 1px; height: 72%; left: 50%; top: 14%; }
+#ui.touch-enabled.in-flight .touch-joystick::after { width: 72%; height: 1px; left: 14%; top: 50%; }
+
+#ui.touch-enabled.in-flight .touch-joystick > span {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 48px;
+  height: 48px;
+  border: 1px solid rgba(207, 255, 246, .72);
+  border-radius: 50%;
+  background: rgba(119, 216, 203, .3);
+  box-shadow: 0 0 18px rgba(103, 224, 210, .28);
+  transform: translate(0, 0);
+  margin: -24px;
+  pointer-events: none;
+}
+
+#ui.touch-enabled.in-flight .touch-fire {
+  right: max(24px, env(safe-area-inset-right));
+  bottom: calc(25px + env(safe-area-inset-bottom));
+  display: grid;
+  place-items: center;
+  width: 112px;
+  height: 112px;
+  padding: 0;
+  border: 1px solid rgba(255, 216, 172, .56);
+  border-radius: 50%;
+  color: #ffe5c5;
+  background: radial-gradient(circle, rgba(240, 157, 103, .4) 0 27%, rgba(64, 29, 26, .5) 28% 100%);
+  box-shadow: inset 0 0 0 10px rgba(255, 216, 172, .06), 0 8px 30px rgba(0, 0, 0, .24);
+  font-size: 32px;
+  line-height: 1;
+}
+
+#ui.touch-enabled.in-flight .touch-fire:active { transform: scale(.94); background: radial-gradient(circle, rgba(255, 196, 125, .58) 0 32%, rgba(89, 36, 26, .62) 33% 100%); }
+#ui.touch-enabled.in-flight .touch-fire small { display: block; margin-top: -28px; font-size: 8px; letter-spacing: 1.5px; }
+
+#ui.touch-enabled.in-flight .touch-pause {
+  top: calc(58px + env(safe-area-inset-top));
+  right: max(86px, calc(env(safe-area-inset-right) + 86px));
+  bottom: auto;
+  width: 42px;
+  height: 34px;
+  padding: 0;
+  border: 1px solid rgba(178, 225, 220, .4);
+  border-radius: 18px;
+  color: #c9ece4;
+  background: rgba(4, 15, 26, .72);
+  font-size: 15px;
+  line-height: 1;
+}
+
+#ui.touch-enabled.in-flight.draft-visual .touch-joystick { border-color: var(--pencil-line); background: rgba(255, 255, 255, .45); box-shadow: inset 0 0 0 12px rgba(38, 59, 85, .04), 3px 3px 0 rgba(82, 88, 92, .1); }
+#ui.touch-enabled.in-flight.draft-visual .touch-joystick::before,
+#ui.touch-enabled.in-flight.draft-visual .touch-joystick::after { background: rgba(38, 59, 85, .2); }
+#ui.touch-enabled.in-flight.draft-visual .touch-joystick > span { border-color: var(--pencil); background: rgba(116, 120, 124, .18); box-shadow: none; }
+#ui.touch-enabled.in-flight.draft-visual .touch-fire { border-color: var(--pencil-line); color: var(--pencil); background: rgba(255, 255, 255, .72); box-shadow: 3px 3px 0 rgba(82, 88, 92, .1); }
+#ui.touch-enabled.in-flight.draft-visual .touch-pause { border-color: var(--pencil-line); color: var(--pencil); background: rgba(255, 255, 255, .72); }
+
+#ui.touch-enabled.in-flight .orientation-hint { display: none; }
+#ui.touch-enabled.in-flight.help-open .orientation-hint,
+#ui.touch-enabled.in-flight.pause-open .orientation-hint { display: none; }
+
+@media (orientation: portrait) and (max-width: 900px) {
+  #ui.touch-enabled.in-flight .orientation-hint {
+    position: fixed;
+    top: calc(102px + env(safe-area-inset-top));
+    left: 50%;
+    z-index: 14;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 8px 12px;
+    border: 1px solid rgba(178, 225, 220, .22);
+    color: #b9d8d4;
+    background: rgba(4, 15, 26, .62);
+    font-size: 9px;
+    letter-spacing: .7px;
+    transform: translateX(-50%);
+    pointer-events: none;
+  }
+  #ui.touch-enabled.in-flight .orientation-hint span { font-size: 17px; color: var(--accent); }
+  #ui.touch-enabled.in-flight .touch-joystick { width: 108px; height: 108px; }
+  #ui.touch-enabled.in-flight .touch-joystick > span { width: 42px; height: 42px; margin: -21px; }
+  #ui.touch-enabled.in-flight .touch-fire { width: 96px; height: 96px; font-size: 27px; }
+  #ui.touch-enabled.in-flight .touch-fire small { margin-top: -23px; font-size: 7px; }
+}
+
+/* The pause panel is an overlay, like HELP: the mission HUD and frozen scene
+   remain underneath, while the existing pause actions stay interactive. */
+#ui.in-flight.pause-open #pause.centered {
+  z-index: 10;
+  background: rgba(3, 10, 20, .38);
+  backdrop-filter: blur(4px);
+}
+
+@media (max-width: 700px) {
+  #ui.touch-enabled.in-flight .bottom-hud { bottom: calc(145px + env(safe-area-inset-bottom)); }
+  #ui.touch-enabled.in-flight #target-info { bottom: calc(265px + env(safe-area-inset-bottom)); }
+}
+
+/* Use the dynamic viewport on mobile so the CSS surface and Babylon's client
+   rectangle agree after Safari's address bar or orientation changes. */
+html,
+body { width: 100%; height: 100%; min-height: 100%; }
+#game,
+#ui { width: 100%; height: 100vh; height: 100dvh; }
+
+/* The rotate prompt belongs to the in-flight touch HUD only. Keep it out of
+   the launch screen and desktop layout even when the device reports touch. */
+.orientation-hint { display: none; }
+
+/* Final compact launch-menu pass. The DOM keeps the existing preview and
+   selectors, but gives the desktop view a deliberate preview/options split
+   and keeps the primary action in the first viewport on mobile. */
+#ui.is-menu .menu {
+  inset: clamp(70px, 9vh, 92px) max(20px, 4vw) max(14px, 2vh);
+  width: auto;
+  transform: none;
+  overflow: hidden;
+}
+
+#ui.is-menu .menu-hero {
+  grid-template-columns: minmax(270px, .72fr) minmax(520px, 1.28fr);
+  gap: clamp(20px, 4vw, 58px);
+}
+
+#ui.is-menu .menu-copy {
+  align-self: start;
+  padding: clamp(16px, 4vh, 42px) 0 0;
+}
+
+#ui.is-menu .menu-chapter { margin-bottom: 5px; }
+#ui.is-menu .menu h1 {
+  max-width: 360px;
+  margin: 7px 0 8px;
+  font-size: clamp(34px, 4.1vw, 62px);
+  line-height: .98;
+  letter-spacing: -1px;
+}
+
+#ui.is-menu .menu .lead {
+  max-width: 280px;
+  font-size: 11px;
+  line-height: 1.45;
+}
+
+#ui.is-menu .menu-stage {
+  grid-template-rows: minmax(230px, 1fr) auto;
+  gap: 10px;
+}
+
+#ui.is-menu .ship-preview { min-height: 230px; }
+
+#ui.is-menu .launch-console {
+  width: 100%;
+  grid-template-columns: minmax(300px, 1.15fr) minmax(220px, .85fr);
+  grid-template-rows: auto auto;
+  align-items: start;
+}
+
+#ui.is-menu .ship-picker { grid-column: 1; grid-row: 1 / span 2; }
+#ui.is-menu .direct-style-picker {
+  grid-column: 2;
+  grid-row: 1;
+  margin: 0;
+  padding: 14px 14px 7px;
+}
+
+#ui.is-menu .launch-panel {
+  grid-column: 2;
+  grid-row: 2;
+  padding: 8px 14px 14px;
+  border-top: 1px solid rgba(145, 221, 230, .16);
+  border-left: 0;
+}
+
+#ui.is-menu .launch-ready,
+#ui.is-menu .launch-panel .mission-meta { display: none; }
+#ui.is-menu .launch-primary { width: 100%; min-height: 56px; margin-top: 0; }
+#ui.is-menu .mission-config { margin: 8px 0 0; }
+#ui.is-menu .mission-config-body {
+  position: static;
+  width: 100%;
+  margin: 4px 0 0;
+  padding: 8px 0 0;
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+}
+
+#ui.is-menu .direct-style-picker .visual-options { gap: 7px; }
+#ui.is-menu .direct-style-picker .visual-option { min-height: 50px; padding: 7px; }
+
+@media (max-width: 1100px) and (min-width: 701px) {
+  #ui.is-menu .menu-hero { grid-template-columns: minmax(240px, .65fr) minmax(430px, 1.35fr); gap: 24px; }
+  #ui.is-menu .launch-console { grid-template-columns: minmax(260px, 1fr) minmax(190px, .8fr); }
+}
+
+@media (max-width: 700px) {
+  #ui.is-menu .menu {
+    inset: calc(62px + env(safe-area-inset-top)) max(12px, env(safe-area-inset-right)) calc(10px + env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left));
+    overflow-y: auto;
+  }
+
+  #ui.is-menu .menu-copy { padding-top: 10px; }
+  #ui.is-menu .menu h1 { max-width: 280px; margin: 5px 0 6px; font-size: clamp(28px, 8vw, 42px); }
+  #ui.is-menu .menu .lead { display: none; }
+  #ui.is-menu .menu-stage { grid-template-rows: minmax(150px, 31vh) auto; gap: 5px; }
+  #ui.is-menu .ship-preview { min-height: 150px; height: clamp(150px, 34vw, 215px); }
+  #ui.is-menu .launch-console { display: flex; flex-direction: column; margin-top: 4px; }
+  #ui.is-menu .ship-picker { padding: 6px 0; }
+  #ui.is-menu .ship-picker-heading { padding-bottom: 5px; font-size: 9px; }
+  #ui.is-menu .ship-selector-row { display: block; }
+  #ui.is-menu .ship-cycle { display: none; }
+  #ui.is-menu .ship-options { grid-template-columns: repeat(2, minmax(0, 1fr)); width: 100%; }
+  #ui.is-menu .ship-option { min-height: 70px; padding: 7px 5px; }
+  #ui.is-menu .ship-option strong { font-size: clamp(12px, 3.5vw, 16px); }
+  #ui.is-menu .ship-option .ship-role { font-size: 9px; }
+  #ui.is-menu .direct-style-picker { padding: 6px 0; }
+  #ui.is-menu .direct-style-picker .visual-options { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 5px; }
+  #ui.is-menu .direct-style-picker .visual-option { min-height: 45px; padding: 6px; }
+  #ui.is-menu .direct-style-picker .visual-option small { display: none; }
+  #ui.is-menu .launch-panel { padding: 7px 0 10px; border-top: 1px solid rgba(145, 221, 230, .16); }
+  #ui.is-menu .launch-primary { min-height: 50px; font-size: 12px; }
+  #ui.is-menu .mission-config summary { min-height: 34px; padding: 8px 0; font-size: 10px; }
+  #ui.is-menu .console-footer { display: none; }
+}
+
+/* Homologation fixes: keep the launch header inside its own horizontal
+   bounds, while allowing the approved mobile menu to remain compact. */
+#ui.is-menu .topbar,
+#ui.is-menu .menu-copy { overflow: visible; }
+#ui.is-menu .menu-copy { min-width: 0; }
+#ui.is-menu .menu h1 { overflow-wrap: normal; word-break: normal; }
+
+/* The language control is intentionally visible on the mobile launch screen;
+   the earlier compact-menu rule hid it along with secondary metadata. */
+@media (max-width: 700px) {
+  #ui.is-menu .topbar {
+    display: flex;
+    align-items: center;
+    left: max(12px, env(safe-area-inset-left));
+    right: max(12px, env(safe-area-inset-right));
+    width: auto;
+    overflow: visible;
+  }
+
+  #ui.is-menu .locale-toggle {
+    display: flex;
+    flex: 0 0 auto;
+    margin-left: auto;
+    gap: 5px;
+    color: #a9c7c8;
+    pointer-events: auto;
+  }
+
+  #ui.is-menu .locale-toggle button {
+    display: inline-block;
+    min-width: 31px;
+    padding: 5px 3px;
+    color: #8ca8aa;
+    font-size: 9px;
+    letter-spacing: .8px;
+    border-bottom: 1px solid transparent;
+  }
+
+  #ui.is-menu .locale-toggle button.active {
+    color: var(--accent);
+    border-bottom-color: var(--accent);
+    font-weight: 700;
+  }
+}
+
+/* Restart is destructive to the current run, so it needs a distinct but
+   restrained warning treatment in both the pause and result panels. */
+#ui #restart-pause,
+#ui #restart {
+  min-height: 38px;
+  padding: 9px 16px;
+  border: 1px solid rgba(255, 116, 112, .72);
+  color: #ffb8b0;
+  background: rgba(118, 27, 33, .38);
+  box-shadow: inset 0 0 0 1px rgba(255, 89, 86, .08);
+  letter-spacing: 1.5px;
+  transition: color .18s ease, background .18s ease, border-color .18s ease, box-shadow .18s ease, transform .18s ease;
+}
+
+#ui #restart-pause:hover,
+#ui #restart-pause:focus-visible,
+#ui #restart:hover,
+#ui #restart:focus-visible {
+  color: #fff1ed;
+  border-color: #ff8b83;
+  background: rgba(159, 37, 43, .7);
+  box-shadow: 0 0 22px rgba(255, 78, 78, .2), inset 0 0 0 1px rgba(255, 210, 205, .16);
+  transform: translateY(-1px);
+}
+
+#ui.draft-visual #restart-pause,
+#ui.draft-visual #restart {
+  border-color: #b43b48;
+  color: #8f2835;
+  background: rgba(180, 59, 72, .13);
+  box-shadow: 3px 3px 0 rgba(180, 59, 72, .12);
+}
+
+#ui.draft-visual #restart-pause:hover,
+#ui.draft-visual #restart-pause:focus-visible,
+#ui.draft-visual #restart:hover,
+#ui.draft-visual #restart:focus-visible {
+  color: #721d29;
+  border-color: #8f2835;
+  background: rgba(180, 59, 72, .22);
+  box-shadow: 3px 3px 0 rgba(180, 59, 72, .2);
+}
+
+@media (max-width: 700px) {
+  #ui #restart-pause,
+  #ui #restart { width: min(260px, 84vw); min-height: 42px; }
+}
+
+/* Pause hierarchy: continue is the only primary action. Auxiliary controls
+   get quiet surfaces, while restart reads as a secondary warning link. */
+#ui.in-flight.pause-open #pause .primary {
+  min-width: min(300px, 82vw);
+  min-height: 56px;
+  margin: 8px 0 10px;
+  padding: 16px 22px;
+  border: 1px solid #d8f3e6;
+  box-shadow: 0 0 28px rgba(94, 229, 225, .2);
+}
+
+#ui.in-flight.pause-open #pause #pause-help,
+#ui.in-flight.pause-open #pause .pause-locale,
+#ui.in-flight.pause-open #pause .audio-settings {
+  border: 1px solid rgba(166, 211, 210, .16);
+  background: rgba(7, 24, 36, .36);
+  box-shadow: inset 0 1px rgba(230, 255, 251, .025);
+}
+
+#ui.in-flight.pause-open #pause #pause-help {
+  margin: 2px 0;
+  padding: 9px 16px;
+}
+
+#ui.in-flight.pause-open #pause .pause-locale {
+  margin: 8px 0 0;
+  padding: 4px 9px;
+}
+
+#ui.in-flight.pause-open #pause .audio-settings {
+  margin: 8px 0 4px;
+  padding: 10px 12px;
+  gap: 14px;
+}
+
+#ui.in-flight.pause-open #pause #restart-pause {
+  min-height: 0;
+  width: auto;
+  margin-top: 5px;
+  padding: 8px 10px;
+  border: 0;
+  color: #e79a92;
+  background: transparent;
+  box-shadow: none;
+  font-size: 9px;
+  letter-spacing: 1.3px;
+  text-decoration: underline;
+  text-decoration-color: rgba(231, 154, 146, .45);
+  text-underline-offset: 3px;
+}
+
+#ui.in-flight.pause-open #pause #restart-pause:hover,
+#ui.in-flight.pause-open #pause #restart-pause:focus-visible {
+  color: #ffcbc4;
+  background: rgba(137, 35, 40, .16);
+  border-color: transparent;
+  box-shadow: none;
+  transform: none;
+}
+
+#ui.in-flight.pause-open.draft-visual #pause #pause-help,
+#ui.in-flight.pause-open.draft-visual #pause .pause-locale,
+#ui.in-flight.pause-open.draft-visual #pause .audio-settings {
+  border-color: rgba(74, 78, 82, .18);
+  background: rgba(255, 255, 255, .54);
+  box-shadow: 2px 2px 0 rgba(82, 88, 92, .06);
+}
+
+#ui.in-flight.pause-open.draft-visual #pause #restart-pause {
+  color: #a03d49;
+  text-decoration-color: rgba(160, 61, 73, .45);
+}
+
+/* The three compact flight actions share one circular hit target and one
+   horizontal rhythm on touch devices. */
+#ui.touch-enabled.in-flight .touch-pause {
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  right: calc(max(24px, env(safe-area-inset-right)) + 88px);
+  top: auto;
+  bottom: calc(20px + env(safe-area-inset-bottom));
+  display: grid;
+  place-items: center;
+  padding: 0;
+}
+
+@media (max-width: 700px) {
+  #ui.touch-enabled.in-flight .touch-pause {
+    top: calc(54px + env(safe-area-inset-top));
+    right: calc(max(14px, env(safe-area-inset-right)) + 80px);
+    bottom: auto;
+    width: 32px;
+    height: 32px;
+  }
+
+  #ui.touch-enabled.in-flight .audio-toggle,
+  #ui.touch-enabled.in-flight .controls-help-toggle,
+  #ui.touch-enabled.in-flight .touch-pause {
+    width: 32px;
+    height: 32px;
+    border-radius: 50%;
+  }
+}
+
+/* Compact touch actions reuse the keyboard action semantics exposed by
+   InputManager: V toggles the shield, Shift is held for boost, and Space is
+   consumed once for dodge. They sit above the joystick without changing its
+   approved size or position. */
+#ui.touch-enabled.in-flight .touch-actions {
+  position: absolute;
+  left: max(20px, env(safe-area-inset-left));
+  bottom: calc(164px + env(safe-area-inset-bottom));
+  z-index: 1;
+  display: flex;
+  gap: 6px;
+  pointer-events: none;
+  touch-action: none;
+}
+
+#ui.touch-enabled.in-flight .touch-action {
+  display: grid;
+  place-items: center;
+  width: 42px;
+  height: 42px;
+  padding: 0;
+  border: 1px solid rgba(178, 225, 220, .36);
+  border-radius: 50%;
+  color: #c9ece4;
+  background: rgba(4, 15, 26, .72);
+  box-shadow: 0 6px 18px rgba(0, 0, 0, .2);
+  pointer-events: auto;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+  transition: color .16s ease, border-color .16s ease, background .16s ease, opacity .16s ease, transform .16s ease;
+}
+
+#ui.touch-enabled.in-flight .touch-action span {
+  display: block;
+  font-size: 17px;
+  line-height: 15px;
+}
+
+#ui.touch-enabled.in-flight .touch-action small {
+  display: block;
+  margin-top: -1px;
+  font-size: 5px;
+  letter-spacing: .6px;
+  line-height: 1;
+}
+
+#ui.touch-enabled.in-flight .touch-action.active {
+  color: #f2ffff;
+  border-color: #9dfff0;
+  background: rgba(28, 91, 91, .86);
+  box-shadow: 0 0 18px rgba(97, 235, 215, .24), inset 0 0 0 2px rgba(190, 255, 244, .12);
+}
+
+#ui.touch-enabled.in-flight .touch-action.unavailable,
+#ui.touch-enabled.in-flight .touch-action.cooldown {
+  opacity: .42;
+}
+
+#ui.touch-enabled.in-flight .touch-action:active,
+#ui.touch-enabled.in-flight .touch-action:focus-visible {
+  transform: scale(.93);
+}
+
+#ui.touch-enabled.in-flight.draft-visual .touch-action {
+  border-color: var(--pencil-line);
+  color: var(--pencil);
+  background: rgba(255, 255, 255, .76);
+  box-shadow: 2px 3px 0 rgba(82, 88, 92, .1);
+}
+
+#ui.touch-enabled.in-flight.draft-visual .touch-action.active {
+  border-color: #2b71b1;
+  color: #155ca8;
+  background: rgba(224, 239, 249, .94);
+  box-shadow: 2px 3px 0 rgba(43, 113, 177, .16);
+}
+
+@media (max-width: 700px) {
+  #ui.touch-enabled.in-flight .touch-actions {
+    bottom: calc(145px + env(safe-area-inset-bottom));
+    gap: 5px;
+  }
+
+  #ui.touch-enabled.in-flight .touch-action {
+    width: 36px;
+    height: 36px;
+  }
+
+  #ui.touch-enabled.in-flight .touch-action span { font-size: 15px; }
+  #ui.touch-enabled.in-flight .touch-action small { font-size: 4px; }
+}
+
+/* Desktop quick-access row: pause, audio, customization and HELP share the
+   same circular hit target and spacing. Touch devices use the equivalent
+   controls inside the touch layer below. */
+#ui.in-flight .pause-toggle,
+#ui.in-flight .customize-toggle {
+  position: fixed;
+  bottom: calc(20px + env(safe-area-inset-bottom));
+  z-index: 13;
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  padding: 0;
+  border: 1px solid rgba(178, 225, 220, .42);
+  border-radius: 50%;
+  color: #c9ece4;
+  background: rgba(4, 15, 26, .7);
+  box-shadow: 0 0 20px rgba(96, 213, 200, .12);
+  font-size: 15px;
+  line-height: 1;
+  pointer-events: auto;
+  transition: color .18s ease, border-color .18s ease, background .18s ease, transform .18s ease;
+}
+
+#ui.in-flight .pause-toggle { right: calc(max(24px, env(safe-area-inset-right)) + 132px); }
+#ui.in-flight .customize-toggle { right: calc(max(24px, env(safe-area-inset-right)) + 88px); font-size: 14px; }
+#ui.in-flight .pause-toggle:hover,
+#ui.in-flight .pause-toggle:focus-visible,
+#ui.in-flight .customize-toggle:hover,
+#ui.in-flight .customize-toggle:focus-visible {
+  color: #f1fffb;
+  border-color: #b9fff0;
+  background: rgba(21, 67, 75, .86);
+  transform: scale(1.08);
+}
+
+#ui.touch-enabled.in-flight .pause-toggle,
+#ui.touch-enabled.in-flight .customize-toggle { display: none; }
+
+#ui.touch-enabled.in-flight .touch-customize {
+  position: absolute;
+  right: calc(max(24px, env(safe-area-inset-right)) + 88px);
+  bottom: calc(20px + env(safe-area-inset-bottom));
+  z-index: 13;
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  padding: 0;
+  border: 1px solid rgba(178, 225, 220, .42);
+  border-radius: 50%;
+  color: #c9ece4;
+  background: rgba(4, 15, 26, .7);
+  box-shadow: 0 0 20px rgba(96, 213, 200, .12);
+  font-size: 14px;
+  line-height: 1;
+  pointer-events: auto;
+  touch-action: none;
+}
+
+#ui.touch-enabled.in-flight .touch-customize:active,
+#ui.touch-enabled.in-flight .touch-customize:focus-visible { transform: scale(.93); }
+
+#ui.touch-enabled.in-flight.draft-visual .touch-customize {
+  color: var(--pencil);
+  border-color: var(--pencil-line);
+  background: rgba(255, 255, 255, .72);
+  box-shadow: 0 2px 8px rgba(81, 85, 89, .1);
+}
+
+@media (max-width: 700px) {
+  #ui.touch-enabled.in-flight .touch-pause {
+    right: calc(max(14px, env(safe-area-inset-right)) + 120px);
+  }
+
+  #ui.touch-enabled.in-flight .touch-customize {
+    top: calc(54px + env(safe-area-inset-top));
+    right: calc(max(14px, env(safe-area-inset-right)) + 80px);
+    bottom: auto;
+    width: 32px;
+    height: 32px;
+  }
+}
+
+/* The same selectors are part of the conventional pause overlay, so the
+   customization shortcut never creates a second pause implementation. */
+#ui.in-flight.pause-open #pause .pause-customization {
+  width: min(560px, 88vw);
+  margin: 6px 0 12px;
+  padding: 12px;
+  border: 1px solid rgba(166, 211, 210, .16);
+  background: rgba(7, 24, 36, .36);
+  box-shadow: inset 0 1px rgba(230, 255, 251, .025);
+}
+
+#ui.in-flight.pause-open #pause .pause-customization-heading {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 8px;
+  color: #d3f3f1;
+  font-size: 9px;
+  letter-spacing: 1.4px;
+  text-transform: uppercase;
+}
+
+#ui.in-flight.pause-open #pause .pause-customization-heading small {
+  color: #78999f;
+  font-size: 7px;
+  letter-spacing: .5px;
+  text-transform: none;
+}
+
+#ui.in-flight.pause-open #pause .pause-ship-options,
+#ui.in-flight.pause-open #pause .pause-visual-options {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 7px;
+}
+
+#ui.in-flight.pause-open #pause .pause-visual-options { margin-top: 8px; }
+#ui.in-flight.pause-open #pause .pause-ship-options .ship-option { min-height: 68px; padding: 8px; }
+#ui.in-flight.pause-open #pause .pause-ship-options .ship-option small { display: none; }
+#ui.in-flight.pause-open #pause .pause-ship-options .ship-option strong { font-size: 14px; }
+#ui.in-flight.pause-open #pause .pause-ship-options .ship-option .ship-role { font-size: 8px; }
+#ui.in-flight.pause-open #pause .pause-visual-options .visual-option { min-height: 48px; padding: 7px; }
+#ui.in-flight.pause-open #pause .pause-visual-options .visual-option small { display: none; }
+
+#ui.in-flight.pause-open.draft-visual #pause .pause-customization {
+  border-color: rgba(74, 78, 82, .18);
+  background: rgba(255, 255, 255, .54);
+  box-shadow: 2px 2px 0 rgba(82, 88, 92, .06);
+}
+
+#ui.in-flight.pause-open.draft-visual #pause .pause-customization-heading { color: var(--pencil); }
+#ui.in-flight.pause-open.draft-visual #pause .pause-customization-heading small { color: var(--pencil-soft); }
+
+@media (max-width: 700px) {
+  #ui.in-flight.pause-open #pause .pause-customization { width: min(92vw, 420px); padding: 9px; }
+  #ui.in-flight.pause-open #pause .pause-ship-options .ship-option { min-height: 58px; padding: 6px; }
+  #ui.in-flight.pause-open #pause .pause-ship-options .ship-option strong { font-size: 11px; }
+  #ui.in-flight.pause-open #pause .pause-ship-options .ship-option .ship-role { font-size: 7px; }
+  #ui.in-flight.pause-open #pause .pause-visual-options .visual-option { min-height: 42px; padding: 5px; }
 }

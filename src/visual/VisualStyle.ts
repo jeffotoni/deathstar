@@ -69,9 +69,9 @@ export class VisualStyleManager {
   }
 
   private enableDraft() {
-    this.scene.clearColor = Color4.FromHexString('#ffffffff');
-    this.scene.imageProcessingConfiguration.exposure = 1;
-    this.scene.imageProcessingConfiguration.contrast = 1;
+    this.scene.clearColor = Color4.FromHexString('#fbfcfbff');
+    this.scene.imageProcessingConfiguration.exposure = 0.98;
+    this.scene.imageProcessingConfiguration.contrast = 1.04;
     for (const [light] of this.lightSnapshots) light.intensity = 0;
     for (const [layer] of this.glowSnapshots) layer.intensity = 0;
     for (const mesh of this.scene.meshes) if (this.isPaperBackground(mesh)) this.hideSource(mesh);
@@ -149,7 +149,7 @@ export class VisualStyleManager {
   }
 
   private isShipRoot(node: TransformNode) {
-    return /^(player|player-classic|scout|assault|elite)$/.test(node.name);
+    return /^(player|player-classic|scout|assault|elite|training-drone)$/.test(node.name);
   }
 
   private syncShipSketches() {
@@ -179,7 +179,7 @@ export class VisualStyleManager {
     // Player visuals live below the moving "player physics" node. Sharing
     // that parent keeps the line drawing locked to every flight maneuver.
     root.parent = source.parent;
-    const enemy = /^(scout|assault|elite)$/.test(source.name);
+    const enemy = /^(scout|assault|elite|training-drone)$/.test(source.name);
     const paths: [number, number, number][][] = [];
     const box = (name: string, size: [number, number, number], position: [number, number, number]) => {
       // Twelve fine strokes per block, batched into a single ship drawing.
@@ -297,9 +297,9 @@ export class VisualStyleManager {
     }
     // Line drawings already carry shared, unlit palette materials.
     if (/asteroid|meteorite|shield bubble|spark|solar exclusion ring/.test(source.name)) return;
-    outline.edgesWidth = 2.2;
-    outline.edgesColor = enemy ? new Color4(.73,.32,.38,1)
-      : warm ? new Color4(.77,.57,.25,1) : new Color4(.25,.43,.65,1);
+    outline.edgesWidth = 2.7;
+    outline.edgesColor = enemy ? new Color4(.60,.20,.28,1)
+      : warm ? new Color4(.70,.40,.10,1) : new Color4(.16,.34,.57,1);
   }
 
   private isIllustratedLandmark(source: AbstractMesh) {

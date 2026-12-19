@@ -67,13 +67,34 @@ export class PlayerShip {
   get forward() { return this.root.getDirection(Vector3.Forward()).normalize(); }
   get right() { return this.root.getDirection(Vector3.Right()).normalize(); }
   get up() { return this.root.getDirection(Vector3.Up()).normalize(); }
+  copyRuntimeStateFrom(source: PlayerShip) {
+    this.root.position.copyFrom(source.root.position);
+    this.root.rotationQuaternion = source.root.rotationQuaternion?.clone() ?? Quaternion.Identity();
+    this.visual.rotation.copyFrom(source.visual.rotation);
+    this.velocity.copyFrom(source.velocity);
+    this.speed = source.speed;
+    this.speedTrend = source.speedTrend;
+    this.throttle = source.throttle;
+    this.boost = source.boost;
+    this.boosting = source.boosting;
+    this.dodge = source.dodge;
+    this.dodgeCooldown = source.dodgeCooldown;
+    this.dodgeSide = source.dodgeSide;
+    this.health.hull = source.health.hull;
+    this.health.shield = source.health.shield;
+    this.health.sinceDamage = source.health.sinceDamage;
+    this.shieldVisible = source.shieldVisible;
+    this.shield.setEnabled(this.shieldVisible);
+  }
   toggleShield() { this.shieldVisible = !this.shieldVisible; this.shield.setEnabled(this.shieldVisible); return this.shieldVisible; }
   shieldImpact() { this.shieldFlash = Math.max(this.shieldFlash, 0.28); }
   weaponFlash(strength = 1) { this.muzzleFlashTime = 0.1; this.muzzleFlashStrength = Math.max(this.muzzleFlashStrength, strength); }
   update(dt: number, input: InputManager) {
     const deadzone = (v: number) => Math.abs(v) < 0.065 ? 0 : Math.sign(v) * (Math.abs(v) - 0.065) / 0.935;
-    const mouseYaw = deadzone(input.mouseX);
-    const mousePitch = deadzone(input.mouseY);
+    const steeringX = input.joystickActive ? input.touchX : input.mouseX;
+    const steeringY = input.joystickActive ? input.touchY : input.mouseY;
+    const mouseYaw = deadzone(steeringX);
+    const mousePitch = deadzone(steeringY);
     // Arrow directions are intentionally mapped to the visible direction of
     // travel: left turns left, right turns right, up pitches up, down pitches
     // down. The mouse keeps the original center-relative steering behavior.
@@ -85,14 +106,15 @@ export class PlayerShip {
     const pitch = mousePitch + keyboardPitch;
     const delta = Quaternion.RotationYawPitchRoll(yaw * turn * dt, pitch * turn * dt, roll * dt * 1.8);
     this.root.rotationQuaternion = this.root.rotationQuaternion!.multiply(delta).normalize();
-    this.throttle = Math.max(CONFIG.player.minSpeed, Math.min(CONFIG.player.maxSpeed, this.throttle + (Number(input.down('KeyW')) - Number(input.down('KeyS'))) * dt * 65));
+    if (input.mobileModeActive) this.throttle = CONFIG.player.cruiseSpeed;
+    else this.throttle = Math.max(CONFIG.player.minSpeed, Math.min(CONFIG.player.maxSpeed, this.throttle + (Number(input.down('KeyW')) - Number(input.down('KeyS'))) * dt * 65));
     this.boosting = input.down('ShiftLeft') && this.boost > 1;
     this.boost = Math.max(0, Math.min(100, this.boost + dt * (this.boosting ? -23 : 14)));
     const previousSpeed = this.speed;
     this.speed += ((this.boosting ? CONFIG.player.boostSpeed : this.throttle) - this.speed) * (1 - Math.exp(-dt * 2.4));
     this.speedTrend = (this.speed - previousSpeed) / Math.max(dt, 1 / 120);
     this.dodgeCooldown = Math.max(0, this.dodgeCooldown - dt);
-    if (input.consume('Space') && this.dodgeCooldown === 0) { this.dodge = 0.65; this.dodgeCooldown = 3; this.dodgeSide = input.mouseX < 0 ? -1 : 1; }
+    if (input.consume('Space') && this.dodgeCooldown === 0) { this.dodge = 0.65; this.dodgeCooldown = 3; this.dodgeSide = steeringX < 0 ? -1 : 1; }
     this.dodge = Math.max(0, this.dodge - dt);
     const strafe = Number(input.down('KeyE')) - Number(input.down('KeyQ'));
     const desired = this.forward.scale(this.speed).add(this.right.scale(strafe * 32 + (this.dodge > 0 ? this.dodgeSide * 105 : 0)));

@@ -4,8 +4,8 @@ export const PAPER_PREFIX = 'draft outline · ';
 type Point = [number, number, number];
 export type Ink = 'blue' | 'red' | 'graphite' | 'pencil' | 'faint' | 'gold';
 const INKS: Record<Ink, [string, number]> = {
-  blue: ['#3268b5', 1.25], red: ['#ba5260', 1.35], graphite: ['#969a9f', 1.15],
-  pencil: ['#b1b4b8', 1.05], faint: ['#d2d4d7', 1], gold: ['#dcae45', 1.15],
+  blue: ['#245f9f', 1.55], red: ['#a83d4d', 1.65], graphite: ['#66717d', 1.45],
+  pencil: ['#596b7d', 1.35], faint: ['#9ba6b0', 1.12], gold: ['#bd7d1f', 1.45],
 };
 
 /** Code-native illustrations. Geometry is made once; strokes have pixel widths

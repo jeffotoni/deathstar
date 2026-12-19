@@ -51,8 +51,15 @@ export class AudioManager {
   private appliedMusicGain = 0;
   private volume = getAudioPreferences();
   private muted = this.volume.muted;
+  private activationAttempts = 0;
+  private lastActivation = 'never';
+  private lastAudioError = 'none';
 
   private ensureContext() {
+    if (this.context?.state === 'closed') {
+      this.context = undefined;
+      this.master = undefined; this.compressor = undefined; this.sfx = undefined; this.music = undefined;
+    }
     if (this.context) return this.context;
     if (typeof window === 'undefined') return undefined;
 
@@ -60,7 +67,16 @@ export class AudioManager {
       ?? (window as Window & { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
     if (!audioContextConstructor) return undefined;
 
-    const ctx = this.context = new audioContextConstructor();
+    let ctx: AudioContext;
+    try {
+      ctx = this.context = new audioContextConstructor();
+    } catch (error) {
+      this.lastAudioError = error instanceof Error ? error.name : 'AudioContext construction failed';
+      return undefined;
+    }
+    ctx.addEventListener('statechange', () => {
+      this.lastActivation = `${ctx.state} @ ${Math.round(performance.now())}ms`;
+    });
     this.master = ctx.createGain(); this.master.gain.value = this.muted ? 0 : this.volume.master;
     this.compressor = ctx.createDynamicsCompressor();
     this.compressor.threshold.value = -20; this.compressor.knee.value = 18; this.compressor.ratio.value = 5; this.compressor.attack.value = 0.003; this.compressor.release.value = 0.24;
@@ -93,18 +109,59 @@ export class AudioManager {
   }
 
   isMuted() { return this.muted; }
-
-  start() {
-    this.ensureContext();
-    void this.resume().catch(() => undefined);
+  state() { return this.context?.state ?? 'uninitialized'; }
+  diagnostics() {
+    const context = this.context?.state ?? 'uninitialized';
+    const master = this.master?.gain.value ?? 0;
+    const music = this.music?.gain.value ?? 0;
+    const sfx = this.sfx?.gain.value ?? 0;
+    const availability = typeof window !== 'undefined' && Boolean(window.AudioContext || (window as Window & { webkitAudioContext?: typeof AudioContext }).webkitAudioContext);
+    return `STATE ${context} | AVAILABLE ${availability ? 'YES' : 'NO'} | MUTED ${this.muted ? 'YES' : 'NO'} | MASTER ${master.toFixed(2)} | MUSIC ${music.toFixed(2)} | SFX ${sfx.toFixed(2)} | ACTIVATIONS ${this.activationAttempts} | LAST ${this.lastActivation} | ERROR ${this.lastAudioError}`;
   }
+
+  /** Call only from a player gesture that is allowed to unlock browser audio. */
+  activate() {
+    this.activationAttempts += 1;
+    this.lastActivation = `gesture @ ${Math.round(performance.now())}ms`;
+    const ctx = this.ensureContext();
+    if (!ctx) {
+      if (this.lastAudioError === 'none') this.lastAudioError = 'AudioContext unavailable';
+      return;
+    }
+    // iOS WebKit may require a source to be started during the same gesture
+    // that resumes the context. The buffer is silent and does not override a
+    // player's mute preference.
+    try {
+      const unlock = ctx.createBufferSource();
+      unlock.buffer = ctx.createBuffer(1, 1, ctx.sampleRate);
+      unlock.connect(ctx.destination);
+      unlock.start(0);
+      unlock.stop(0.01);
+    } catch (error) {
+      this.lastAudioError = error instanceof Error ? error.name : 'Audio unlock failed';
+    }
+    if (!this.muted) {
+      void this.resume().then(() => {
+        this.lastActivation = `${ctx.state} @ ${Math.round(performance.now())}ms`;
+        this.lastAudioError = 'none';
+      }).catch(error => {
+        this.lastAudioError = error instanceof Error ? error.name : 'AudioContext resume failed';
+      });
+    }
+  }
+  start() { this.activate(); }
   setVolume(bus: 'master' | 'music' | 'sfx', value: number) {
     this.volume[bus] = clampVolume(value, this.volume[bus]); const node = this[bus];
     if (node && !(bus === 'master' && this.muted)) node.gain.value = bus === 'music' ? this.volume[bus] * this.musicDuck : this.volume[bus];
     if (bus === 'music') this.appliedMusicGain = this.volume.music * this.musicDuck;
     saveAudioPreferences(this.volume);
   }
-  setMuted(muted: boolean) { this.muted = muted; this.volume.muted = muted; if (this.master) this.master.gain.value = muted ? 0 : this.volume.master; saveAudioPreferences(this.volume); }
+  setMuted(muted: boolean) {
+    this.muted = muted;
+    this.volume.muted = muted;
+    if (this.master) this.master.gain.value = muted ? 0 : this.volume.master;
+    saveAudioPreferences(this.volume);
+  }
   private createPanner(position: AudioPosition) {
     const panner = this.context!.createPanner();
     panner.panningModel = 'HRTF'; panner.distanceModel = 'inverse'; panner.refDistance = 120; panner.maxDistance = 4000; panner.rolloffFactor = 0.45;
