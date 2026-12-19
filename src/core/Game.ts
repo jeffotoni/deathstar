@@ -91,6 +91,9 @@ export class Game {
     this.hud.onHelp = () => this.toggleHelp();
     this.hud.onVolume = (bus, volume) => this.audio.setVolume(bus, volume);
     this.hud.onAudioToggle = () => this.toggleAudio();
+    this.hud.onAudioGesture = () => {
+      if (this.state === 'menu' || this.state === 'intro' || this.state === 'playing' || this.state === 'pause') this.audio.activate();
+    };
     this.input.onPause = () => {
       if (this.hud.controlsHelpOpen) this.toggleHelp();
       else if (this.state === 'playing') this.pause();

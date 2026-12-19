@@ -39,6 +39,7 @@ export class HUD {
   onVisualStyle: (style: VisualStyle) => void = () => {};
   onVolume: (bus: 'master' | 'music' | 'sfx', value: number) => void = () => {};
   onAudioToggle: () => void = () => {};
+  onAudioGesture: (event: Event) => void = () => {};
   private elements: Record<string, HTMLElement> = {};
   private radar!: CanvasRenderingContext2D;
   private toastTime = 0;
@@ -61,6 +62,7 @@ export class HUD {
   private touchControlsEnabled = false;
   private pauseOverlayVisible = false;
   private customizationOpen = false;
+  private audioSettingsOpen = false;
   private helpKeyHandler = (event: KeyboardEvent) => {
     if (!['playing', 'pause'].includes(this.currentScreen) || event.repeat || event.target instanceof HTMLInputElement) return;
     if (event.code === 'KeyH') {
@@ -74,6 +76,18 @@ export class HUD {
     this.root = document.querySelector('#ui')!;
     this.render();
     window.addEventListener('keydown', this.helpKeyHandler);
+    // iOS WebKit may only unlock Web Audio from the end of a real gesture.
+    // Keep this listener on the stable root so locale re-renders do not leave
+    // stale handlers attached to discarded controls.
+    const audioGesture = (event: Event) => {
+      const target = event.target;
+      if (!(target instanceof Element)) return;
+      if (target.closest('#start, #resume, #restart, #restart-pause, #audio-toggle, #touch-controls, #pause-toggle, #customize-toggle, #controls-help-toggle')) {
+        this.onAudioGesture(event);
+      }
+    };
+    this.root.addEventListener('pointerup', audioGesture, true);
+    this.root.addEventListener('touchend', audioGesture, true);
   }
 
   private render() {
@@ -165,7 +179,7 @@ export class HUD {
           </div>
         </div>
       </div>
-      <section id="pause" class="screen centered hidden"><div class="eyebrow">${t('pause.eyebrow')}</div><h2>${t('pause.title')}</h2><p>${t(this.touchControlsEnabled ? 'pause.text-touch' : 'pause.text')}</p><div id="pause-customization" class="pause-customization"><div class="pause-customization-heading"><span>${t('hud.customize')}</span><small>${t('hud.customize-hint')}</small></div><div class="pause-ship-options">${this.shipOption('lego', '01', 'menu.lego-name', 'menu.lego-role')}${this.shipOption('classic', '02', 'menu.classic-name', 'menu.classic-role')}</div><div class="pause-visual-options">${this.visualOption('original', 'menu.visual-original', 'menu.visual-original-description')}${this.visualOption('draft', 'menu.visual-draft', 'menu.visual-draft-description')}</div></div><button id="resume" class="primary">${t('pause.resume')} <span>↗</span></button><button id="pause-help" class="text-button">${t('hud.controls')}</button><div class="locale-toggle pause-locale" aria-label="${t('locale.select')}">${this.localeButtons()}</div><div class="audio-settings">${(['master', 'music', 'sfx'] as const).map(bus => `<label>${t(`audio.${bus}`)}<input data-audio="${bus}" type="range" min="0" max="1" step="0.01" value="${audioValues.get(bus) ?? audioPreferences[bus]}"></label>`).join('')}</div><button id="restart-pause" class="text-button">${t('pause.restart')}</button></section>
+      <section id="pause" class="screen centered hidden"><div class="eyebrow">${t('pause.eyebrow')}</div><h2><span class="pause-title-cinematic">${t('pause.title')}</span><span class="pause-title-compact">${t('pause.mobile-title')}</span></h2><p>${t(this.touchControlsEnabled ? 'pause.text-touch' : 'pause.text')}</p><div id="pause-customization" class="pause-customization"><div class="pause-customization-heading"><span>${t('hud.customize')}</span><small>${t('hud.customize-hint')}</small></div><div class="pause-ship-options">${this.shipOption('lego', '01', 'menu.lego-name', 'menu.lego-role')}${this.shipOption('classic', '02', 'menu.classic-name', 'menu.classic-role')}</div><div class="pause-visual-options">${this.visualOption('original', 'menu.visual-original', 'menu.visual-original-description')}${this.visualOption('draft', 'menu.visual-draft', 'menu.visual-draft-description')}</div></div><button id="resume" class="primary">${t('pause.resume')} <span>↗</span></button><div class="pause-utilities"><button id="pause-help" class="text-button"><span class="pause-utility-icon">?</span><span>${t('hud.controls')}</span></button><details id="pause-audio" class="pause-audio" ${typeof window !== 'undefined' && window.matchMedia('(max-width: 700px)').matches && !this.audioSettingsOpen ? '' : 'open'}><summary><span class="pause-utility-icon">🔊</span><span>${t('hud.audio-settings')}</span></summary><div class="audio-settings">${(['master', 'music', 'sfx'] as const).map(bus => `<label>${t(`audio.${bus}`)}<input data-audio="${bus}" type="range" min="0" max="1" step="0.01" value="${audioValues.get(bus) ?? audioPreferences[bus]}"></label>`).join('')}</div></details></div><div class="locale-toggle pause-locale" aria-label="${t('locale.select')}">${this.localeButtons()}</div><button id="restart-pause" class="text-button">${t('pause.restart')}</button></section>
       <section id="result" class="screen centered hidden"><div id="result-label" class="eyebrow"></div><h2 id="result-title"></h2><p id="result-text"></p><div id="result-stats"></div><button id="restart" class="primary">${t('result.restart')} <span>↗</span></button></section>
       <div class="orientation-hint" role="status" aria-live="polite"><span>↻</span>${t('hud.rotate-device')}</div>
       `;
@@ -198,6 +212,9 @@ export class HUD {
     this.root.querySelectorAll<HTMLInputElement>('[data-audio]').forEach(input => {
       const saved = audioValues.get(input.dataset.audio!); if (saved) input.value = saved;
       input.oninput = () => this.onVolume(input.dataset.audio as 'master' | 'music' | 'sfx', Number(input.value));
+    });
+    this.root.querySelector<HTMLDetailsElement>('#pause-audio')?.addEventListener('toggle', event => {
+      this.audioSettingsOpen = (event.currentTarget as HTMLDetailsElement).open;
     });
     this.root.querySelectorAll<HTMLButtonElement>('[data-locale]').forEach(button => {
       button.classList.toggle('active', button.dataset.locale === getLocale());

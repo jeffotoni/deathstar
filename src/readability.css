@@ -3721,3 +3721,176 @@ body { width: 100%; height: 100%; min-height: 100%; }
   #ui.in-flight.pause-open #pause .pause-ship-options .ship-option .ship-role { font-size: 7px; }
   #ui.in-flight.pause-open #pause .pause-visual-options .visual-option { min-height: 42px; padding: 5px; }
 }
+
+/* Mobile pause sheet: keep the cinematic desktop treatment intact while
+   making the touch version compact, scrollable, and action-first. */
+#pause .pause-title-compact { display: none; }
+#pause .pause-utilities { display: contents; }
+#pause .pause-audio > summary { display: none; }
+
+@media (max-width: 700px), (max-height: 500px) and (pointer: coarse) {
+  #ui.touch-enabled.in-flight.pause-open #pause.centered {
+    inset: 0;
+    height: 100%;
+    height: 100dvh;
+    max-height: 100dvh;
+    justify-content: flex-start;
+    align-items: center;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    padding: calc(12px + env(safe-area-inset-top)) calc(12px + env(safe-area-inset-right)) calc(12px + env(safe-area-inset-bottom)) calc(12px + env(safe-area-inset-left));
+  }
+
+  #ui.touch-enabled.in-flight.pause-open #pause > .eyebrow {
+    order: 0;
+    margin: 0 0 5px;
+    font-size: 8px;
+    letter-spacing: 1.6px;
+  }
+
+  #ui.touch-enabled.in-flight.pause-open #pause > h2 {
+    order: 0;
+    margin: 0 0 12px;
+    font-size: clamp(20px, 6vw, 28px);
+    line-height: 1.05;
+    letter-spacing: -.4px;
+  }
+
+  #ui.touch-enabled.in-flight.pause-open #pause .pause-title-cinematic { display: none; }
+  #ui.touch-enabled.in-flight.pause-open #pause .pause-title-compact { display: inline; }
+  #ui.touch-enabled.in-flight.pause-open #pause > p { display: none; }
+
+  #ui.touch-enabled.in-flight.pause-open #pause > #resume {
+    order: 1;
+    width: min(92vw, 420px);
+    min-height: 48px;
+    margin: 0 0 9px;
+    padding: 12px 16px;
+    font-size: 11px;
+  }
+
+  #ui.touch-enabled.in-flight.pause-open #pause > #pause-customization {
+    order: 2;
+    width: min(92vw, 420px);
+    margin: 0 0 9px;
+    padding: 7px;
+  }
+
+  #ui.touch-enabled.in-flight.pause-open #pause .pause-customization-heading { display: none; }
+  #ui.touch-enabled.in-flight.pause-open #pause .pause-ship-options,
+  #ui.touch-enabled.in-flight.pause-open #pause .pause-visual-options { gap: 5px; }
+  #ui.touch-enabled.in-flight.pause-open #pause .pause-visual-options { margin-top: 5px; }
+  #ui.touch-enabled.in-flight.pause-open #pause .pause-ship-options .ship-option {
+    min-height: 40px;
+    padding: 5px 6px;
+    justify-content: center;
+  }
+  #ui.touch-enabled.in-flight.pause-open #pause .pause-ship-options .ship-option-head,
+  #ui.touch-enabled.in-flight.pause-open #pause .pause-ship-options .ship-role,
+  #ui.touch-enabled.in-flight.pause-open #pause .pause-ship-options .ship-option small,
+  #ui.touch-enabled.in-flight.pause-open #pause .pause-visual-options .visual-option small { display: none; }
+  #ui.touch-enabled.in-flight.pause-open #pause .pause-ship-options .ship-option strong { font-size: 10px; letter-spacing: .5px; }
+  #ui.touch-enabled.in-flight.pause-open #pause .pause-visual-options .visual-option {
+    min-height: 38px;
+    padding: 5px 6px;
+  }
+  #ui.touch-enabled.in-flight.pause-open #pause .pause-visual-options .visual-option > span:not(.ink-swatch) { font-size: 9px; }
+  #ui.touch-enabled.in-flight.pause-open #pause .pause-visual-options .ink-swatch { width: 18px; height: 18px; }
+
+  #ui.touch-enabled.in-flight.pause-open #pause > .pause-utilities {
+    order: 3;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 6px;
+    width: min(92vw, 420px);
+    margin: 0 0 8px;
+  }
+
+  #ui.touch-enabled.in-flight.pause-open #pause .pause-utilities #pause-help,
+  #ui.touch-enabled.in-flight.pause-open #pause .pause-utilities #pause-audio {
+    min-height: 40px;
+    margin: 0;
+    padding: 7px 8px;
+    border: 1px solid rgba(166, 211, 210, .16);
+    border-radius: 4px;
+    background: rgba(7, 24, 36, .42);
+    box-shadow: inset 0 1px rgba(230, 255, 251, .025);
+    color: #b7d2d0;
+    font-size: 8px;
+    letter-spacing: 1px;
+  }
+
+  #ui.touch-enabled.in-flight.pause-open #pause .pause-utilities #pause-help {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+  }
+
+  #ui.touch-enabled.in-flight.pause-open #pause .pause-utility-icon {
+    display: inline-grid;
+    place-items: center;
+    width: 20px;
+    height: 20px;
+    border: 1px solid currentColor;
+    border-radius: 50%;
+    font-size: 10px;
+    line-height: 1;
+  }
+
+  #ui.touch-enabled.in-flight.pause-open #pause .pause-audio { display: block; }
+  #ui.touch-enabled.in-flight.pause-open #pause .pause-audio > summary {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    min-height: 24px;
+    list-style: none;
+    cursor: pointer;
+  }
+  #ui.touch-enabled.in-flight.pause-open #pause .pause-audio > summary::-webkit-details-marker { display: none; }
+  #ui.touch-enabled.in-flight.pause-open #pause .pause-audio .audio-settings {
+    grid-column: 1 / -1;
+    display: grid;
+    gap: 8px;
+    margin: 7px 0 0;
+    padding: 8px;
+    border-top: 1px solid rgba(166, 211, 210, .12);
+    border-left: 0;
+    border-right: 0;
+    border-bottom: 0;
+    background: transparent;
+  }
+  #ui.touch-enabled.in-flight.pause-open #pause .pause-audio:not([open]) .audio-settings { display: none; }
+  #ui.touch-enabled.in-flight.pause-open #pause .pause-audio .audio-settings label {
+    display: grid;
+    grid-template-columns: 92px 1fr;
+    align-items: center;
+    gap: 8px;
+    font-size: 7px;
+    letter-spacing: .8px;
+  }
+  #ui.touch-enabled.in-flight.pause-open #pause .pause-audio .audio-settings input { width: 100%; }
+
+  #ui.touch-enabled.in-flight.pause-open #pause > .pause-locale {
+    order: 4;
+    margin: 0 0 3px;
+    padding: 3px 8px;
+    min-height: 30px;
+  }
+
+  #ui.touch-enabled.in-flight.pause-open #pause > #restart-pause {
+    order: 5;
+    min-height: 0;
+    margin: 0 0 2px;
+    padding: 5px 8px;
+    font-size: 8px;
+  }
+
+  #ui.touch-enabled.in-flight.pause-open.draft-visual #pause .pause-utilities #pause-help,
+  #ui.touch-enabled.in-flight.pause-open.draft-visual #pause .pause-utilities #pause-audio {
+    border-color: rgba(74, 78, 82, .18);
+    background: rgba(255, 255, 255, .58);
+    color: var(--pencil);
+  }
+}

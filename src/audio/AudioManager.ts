@@ -2,6 +2,7 @@ import { CONFIG } from '../config';
 
 type AudioPosition = { x: number; y: number; z: number };
 type AudioListenerState = { position: AudioPosition; forward: AudioPosition; up: AudioPosition; boosting: boolean };
+type AudioSessionLike = { type?: string; state?: string };
 export type AudioPreferences = { master: number; music: number; sfx: number; muted: boolean };
 
 const AUDIO_STORAGE_KEY = 'veu-audio-settings';
@@ -54,11 +55,90 @@ export class AudioManager {
   private activationAttempts = 0;
   private lastActivation = 'never';
   private lastAudioError = 'none';
+  private contextNeedsRecovery = false;
+  private contextStalledFor = 0;
+  private lastContextTime = 0;
+  private mediaUnlock?: HTMLAudioElement;
+
+  constructor() {
+    if (typeof document !== 'undefined') {
+      document.addEventListener('visibilitychange', () => {
+        if (!document.hidden) this.contextNeedsRecovery = true;
+      });
+    }
+  }
+
+  private configureAudioSession() {
+    if (typeof navigator === 'undefined') return;
+    const audioSession = (navigator as Navigator & { audioSession?: AudioSessionLike }).audioSession;
+    if (!audioSession) return;
+    try {
+      // iOS may otherwise classify Web Audio as ambient and silence it with
+      // the hardware ringer switch. This is progressive enhancement; browsers
+      // without AudioSession simply keep the normal Web Audio path.
+      audioSession.type = 'playback';
+    } catch (error) {
+      this.lastAudioError = error instanceof Error ? error.name : 'AudioSession configuration failed';
+    }
+  }
+
+  private isIOSWebKit() {
+    if (typeof navigator === 'undefined') return false;
+    return /iPhone|iPad|iPod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  }
+
+  private createSilentMediaSource() {
+    const sampleRate = 8000;
+    const sampleCount = sampleRate / 4;
+    const dataSize = sampleCount * 2;
+    const buffer = new ArrayBuffer(44 + dataSize);
+    const view = new DataView(buffer);
+    const write = (offset: number, value: string) => [...value].forEach((char, index) => view.setUint8(offset + index, char.charCodeAt(0)));
+    write(0, 'RIFF'); view.setUint32(4, 36 + dataSize, true); write(8, 'WAVE');
+    write(12, 'fmt '); view.setUint32(16, 16, true); view.setUint16(20, 1, true); view.setUint16(22, 1, true);
+    view.setUint32(24, sampleRate, true); view.setUint32(28, sampleRate * 2, true); view.setUint16(32, 2, true); view.setUint16(34, 16, true);
+    write(36, 'data'); view.setUint32(40, dataSize, true);
+    // A near-silent non-zero sample prevents WebKit from treating the media
+    // element as an empty source while remaining inaudible to the player.
+    for (let offset = 44; offset < buffer.byteLength; offset += 2) view.setInt16(offset, 1, true);
+    let binary = '';
+    const bytes = new Uint8Array(buffer);
+    for (let offset = 0; offset < bytes.length; offset += 0x8000) binary += String.fromCharCode(...bytes.subarray(offset, offset + 0x8000));
+    return `data:audio/wav;base64,${btoa(binary)}`;
+  }
+
+  private primeIOSMediaSession() {
+    if (!this.isIOSWebKit() || this.muted || typeof document === 'undefined') return;
+    if (!this.mediaUnlock) {
+      this.mediaUnlock = document.createElement('audio');
+      this.mediaUnlock.setAttribute('playsinline', '');
+      this.mediaUnlock.setAttribute('aria-hidden', 'true');
+      this.mediaUnlock.preload = 'auto';
+      this.mediaUnlock.loop = true;
+      this.mediaUnlock.volume = 0.0001;
+      this.mediaUnlock.src = this.createSilentMediaSource();
+      this.mediaUnlock.style.cssText = 'position:fixed;width:1px;height:1px;left:-10px;top:-10px;opacity:0;pointer-events:none;';
+      document.body.appendChild(this.mediaUnlock);
+    }
+    void this.mediaUnlock.play().catch(error => {
+      if (this.lastAudioError === 'none') this.lastAudioError = error instanceof Error ? error.name : 'Media session unlock failed';
+    });
+  }
+
+  private discardContext() {
+    const context = this.context;
+    this.context = undefined;
+    this.master = undefined; this.compressor = undefined; this.sfx = undefined; this.music = undefined;
+    this.noiseBuffer = undefined; this.engine = undefined; this.engineGain = undefined; this.ambient = undefined; this.ambientGain = undefined;
+    this.resumePromise = undefined;
+    this.contextStalledFor = 0;
+    this.lastContextTime = 0;
+    if (context && context.state !== 'closed') void context.close().catch(() => {});
+  }
 
   private ensureContext() {
     if (this.context?.state === 'closed') {
-      this.context = undefined;
-      this.master = undefined; this.compressor = undefined; this.sfx = undefined; this.music = undefined;
+      this.discardContext();
     }
     if (this.context) return this.context;
     if (typeof window === 'undefined') return undefined;
@@ -76,6 +156,7 @@ export class AudioManager {
     }
     ctx.addEventListener('statechange', () => {
       this.lastActivation = `${ctx.state} @ ${Math.round(performance.now())}ms`;
+      if (String(ctx.state) === 'interrupted') this.contextNeedsRecovery = true;
     });
     this.master = ctx.createGain(); this.master.gain.value = this.muted ? 0 : this.volume.master;
     this.compressor = ctx.createDynamicsCompressor();
@@ -103,7 +184,14 @@ export class AudioManager {
     if (!ctx || ctx.state === 'running') return Promise.resolve();
     if (ctx.state === 'closed') return Promise.reject(new Error('AudioContext is closed'));
     if (!this.resumePromise) {
-      this.resumePromise = ctx.resume().finally(() => { this.resumePromise = undefined; });
+      try {
+        // Keep resume tied to the gesture that reached activate(). WebKit may
+        // reject an interrupted context synchronously.
+        this.resumePromise = Promise.resolve(ctx.resume()).finally(() => { this.resumePromise = undefined; });
+      } catch (error) {
+        this.lastAudioError = error instanceof Error ? error.name : 'AudioContext resume failed';
+        return Promise.reject(error);
+      }
     }
     return this.resumePromise;
   }
@@ -116,13 +204,19 @@ export class AudioManager {
     const music = this.music?.gain.value ?? 0;
     const sfx = this.sfx?.gain.value ?? 0;
     const availability = typeof window !== 'undefined' && Boolean(window.AudioContext || (window as Window & { webkitAudioContext?: typeof AudioContext }).webkitAudioContext);
-    return `STATE ${context} | AVAILABLE ${availability ? 'YES' : 'NO'} | MUTED ${this.muted ? 'YES' : 'NO'} | MASTER ${master.toFixed(2)} | MUSIC ${music.toFixed(2)} | SFX ${sfx.toFixed(2)} | ACTIVATIONS ${this.activationAttempts} | LAST ${this.lastActivation} | ERROR ${this.lastAudioError}`;
+    const audioSession = typeof navigator !== 'undefined' ? (navigator as Navigator & { audioSession?: AudioSessionLike }).audioSession : undefined;
+    return `STATE ${context} | SESSION ${audioSession?.type ?? 'unavailable'}/${audioSession?.state ?? 'n/a'} | IOSMEDIA ${this.mediaUnlock?.paused === false ? 'PLAYING' : 'STOPPED'} | AVAILABLE ${availability ? 'YES' : 'NO'} | MUTED ${this.muted ? 'YES' : 'NO'} | MASTER ${master.toFixed(2)} | MUSIC ${music.toFixed(2)} | SFX ${sfx.toFixed(2)} | ACTIVATIONS ${this.activationAttempts} | LAST ${this.lastActivation} | ERROR ${this.lastAudioError}`;
   }
 
   /** Call only from a player gesture that is allowed to unlock browser audio. */
   activate() {
     this.activationAttempts += 1;
     this.lastActivation = `gesture @ ${Math.round(performance.now())}ms`;
+    this.configureAudioSession();
+    if (this.context && (this.contextNeedsRecovery || this.contextStalledFor > 0.35)) {
+      this.discardContext();
+      this.contextNeedsRecovery = false;
+    }
     const ctx = this.ensureContext();
     if (!ctx) {
       if (this.lastAudioError === 'none') this.lastAudioError = 'AudioContext unavailable';
@@ -141,6 +235,7 @@ export class AudioManager {
       this.lastAudioError = error instanceof Error ? error.name : 'Audio unlock failed';
     }
     if (!this.muted) {
+      this.primeIOSMediaSession();
       void this.resume().then(() => {
         this.lastActivation = `${ctx.state} @ ${Math.round(performance.now())}ms`;
         this.lastAudioError = 'none';
@@ -160,6 +255,7 @@ export class AudioManager {
     this.muted = muted;
     this.volume.muted = muted;
     if (this.master) this.master.gain.value = muted ? 0 : this.volume.master;
+    if (muted) this.mediaUnlock?.pause();
     saveAudioPreferences(this.volume);
   }
   private createPanner(position: AudioPosition) {
@@ -272,10 +368,18 @@ export class AudioManager {
   }
   lock() { this.tone(740 * this.randomPitch(0.03), 1480, 0.18, 0.08, 'sine'); }
   alert() { this.duckMusic(0.7); this.tone(520, 390, 0.65, 0.10, 'triangle'); }
-  pause() { void this.context?.suspend(); }
+  pause() { void this.context?.suspend(); this.mediaUnlock?.pause(); }
   update(dt: number, speed: number, stage: number, listener?: AudioListenerState, contacts = 0, radarPosition?: AudioPosition) {
     if (!this.context) return;
     const ctx = this.context;
+    if (ctx.state === 'running') {
+      if (this.lastContextTime > 0 && ctx.currentTime <= this.lastContextTime + 0.00001) this.contextStalledFor += dt;
+      else this.contextStalledFor = 0;
+      this.lastContextTime = ctx.currentTime;
+    } else {
+      this.contextStalledFor = 0;
+      this.lastContextTime = ctx.currentTime;
+    }
     if (listener) {
       const audioListener = ctx.listener;
       audioListener.setPosition(listener.position.x, listener.position.y, listener.position.z);
