@@ -15,6 +15,7 @@ import { stageTitle, t } from '../localization/i18n';
 import { VisualStyleManager, type VisualStyle } from '../visual/VisualStyle';
 import { TrainingDrone } from '../training/TrainingDrone';
 import { resizeEngine } from './Engine';
+import { FullscreenManager, type FullscreenFailure } from '../ui/FullscreenManager';
 
 export class Game {
   private scene: Scene;
@@ -47,6 +48,7 @@ export class Game {
   private visualStyles: VisualStyleManager;
   private training?: TrainingDrone;
   private helpReturnState?: 'playing' | 'pause';
+  private fullscreen: FullscreenManager;
 
   constructor(private engine: AbstractEngine, canvas: HTMLCanvasElement, backend: string) {
     this.scene = new Scene(engine);
@@ -71,6 +73,7 @@ export class Game {
     this.visualStyles = new VisualStyleManager(this.scene);
     this.input = new InputManager(canvas);
     this.hud = new HUD(backend);
+    this.fullscreen = new FullscreenManager();
     // Apply the menu's persisted choices before the first mission starts.
     // New players retain the existing defaults exposed by HUD (lego/original).
     this.selectedShip = this.hud.selectedShipVariant;
@@ -94,6 +97,14 @@ export class Game {
     this.hud.onAudioGesture = () => {
       if (this.state === 'menu' || this.state === 'intro' || this.state === 'playing' || this.state === 'pause') this.audio.activate();
     };
+    this.hud.onFullscreen = () => { void this.fullscreen.toggle(); };
+    this.fullscreen.onChange = active => {
+      this.input.clear();
+      resizeEngine(this.engine, canvas);
+      this.hud.setFullscreenState(active);
+    };
+    this.fullscreen.onFailure = reason => this.showFullscreenFallback(reason);
+    this.hud.setFullscreenState(this.fullscreen.active);
     this.input.onPause = () => {
       if (this.hud.controlsHelpOpen) this.toggleHelp();
       else if (this.state === 'playing') this.pause();
@@ -125,6 +136,15 @@ export class Game {
     window.addEventListener('resize', resize);
     window.addEventListener('orientationchange', resize);
     window.visualViewport?.addEventListener('resize', resize);
+  }
+  private showFullscreenFallback(reason: FullscreenFailure) {
+    if (this.fullscreen.standalone) return;
+    const message = reason === 'unsupported' && this.input.supportsTouch
+      ? t('hud.fullscreen-install')
+      : reason === 'iframe'
+        ? t('hud.fullscreen-frame')
+        : t('hud.fullscreen-denied');
+    this.hud.fullscreenHint(message);
   }
   private selectShip(variant: PlayerShipVariant) {
     if (variant === this.selectedShip) return;

@@ -73,6 +73,18 @@ try {
   await page.getByRole('button', { name: 'START MISSION' }).click();
   await page.locator('#hud').waitFor({ state: 'visible', timeout: 20000 });
   await page.waitForFunction(() => document.querySelector('#shield-visibility')?.textContent === 'SHIELD HIDDEN');
+  assert.equal(await page.locator('#fullscreen-toggle').isVisible(), true, 'desktop HUD exposes fullscreen control');
+  assert.match(await page.locator('link[rel="manifest"]').getAttribute('href'), /manifest\.webmanifest$/, 'web app manifest is linked');
+  const fullscreenSupported = await page.evaluate(() => typeof document.documentElement.requestFullscreen === 'function');
+  if (fullscreenSupported) {
+    await page.locator('#fullscreen-toggle').click();
+    await page.waitForFunction(() => Boolean(document.fullscreenElement));
+    assert.match(await page.locator('#fullscreen-toggle').getAttribute('aria-label'), /Exit fullscreen/);
+    await page.locator('#fullscreen-toggle').click();
+    await page.waitForFunction(() => !document.fullscreenElement);
+    await page.waitForTimeout(100);
+    await page.mouse.click(720, 450);
+  }
   const initialShipName = await page.locator('#hud-ship-name').textContent();
   await page.keyboard.press('n');
   await page.waitForFunction(previous => document.querySelector('#hud-ship-name')?.textContent !== previous, initialShipName);
@@ -180,6 +192,7 @@ try {
   assert.ok(Number(await page.locator('#kills').textContent()) > 0, 'combat destroys an enemy and updates score');
   await page.keyboard.press('Escape');
   await page.locator('#pause').waitFor({ state: 'visible' });
+  assert.equal(await page.locator('#pause-fullscreen').isVisible(), true, 'pause panel exposes fullscreen control');
   const clock = await page.locator('#mission-time').textContent();
   await page.waitForTimeout(500);
   assert.equal(await page.locator('#mission-time').textContent(), clock, 'pause freezes mission');

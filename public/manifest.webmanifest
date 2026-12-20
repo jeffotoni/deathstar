@@ -1,0 +1,19 @@
+{
+  "name": "Stellar Abyss — Echoes of Exile",
+  "short_name": "Stellar Abyss",
+  "description": "3D space combat in the Naris Belt.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "landscape",
+  "background_color": "#080e19",
+  "theme_color": "#080e19",
+  "icons": [
+    {
+      "src": "./favicon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

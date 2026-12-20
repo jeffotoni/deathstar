@@ -40,6 +40,7 @@ export class HUD {
   onVolume: (bus: 'master' | 'music' | 'sfx', value: number) => void = () => {};
   onAudioToggle: () => void = () => {};
   onAudioGesture: (event: Event) => void = () => {};
+  onFullscreen = () => {};
   private elements: Record<string, HTMLElement> = {};
   private radar!: CanvasRenderingContext2D;
   private toastTime = 0;
@@ -150,6 +151,7 @@ export class HUD {
         <button id="controls-help-toggle" class="controls-help-toggle" type="button" aria-expanded="false" aria-controls="controls-help" aria-label="${t('hud.controls')}" title="${t('hud.controls')}">?</button>
         <button id="pause-toggle" class="pause-toggle" type="button" aria-label="${t('hud.pause')}" title="${t('hud.pause')}">Ⅱ</button>
         <button id="customize-toggle" class="customize-toggle" type="button" aria-label="${t('hud.customize')}" title="${t('hud.customize')}">🎨</button>
+        <button id="fullscreen-toggle" class="fullscreen-toggle" type="button" aria-label="${t('hud.fullscreen-enter')}" title="${t('hud.fullscreen-enter')}"><span class="fullscreen-glyph" aria-hidden="true">⤢</span></button>
         <div id="target-info">${t('hud.no-target')} <span>· ${t('hud.lock')}</span></div><pre id="debug" class="hidden"></pre>
         <div id="touch-controls" class="touch-controls hidden" aria-label="${t('hud.touch-controls')}">
           <div id="touch-joystick" class="touch-joystick" role="application" aria-label="${t('hud.touch-joystick')}" tabindex="-1"><span id="touch-joystick-knob"></span></div>
@@ -161,6 +163,7 @@ export class HUD {
           </div>
           <button id="touch-pause" class="touch-pause" type="button" aria-label="${t('hud.pause')}">Ⅱ</button>
           <button id="touch-customize" class="touch-customize" type="button" aria-label="${t('hud.customize')}">🎨</button>
+          <button id="touch-fullscreen" class="touch-fullscreen" type="button" aria-label="${t('hud.fullscreen-enter')}"><span class="fullscreen-glyph" aria-hidden="true">⤢</span></button>
         </div>
       </section>
       <div id="controls-help" class="controls-help hidden" role="dialog" aria-modal="true" aria-labelledby="controls-help-title">
@@ -179,9 +182,9 @@ export class HUD {
           </div>
         </div>
       </div>
-      <section id="pause" class="screen centered hidden"><div class="eyebrow">${t('pause.eyebrow')}</div><h2><span class="pause-title-cinematic">${t('pause.title')}</span><span class="pause-title-compact">${t('pause.mobile-title')}</span></h2><p>${t(this.touchControlsEnabled ? 'pause.text-touch' : 'pause.text')}</p><div id="pause-customization" class="pause-customization"><div class="pause-customization-heading"><span>${t('hud.customize')}</span><small>${t('hud.customize-hint')}</small></div><div class="pause-ship-options">${this.shipOption('lego', '01', 'menu.lego-name', 'menu.lego-role')}${this.shipOption('classic', '02', 'menu.classic-name', 'menu.classic-role')}</div><div class="pause-visual-options">${this.visualOption('original', 'menu.visual-original', 'menu.visual-original-description')}${this.visualOption('draft', 'menu.visual-draft', 'menu.visual-draft-description')}</div></div><button id="resume" class="primary">${t('pause.resume')} <span>↗</span></button><div class="pause-utilities"><button id="pause-help" class="text-button"><span class="pause-utility-icon">?</span><span>${t('hud.controls')}</span></button><details id="pause-audio" class="pause-audio" ${typeof window !== 'undefined' && window.matchMedia('(max-width: 700px)').matches && !this.audioSettingsOpen ? '' : 'open'}><summary><span class="pause-utility-icon">🔊</span><span>${t('hud.audio-settings')}</span></summary><div class="audio-settings">${(['master', 'music', 'sfx'] as const).map(bus => `<label>${t(`audio.${bus}`)}<input data-audio="${bus}" type="range" min="0" max="1" step="0.01" value="${audioValues.get(bus) ?? audioPreferences[bus]}"></label>`).join('')}</div></details></div><div class="locale-toggle pause-locale" aria-label="${t('locale.select')}">${this.localeButtons()}</div><button id="restart-pause" class="text-button">${t('pause.restart')}</button></section>
+      <section id="pause" class="screen centered hidden"><div class="eyebrow">${t('pause.eyebrow')}</div><h2><span class="pause-title-cinematic">${t('pause.title')}</span><span class="pause-title-compact">${t('pause.mobile-title')}</span></h2><p>${t(this.touchControlsEnabled ? 'pause.text-touch' : 'pause.text')}</p><div id="pause-customization" class="pause-customization"><div class="pause-customization-heading"><span>${t('hud.customize')}</span><small>${t('hud.customize-hint')}</small></div><div class="pause-ship-options">${this.shipOption('lego', '01', 'menu.lego-name', 'menu.lego-role')}${this.shipOption('classic', '02', 'menu.classic-name', 'menu.classic-role')}</div><div class="pause-visual-options">${this.visualOption('original', 'menu.visual-original', 'menu.visual-original-description')}${this.visualOption('draft', 'menu.visual-draft', 'menu.visual-draft-description')}</div></div><button id="resume" class="primary">${t('pause.resume')} <span>↗</span></button><div class="pause-utilities"><button id="pause-help" class="text-button"><span class="pause-utility-icon">?</span><span>${t('hud.controls')}</span></button><details id="pause-audio" class="pause-audio" ${typeof window !== 'undefined' && window.matchMedia('(max-width: 700px)').matches && !this.audioSettingsOpen ? '' : 'open'}><summary><span class="pause-utility-icon">🔊</span><span>${t('hud.audio-settings')}</span></summary><div class="audio-settings">${(['master', 'music', 'sfx'] as const).map(bus => `<label>${t(`audio.${bus}`)}<input data-audio="${bus}" type="range" min="0" max="1" step="0.01" value="${audioValues.get(bus) ?? audioPreferences[bus]}"></label>`).join('')}</div></details><button id="pause-fullscreen" class="text-button"><span class="pause-utility-icon fullscreen-glyph">⛶</span><span>${t('hud.fullscreen')}</span></button></div><div class="locale-toggle pause-locale" aria-label="${t('locale.select')}">${this.localeButtons()}</div><button id="restart-pause" class="text-button">${t('pause.restart')}</button></section>
       <section id="result" class="screen centered hidden"><div id="result-label" class="eyebrow"></div><h2 id="result-title"></h2><p id="result-text"></p><div id="result-stats"></div><button id="restart" class="primary">${t('result.restart')} <span>↗</span></button></section>
-      <div class="orientation-hint" role="status" aria-live="polite"><span>↻</span>${t('hud.rotate-device')}</div>
+      <div id="fullscreen-hint" class="fullscreen-hint" role="status" aria-live="polite"><span>ⓘ</span><p id="fullscreen-hint-text"></p><button id="fullscreen-hint-close" type="button" aria-label="${t('hud.close-fullscreen-hint')}">×</button></div><div class="orientation-hint" role="status" aria-live="polite"><span>↻</span>${t('hud.rotate-device')}</div>
       `;
 
     this.elements = {};
@@ -194,10 +197,14 @@ export class HUD {
     this.elements['controls-help-toggle'].onclick = () => this.onHelp();
     this.elements['pause-toggle'].onclick = () => this.onPause();
     this.elements['customize-toggle'].onclick = () => this.onCustomize();
+    this.elements['fullscreen-toggle'].onclick = () => this.onFullscreen();
     this.elements['controls-help-close'].onclick = () => this.onHelp();
     this.elements['pause-help'].onclick = () => this.onHelp();
+    this.elements['pause-fullscreen'].onclick = () => this.onFullscreen();
     this.elements['touch-pause'].onclick = () => this.onPause();
     this.elements['touch-customize'].onclick = () => this.onCustomize();
+    this.elements['touch-fullscreen'].onclick = () => this.onFullscreen();
+    this.elements['fullscreen-hint-close'].onclick = () => this.fullscreenHint('');
     this.elements.resume.onclick = () => this.onResume();
     this.elements.restart.onclick = this.elements['restart-pause'].onclick = () => this.onRestart();
     this.root.querySelectorAll<HTMLButtonElement>('[data-ship]').forEach(button => {
@@ -360,6 +367,31 @@ export class HUD {
     toggle.setAttribute('aria-pressed', String(muted));
     toggle.setAttribute('aria-label', t(muted ? 'hud.audio-unmute' : 'hud.audio-mute'));
     toggle.setAttribute('title', t(muted ? 'hud.audio-unmute' : 'hud.audio-mute'));
+  }
+  setFullscreenState(active: boolean) {
+    this.root.classList.toggle('fullscreen-active', active);
+    const label = t(active ? 'hud.fullscreen-exit' : 'hud.fullscreen-enter');
+    for (const id of ['fullscreen-toggle', 'touch-fullscreen']) {
+      const button = this.elements[id];
+      if (!button) continue;
+      button.setAttribute('aria-label', label);
+      button.setAttribute('title', label);
+      const icon = button.querySelector<HTMLElement>('.fullscreen-glyph');
+      if (icon) icon.textContent = active ? '⤡' : '⤢';
+    }
+    const pauseButton = this.elements['pause-fullscreen'];
+    if (pauseButton) {
+      const icon = pauseButton.querySelector<HTMLElement>('.fullscreen-glyph');
+      if (icon) icon.textContent = active ? '⤡' : '⤢';
+      pauseButton.querySelector<HTMLElement>('span:last-child')!.textContent = t(active ? 'hud.fullscreen-exit' : 'hud.fullscreen');
+    }
+  }
+  fullscreenHint(message: string) {
+    const hint = this.elements['fullscreen-hint'];
+    const text = this.elements['fullscreen-hint-text'];
+    if (!hint || !text) return;
+    text.textContent = message;
+    hint.classList.toggle('visible', Boolean(message));
   }
   damage() { this.damageTime = 0.35; }
 

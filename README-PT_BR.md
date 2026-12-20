@@ -1,198 +1,229 @@
-# ABISMO ESTELAR — Ecos do Exílio
+# STELLAR ABYSS — Ecos do Exílio
 
 [English](README.md)
 
-![Captura de tela do gameplay de Abismo Estelar](deathstar.jpeg)
+![Captura de tela do gameplay de Stellar Abyss](deathstar.jpeg)
 
-Abismo Estelar é um protótipo de combate espacial 3D para desktop, feito com Babylon.js, TypeScript e Vite. As naves, o cenário, o universo e o áudio são originais e gerados proceduralmente.
+Stellar Abyss: Echoes of Exile é um protótipo original de combate espacial feito com Babylon.js, TypeScript e Vite. É uma única aplicação web com um fluxo jogável completo: lançamento, treinamento integrado, ondas de combate, progressão, encontro com a nave capital Obelisco, vitória, derrota, pausa, reinício, controles desktop e touch, duas naves, dois perfis visuais, interface localizada e áudio procedural.
 
 ## História
 
-Mil anos antes da era dos impérios estelares conhecidos, a Ordem do Limiar apagou suas próprias rotas e desapareceu além dos sistemas mapeados. Darian, seu último navegador exilado, segue um sinal fraco até o cinturão de Náris, onde uma força militar sem nome guarda a única passagem de volta para casa.
+Mil anos antes dos impérios estelares conhecidos, a Ordem do Limiar apagou suas rotas e desapareceu além do espaço mapeado. Darian, seu último navegador exilado, segue um sinal até o cinturão de Náris, onde uma força militar sem nome guarda a única passagem de volta para casa. O voo de reconhecimento se torna uma batalha contra esquadrões cada vez maiores e contra o Obelisco, uma nave capital que emerge do Abismo Estelar. Darian precisa dominar a nave, desbloquear armas e desmontar o Obelisco subsistema por subsistema.
 
-No início da missão, Darian escolhe entre a nave Cometa Arthur, uma exploradora colorida construída em blocos, e a nave Raio Gael, o modelo original da missão. O que começa como um voo de reconhecimento tranquilo se transforma em uma batalha contra esquadrões de caças e contra o Obelisco, uma nave capital colossal que emerge do Abismo Estelar. Para sobreviver, Darian precisa dominar a nave, desbloquear suas armas e desmontar o Obelisco subsistema por subsistema.
+O universo, as naves, o cenário, a música e o design sonoro são originais e procedurais. Nenhuma nave, personagem, logo, música ou efeito protegido de franquias existentes é utilizado.
 
-Abismo Estelar é um universo de space opera original. O jogo não utiliza naves, personagens, logos, músicas ou efeitos sonoros protegidos de franquias existentes.
+## Links e mídia confirmados
 
-## Executar localmente
+- Repositório: [github.com/jeffotoni/deathstar](https://github.com/jeffotoni/deathstar)
+- Build publicado: [jeffotoni.github.io/deathstar](https://jeffotoni.github.io/deathstar/)
+- Destinos de distribuição identificados para o projeto: [itch.io](https://itch.io/) e [PixelPunk Studio](https://pixelpunk.studio/). Nenhuma página pública específica de Stellar Abyss nesses serviços está confirmada aqui.
+- Trailer: nenhum URL público de trailer está confirmado no repositório.
+- Screenshot: [deathstar.jpeg](deathstar.jpeg). Capturas temporárias do smoke test ficam fora do repositório e não são screenshots de release.
 
-Requer Node.js 22.12+ ou Node.js 24.
+## Naves e perfis visuais
 
-```sh
-cd /Users/jeffotoni/gitprojetos/games/death-star
-npm install
-npm run dev
-```
+| Seleção | Descrição |
+| --- | --- |
+| Cometa Arthur | Exploradora colorida construída em blocos, com as mesmas regras de gameplay do Raio Gael |
+| Raio Gael | Nave original da missão |
+| 3D Original | Apresentação espacial cinematográfica com modelos, materiais, iluminação e efeitos procedurais |
+| Caneta e Papel | Perfil desenhado à mão, com line art, contraste reforçado e legibilidade preservada |
 
-Abra `http://127.0.0.1:5173` e clique em **Iniciar missão**. O áudio começa após o primeiro clique. Para forçar WebGL2 e ativar o diagnóstico, abra `http://127.0.0.1:5173/?renderer=webgl&debug`.
+As seleções ficam salvas no navegador. Elas podem ser alteradas durante a missão sem reiniciar e sem restaurar vida, escudo, pontuação, armas, cooldowns, posição, velocidade ou progressão; a troca é visual e reutiliza o estado atual.
 
-A opção **Voo de teste** avança o tempo da missão em 4×, mantendo movimento, armas, dano e cooldowns normais.
+## Treinamento integrado
 
-### Idiomas
+Um drone de treinamento não combativo aparece à frente do jogador na abertura da primeira missão, antes da primeira onda. O relógio e os eventos existentes controlam a janela.
 
-O jogo começa em inglês. Use o seletor **EN / PT-BR** no menu ou na tela de pausa para alterar o idioma da interface; a escolha é salva no navegador para a próxima sessão. Nomes próprios como Abismo Estelar, Cometa Arthur, Raio Gael, Náris e Obelisco permanecem parte do universo original.
-
-### Publicar com GitHub Pages
-
-O repositório inclui `.github/workflows/deploy.yml`. No GitHub, vá em `Settings → Pages`, selecione `GitHub Actions` como fonte e salve. Cada push para a `main` compila o app Vite e publica `dist/` em [https://jeffotoni.github.io/deathstar/](https://jeffotoni.github.io/deathstar/). O workflow solicita apenas as permissões de leitura, escrita do Pages e identidade de deploy necessárias para o GitHub Pages.
-
-### Derrubar o servidor local
-
-Se o servidor estiver rodando no terminal atual, pressione `Ctrl+C`.
-
-Para localizar e encerrar qualquer processo escutando na porta `5173`:
-
-```sh
-lsof -nP -iTCP:5173 -sTCP:LISTEN
-kill "$(lsof -tiTCP:5173 -sTCP:LISTEN)"
-```
-
-Para encerrar um processo conhecido pelo PID:
-
-```sh
-kill 99922
-```
-
-Substitua `99922` pelo PID retornado pelo comando `lsof`.
+- Desktop: EN “Mouse to steer · Left click to fire”; PT-BR “Mouse para pilotar · Clique esquerdo para atirar”.
+- Touch: EN “Joystick to steer · Button to fire”; PT-BR “Joystick para pilotar · Botão para atirar”.
+- O primeiro acerto usa projétil, indicador e áudio normais, remove o drone e mostra uma confirmação breve.
+- Se for ignorado, sai quando começa a primeira onda.
+- Ele não ataca, não causa dano de colisão, não dá pontos, não conta como abate e não dá recompensas.
 
 ## Controles
 
-| Controle | Ação |
+### Desktop
+
+| Entrada | Ação |
 | --- | --- |
-| Mouse | Pilotar em qualquer direção; a distância do centro controla a intensidade da curva |
-| Setas | Girar para os lados e inclinar para cima/baixo |
+| Mouse | Pilotar; a distância do centro controla a intensidade da curva |
+| Teclas de seta | Virar e inclinar |
 | W / S | Aumentar / reduzir a velocidade de cruzeiro |
-| A / D | Rolagem |
-| Q / E | Deslocamento lateral |
-| Botão esquerdo | Pulso laser duplo |
-| Botão direito | Canhão de plasma após desbloqueio |
-| R | Ruptura energética após desbloqueio |
-| Shift esquerdo | Boost; recarrega ao soltar |
-| Espaço | Esquiva com breve invulnerabilidade; recarga de 3 segundos |
+| A / D | Rolar |
+| Q / E | Deslocar lateralmente |
+| Botão esquerdo do mouse | Disparo do laser duplo |
+| Botão direito do mouse | Canhão de plasma após desbloqueio |
+| R | Ruptura de energia após desbloqueio |
+| Shift esquerdo | Segurar para boost; regras existentes de recarga |
+| Espaço | Esquiva/manobra; cooldown e invulnerabilidade existentes |
+| V | Ação existente do escudo |
 | F | Selecionar o contato mais alinhado |
 | Tab | Alternar contatos e subsistemas da nave capital |
-| Esc | Pausar / continuar |
-| M | Silenciar / reativar áudio |
-| F3 | Mostrar / ocultar diagnóstico |
+| Esc | Pausar/retomar |
+| M | Silenciar/ativar áudio |
+| N | Alternar Cometa Arthur / Raio Gael durante a missão |
+| T | Alternar 3D Original / Caneta e Papel durante a missão |
+| F3 | Exibir/ocultar diagnóstico |
 
-Retorne o mouse ao centro para seguir em frente. As setas controlam o giro e a inclinação da nave. O jogo não usa pointer lock. A missão pausa quando a janela perde o foco. O plasma causa dano em área; a ruptura energética é um torpedo rápido de grande impacto, com recarga de 8 segundos.
+HELP e pausa também mostram os controles. N e T não reiniciam nem pausam a missão.
 
-## Missão
+### Mobile e touch
 
-1. Reconhecimento: aprender a pilotar e interceptar batedores.
-2. Ecos no cinturão: enfrentar patrulhas maiores e caças de assalto.
-3. Linha de ruptura: desbloquear o canhão de plasma.
-4. O cerco: enfrentar caças de elite e desbloquear a ruptura energética.
-5. Silêncio no Abismo Estelar: os reforços diminuem enquanto a nave capital se aproxima.
-6. Obelisco: destruir torres de defesa, geradores de escudo, motores de íons e o reator. Uma reação em cadeia antecede a conclusão da missão.
+| Controle | Ação |
+| --- | --- |
+| Joystick virtual | Pilotar nos eixos horizontal e vertical |
+| Botão de disparo | Disparo contínuo enquanto pressionado |
+| Botão de escudo | Ação existente do escudo |
+| Botão de boost | Boost enquanto pressionado, usando as regras do desktop |
+| Botão de esquiva | Mesma ação do Espaço |
+| Botões do HUD | Pausa, áudio, HELP, personalização e tela cheia |
+| Retrato | Aviso discreto para girar o aparelho durante a missão |
+| Paisagem | Orientação preferencial |
 
-O escudo regenera após cinco segundos sem receber dano. Destruir um caça recupera sete pontos de escudo; a integridade não regenera. Asteroides e a nave capital causam dano de colisão sem morte instantânea. Os asteroides também podem ser destruídos com vários disparos de laser ou um disparo de plasma; asteroides grandes destruídos espalham alguns meteoritos temporários. A estrela brilhante Náris é um marco distante com uma zona de exclusão solar: aproximar-se drena progressivamente o escudo e o casco.
+O touch usa Pointer Events, pointerId, pointer capture, pointerup, pointercancel e lostpointercapture. Joystick, disparo e os três botões de ação suportam multitouch simultâneo. Os estados são limpos ao pausar, abrir HELP, perder foco, mudar orientação, reiniciar, cancelar ponteiros e sair da missão. A área de combate evita rolagem, seleção e gestos acidentais. Controles touch aparecem em modo touch/mobile apropriado; mouse e teclado permanecem disponíveis em aparelhos híbridos.
 
-## Estrutura do projeto
+## Armas, ações e desbloqueios
 
-Os principais módulos são `core` (motor, loop, input e assets), `player` (pilotagem e vida), `enemies` (IA e formações), `weapons` (projéteis e colisão), `world` (ambiente espacial), `effects`, `audio`, `progression`, `boss` e `ui`. As constantes de gameplay ficam em `src/config.ts`; os testes estão em `tests/`; o smoke test de navegador está em `scripts/`.
+| Sistema | Comportamento atual |
+| --- | --- |
+| Laser duplo | Disparo primário, disponível desde o início |
+| Canhão de plasma | Disparo secundário, desbloqueado pela progressão, com dano em área |
+| Ruptura de energia | Arma de alto impacto, desbloqueada depois, com cooldown existente |
+| Escudo | Absorve dano e regenera após o atraso existente |
+| Boost | Shift ou botão touch pressionado; liberação/recarga preservadas |
+| Esquiva/manobra | Espaço ou botão touch; duração, invulnerabilidade, cooldown e recursos preservados |
+| Integridade | A estrutura não regenera; aplica as regras existentes de dano e colisão |
 
-`AssetManager.ship()` cria modelos temporários usando primitivas. `AssetManager.loadModel(url, parent)` carrega glTF/GLB para futura substituição visual. Os modelos usam eixo frontal local `+Z`; nenhum modelo externo é necessário para jogar.
+A progressão desbloqueia armas nos estágios da missão. Asteroides e subsistemas da nave capital usam os sistemas existentes de projéteis e colisão.
 
-WebGPU é tentado primeiro, com fallback automático para WebGL2. Use `?renderer=webgl` para forçar WebGL2 e `?debug` para mostrar FPS, posição, velocidade, inimigos ativos, projéteis, meshes ativos e tempo da missão.
+## Missão e boss
 
-## Verificação
+A missão passa por reconhecimento, interceptação de batedores, patrulhas maiores, caças de assalto e o cerco ao Obelisco. A nave capital expõe torretas, geradores de escudo, motores iônicos e reator. Vitória, derrota, reinício, pausa e relógios permanecem sob controle do loop existente. O Voo de teste avança o tempo em 4× sem mudar movimento, dano, armas ou cooldowns.
 
-```sh
-npm test
-npm run build
+## Pausa, HELP, personalização e tela cheia
+
+- A pausa congela a simulação em overlay, mantendo a cena 3D e o HUD visíveis.
+- O HELP abre sobre a cena congelada; H, Esc e o botão de fechar fecham o painel.
+- A pausa mantém Continuar Voo como ação principal, com seletores compactos de nave/estilo, áudio, idioma, tela cheia e o link discreto vermelho Reiniciar Missão.
+- O botão circular de personalização do HUD e a pausa selecionam as duas naves e os dois estilos imediatamente; Continuar retoma o mesmo estado.
+- A tela cheia está no HUD e na pausa. Usa a Fullscreen API nativa quando suportada e trata fullscreenchange, fullscreenerror, saídas externas, restrições de iframe e ausência de suporte. O estado de entrada é limpo durante transições.
+- O manifest usa display standalone, start_url/scope relativos, favicon existente e orientação paisagem. Não há service worker nem cache offline. No iPhone, o fallback sugere adicionar o jogo à Tela de Início quando a tela cheia real for restrita.
+
+## Áudio e configurações
+
+O áudio é gerado com Web Audio e usa barramentos de master, música e efeitos, além de compressor. A ativação do AudioContext é tentada a partir de gesto explícito; contextos suspended/interrupted são recuperados; mute e volumes persistidos são respeitados; uma escolha de silêncio não é desfeita automaticamente. No iOS/WebKit, o caminho implementado de ativação por sessão de mídia é usado quando disponível.
+
+O ícone corresponde ao mute. A pausa oferece sliders de master, música e efeitos. O query ?debug informa estado do contexto/sessão, mute, níveis, tentativas de ativação e última ativação/erro.
+
+## Idiomas
+
+A interface suporta inglês e português brasileiro. EN / PT-BR está no menu inicial e na pausa, é acessível por toque e fica salvo no navegador. Treinamento, HELP, pausa, HUD, áudio, tela cheia e orientação têm tradução.
+
+## Tecnologia e arquitetura
+
+- Babylon.js 8 para cena, materiais, iluminação, câmera, efeitos e renderização.
+- TypeScript com verificação estrita.
+- Vite 7 para desenvolvimento e produção.
+- WebGPU é tentado primeiro; WebGL2 é o fallback e pode ser forçado com ?renderer=webgl.
+- Assets e efeitos procedurais; nenhum modelo 3D externo é necessário.
+
+~~~text
+src/
+  audio/AudioManager.ts       boss/CapitalShip.ts
+  core/                       engine, loop, assets, input
+  enemies/                    IA e formações
+  effects/                    efeitos de combate e visuais
+  localization/               strings EN/PT-BR
+  player/                     voo e integridade
+  progression/                progressão e desbloqueios
+  training/                   drone de treinamento inicial
+  ui/                         HUD e gerenciador de tela cheia
+  visual/                     perfis Original e Caneta e Papel
+  weapons/                    projéteis em pool e colisão
+  world/                      ambiente espacial
+  config.ts                   constantes de gameplay
+  main.ts                     entrada da aplicação
+public/                       favicon e manifest web
+scripts/                      smoke test e estudo visual opcional
+tests/                        testes de combate, touch e treinamento
+.github/workflows/            deploy do GitHub Pages
+~~~
+
+## Executar localmente e pela rede Wi-Fi
+
+Requisitos: Node.js LTS atual e npm.
+
+~~~sh
+git clone https://github.com/jeffotoni/deathstar.git
+cd deathstar
+npm ci
 npm run dev
-node scripts/browser-smoke.mjs
-```
+~~~
 
-O smoke test requer o servidor local e o Chrome. Ele verifica inicialização, aceleração, boost, direção enquanto dispara, abates reais, pausa, retomada, reinício e erros do navegador. As capturas são salvas em `/private/tmp/veu-menu.png` e `/private/tmp/veu-flight.png`.
+Abra http://127.0.0.1:5173. Para um celular na mesma rede Wi-Fi:
 
-A validação atual possui dez testes de lógica passando, incluindo orientação `+Z`, aproximação, ataques, obstáculos destrutíveis e limites do perigo solar. A validação em Chrome/WebGL2 confirmou disparos, direção enquanto dispara, três abates com pontuação, pausa, retomada, reinício e ausência de erros de execução no navegador. O build de produção passou. WebGPU e uma partida completa da batalha contra a nave capital ainda não foram validados neste ambiente.
+~~~sh
+npm run dev -- --host 0.0.0.0
+~~~
 
-Para servir o build de produção:
+Abra http://<ip-do-computador>:5173 no celular. Libere a porta no firewall e mantenha os aparelhos na mesma rede. Exemplo de debug: http://127.0.0.1:5173/?renderer=webgl&debug.
 
-```sh
+Prévia de produção:
+
+~~~sh
 npm run build
 npm run preview
-```
+~~~
 
-## Contribuindo
+## Validação e debug
 
-Contribuições são bem-vindas. Como este é um repositório público, os contribuidores devem trabalhar a partir de um fork. Não envie branches de feature diretamente para o repositório oficial. Mantenha o foco em pilotagem arcade responsiva, feedback de combate legível, performance no navegador e design visual e sonoro original.
+| Comando | Finalidade |
+| --- | --- |
+| npm test | Executar a suíte Node |
+| npm run build | Verificar tipos e gerar o build Vite |
+| node scripts/browser-smoke.mjs | Executar o smoke test Playwright |
+| node scripts/browser-paper-study.mjs | Estudo visual opcional de Caneta e Papel |
+| git diff --check | Detectar erros de whitespace |
 
-Faça um fork de `https://github.com/jeffotoni/deathstar` no GitHub, clone o seu fork e registre o repositório oficial como `upstream`:
+O smoke test cobre inicialização do renderer, lançamento, aceleração, boost, combate, pausa/retomada, reinício, personalização, tela cheia e HUD mobile. O estudo de papel é opcional, não um teste de release.
 
-```sh
-git clone https://github.com/SEU_USUARIO_GITHUB/deathstar.git
-cd deathstar
-git remote add upstream https://github.com/jeffotoni/deathstar.git
-git remote -v
-git switch -c feat/descricao-curta
-```
+Validação mais recente registrada nesta revisão: npm test passou com 19 testes; npm run build passou com o aviso existente de bundle grande do Babylon; node scripts/browser-smoke.mjs passou no navegador disponível; e git diff --check passou. Cobertura em aparelho real, Safari/Chrome/Firefox no iPhone, WebGPU completo e todos os ramos do boss/progressão não são declarados como completos.
 
-Antes de iniciar trabalhos futuros, atualize a sua `main` a partir do repositório oficial:
+Use ?debug para FPS, diagnóstico de frame/jogo, posição/velocidade, inimigos/projéteis/malhas ativos, tempo da missão e áudio.
 
-```sh
-git fetch upstream
-git switch main
-git merge --ff-only upstream/main
-git push origin main
-git switch -c feat/descricao-curta
-```
+## Publicação e contribuição
 
-Faça mudanças focadas e execute as verificações relevantes:
+.github/workflows/deploy.yml executa npm ci, npm run build e o deploy do GitHub Pages em pushes para main. Publica dist/; o build gerado não precisa ser versionado. Os links de itch.io e PixelPunk Studio acima não são páginas confirmadas de lançamento de Stellar Abyss.
 
-```sh
-npm test
-npm run build
-```
+Faça um fork, crie uma branch focada, implemente uma mudança voltada ao jogador, rode as verificações e abra um pull request. Use Conventional Commits:
 
-Use Conventional Commits nas mensagens. O tipo descreve a mudança e o escopo identifica a área afetada:
-
-```text
+~~~text
 feat(game): add capital ship encounter
 fix(input): preserve firing while steering
 test(combat): cover projectile splash damage
-docs(readme): document local server commands
-refactor(weapons): simplify projectile pooling
-chore(deps): update Babylon.js packages
-```
+docs(readme): update local testing instructions
+~~~
 
-Faça o commit e envie a branch:
+Inclua o resultado para o jogador, sistemas afetados, comandos de validação e screenshots/gravação em mudanças visuais. Não versione segredos, .env, dist/, dados pessoais ou refatorações sem relação. Consulte SECURITY.md para vulnerabilidades privadas.
 
-```sh
-git add .
-git commit -m "feat(game): add capital ship encounter"
-git push -u origin feat/descricao-curta
-```
+## Licença e créditos
 
-Abra o pull request a partir do seu fork para o repositório oficial. Com o GitHub CLI:
+Este projeto está sob a Licença MIT.
 
-```sh
-gh pr create \
-  --repo jeffotoni/deathstar \
-  --base main \
-  --head SEU_USUARIO_GITHUB:feat/descricao-curta \
-  --title "feat(game): add capital ship encounter" \
-  --body "Describe the player-facing result and the validation performed."
-```
+Copyright (c) 2026 Jefferson Otoni Lima.
 
-Sem o GitHub CLI, abra a página de comparação mostrada pelo GitHub depois do push e selecione `jeffotoni/deathstar:main` como branch base.
+## Limitações conhecidas e roadmap
 
-Um bom PR deve explicar o resultado percebido pelo jogador, listar os principais arquivos ou sistemas alterados, informar os comandos usados na validação e incluir uma captura de tela ou gravação curta quando a mudança afetar visual ou gameplay. Mantenha refatorações sem relação fora do mesmo PR. Responda às revisões com commits adicionais enviados para a mesma branch do seu fork.
+Não implementados e, portanto, não são recursos atuais:
 
-### Segurança e configurações do repositório
+- narração ou dublagem;
+- destruição planetária;
+- Canhão de Singularidade;
+- viagem entre universos;
+- suporte a gamepad;
+- service worker/cache offline;
+- tela cheia nativa garantida em todo iframe/wrapper de distribuição;
+- assets artísticos finais, LODs, otimização de carregamento e matriz completa de compatibilidade em aparelhos/navegadores reais.
 
-Os mantenedores devem proteger a branch oficial `main` nas configurações do repositório no GitHub. Recomenda-se exigir pull request, pelo menos uma aprovação, verificações de status passando, resolução das conversas, descarte de aprovações antigas após novas alterações e bloqueio de force push e exclusão da branch.
-
-Mantenha as permissões do Actions como somente leitura por padrão e exija aprovação antes de executar workflows de pull requests vindos de forks quando apropriado. Nunca exponha secrets do repositório a código não confiável de forks. Não faça commit de senhas, chaves de API, certificados, arquivos `.env`, build gerado ou dados pessoais. Relate vulnerabilidades suspeitas em privado ao proprietário do repositório, em vez de abrir uma issue pública com detalhes de exploração.
-
-Consulte o [SECURITY.md](SECURITY.md) para ver a política de denúncia de vulnerabilidades.
-
-## Estado do protótipo
-
-O protótipo possui uma missão completa, com vitória, derrota e reinício. As naves e o áudio são placeholders procedurais funcionais. Texturas artísticas, LODs, controles touch e gamepad ainda não foram implementados. O bundle principal tem aproximadamente 6,3 MB, ou 1,38 MB gzip; a otimização do carregamento permanece pendente.
-
-A meta é 60 FPS em um desktop razoável. WebGL2 é o caminho de referência para diagnóstico. As fontes têm fallback local.
-
-Referências técnicas: [inicialização WebGPU do Babylon.js](https://github.com/BabylonJS/Documentation/blob/master/content/setup/support/webGPU/webGPUBreakingChanges.md) e [carregamento de modelos no Babylon.js](https://doc.babylonjs.com/features/featuresDeepDive/animation/animatedCharacter/).
+São trabalhos futuros. As naves atuais, áudio procedural, controles touch, armas, treinamento, personalização, pausa/HELP, fallback de tela cheia e os dois perfis visuais compõem o escopo implementado.
