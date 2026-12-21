@@ -3780,6 +3780,27 @@ body { width: 100%; height: 100%; min-height: 100%; }
 #ui.in-flight.pause-open #pause .pause-visual-options .visual-option { min-height: 48px; padding: 7px; }
 #ui.in-flight.pause-open #pause .pause-visual-options .visual-option small { display: none; }
 
+#ui.in-flight.pause-open #pause .pause-invert-y {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  margin-top: 8px;
+  padding: 8px 9px;
+  border: 1px solid rgba(166, 211, 210, .12);
+  background: rgba(7, 23, 36, .24);
+  cursor: pointer;
+}
+
+#ui.in-flight.pause-open #pause .pause-invert-y input {
+  flex: 0 0 auto;
+  margin-top: 2px;
+  accent-color: #80e9df;
+}
+
+#ui.in-flight.pause-open #pause .pause-invert-y span { display: flex; flex-direction: column; gap: 2px; }
+#ui.in-flight.pause-open #pause .pause-invert-y b { color: #b7d2d0; font-size: 8px; letter-spacing: .7px; }
+#ui.in-flight.pause-open #pause .pause-invert-y small { color: #78999f; font-size: 7px; line-height: 1.35; }
+
 #ui.in-flight.pause-open.draft-visual #pause .pause-customization {
   border-color: rgba(74, 78, 82, .18);
   background: rgba(255, 255, 255, .54);
@@ -3788,6 +3809,9 @@ body { width: 100%; height: 100%; min-height: 100%; }
 
 #ui.in-flight.pause-open.draft-visual #pause .pause-customization-heading { color: var(--pencil); }
 #ui.in-flight.pause-open.draft-visual #pause .pause-customization-heading small { color: var(--pencil-soft); }
+#ui.in-flight.pause-open.draft-visual #pause .pause-invert-y { border-color: rgba(74, 78, 82, .18); background: rgba(255, 255, 255, .58); }
+#ui.in-flight.pause-open.draft-visual #pause .pause-invert-y b { color: var(--pencil); }
+#ui.in-flight.pause-open.draft-visual #pause .pause-invert-y small { color: var(--pencil-soft); }
 
 @media (max-width: 700px) {
   #ui.in-flight.pause-open #pause .pause-customization { width: min(92vw, 420px); padding: 9px; }
@@ -3871,6 +3895,8 @@ body { width: 100%; height: 100%; min-height: 100%; }
   }
   #ui.touch-enabled.in-flight.pause-open #pause .pause-visual-options .visual-option > span:not(.ink-swatch) { font-size: 9px; }
   #ui.touch-enabled.in-flight.pause-open #pause .pause-visual-options .ink-swatch { width: 18px; height: 18px; }
+  #ui.touch-enabled.in-flight.pause-open #pause .pause-invert-y { margin-top: 5px; padding: 6px 7px; }
+  #ui.touch-enabled.in-flight.pause-open #pause .pause-invert-y small { display: none; }
 
   #ui.touch-enabled.in-flight.pause-open #pause > .pause-utilities {
     order: 3;

@@ -82,8 +82,10 @@ export class Game {
       this.player = new PlayerShip(this.assets, this.selectedShip);
     }
     this.visualStyles.setStyle(this.hud.selectedVisualStyleValue);
+    this.input.setTouchYAxisInverted(this.hud.invertYAxisEnabled);
     this.bindTouchControls();
     this.hud.onTouchControlsChanged = () => this.bindTouchControls();
+    this.hud.onInvertYAxisChanged = enabled => this.input.setTouchYAxisInverted(enabled);
     this.hud.onStart = (fast) => this.start(fast);
     this.hud.onShipSelect = variant => this.selectShip(variant);
     this.hud.onVisualStyle = style => this.selectVisualStyle(style);

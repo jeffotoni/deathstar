@@ -63,6 +63,26 @@ test('touch controls support simultaneous steering and continuous fire', () => {
   assert.equal(knob.style.transform, 'translate(0, 0)');
 });
 
+test('touch pitch defaults to nose-up when pushed up and supports optional Y inversion', () => {
+  const canvas = new FakeElement();
+  const joystick = new FakeElement();
+  const knob = new FakeElement();
+  const fire = new FakeElement();
+  const input = new InputManager(canvas as unknown as HTMLCanvasElement);
+  input.attachTouchControls(joystick as unknown as HTMLElement, knob as unknown as HTMLElement, fire as unknown as HTMLElement);
+  input.setEnabled(true);
+
+  joystick.dispatch('pointerdown', { pointerType: 'touch', pointerId: 71, clientX: 50, clientY: 0 });
+  assert.ok(input.touchY > 0, 'default touch Y must pitch the nose up when the joystick moves up');
+  joystick.dispatch('pointerup', { pointerType: 'touch', pointerId: 71 });
+
+  input.setTouchYAxisInverted(true);
+  joystick.dispatch('pointerdown', { pointerType: 'touch', pointerId: 72, clientX: 50, clientY: 0 });
+  assert.ok(input.touchY < 0, 'inverted touch Y must reverse the pitch direction');
+  joystick.dispatch('pointerup', { pointerType: 'touch', pointerId: 72 });
+  assert.equal(input.touchY, 0, 'releasing the joystick must still neutralize inverted pitch');
+});
+
 test('touchend fallback releases fire without releasing the joystick pointer', () => {
   const canvas = new FakeElement();
   const joystick = new FakeElement();

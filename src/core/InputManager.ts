@@ -33,6 +33,7 @@ export class InputManager {
   private pendingTouchIdentifiers = new Map<TouchPointerRole, number>();
   private touchActionElements: Partial<Record<TouchAction, HTMLElement>> = {};
   private touchBoost = false;
+  private invertTouchYAxis = false;
   private touchPressed = new Set<string>();
   private joystickElement?: HTMLElement;
   private joystickKnob?: HTMLElement;
@@ -118,6 +119,10 @@ export class InputManager {
 
   get mobileModeActive() { return this._touchModeActive; }
   get joystickActive() { return this.joystickPointerId !== undefined; }
+
+  setTouchYAxisInverted(inverted: boolean) {
+    this.invertTouchYAxis = inverted;
+  }
 
   attachTouchControls(joystick: HTMLElement, knob: HTMLElement, fire: HTMLElement, actions: Partial<Record<TouchAction, HTMLElement>> = {}) {
     this.detachTouchControls();
@@ -272,8 +277,10 @@ export class InputManager {
     const x = dx * scale / radius;
     const y = dy * scale / radius;
     this.touchX = Math.max(-1, Math.min(1, x));
-    // Screen Y is inverted for flight pitch: pushing up pitches up.
-    this.touchY = Math.max(-1, Math.min(1, -y));
+    // Screen Y is inverted for flight pitch by default: pushing up pitches up.
+    // The optional setting restores the traditional aircraft-stick direction.
+    const pitchY = this.invertTouchYAxis ? y : -y;
+    this.touchY = Math.max(-1, Math.min(1, pitchY));
     if (this.joystickKnob) this.joystickKnob.style.transform = `translate(${x * radius}px, ${y * radius}px)`;
   }
 

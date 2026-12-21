@@ -11,20 +11,21 @@ export type Screen = 'menu' | 'intro' | 'playing' | 'pause' | 'victory' | 'defea
 type MarkerView = { root: HTMLDivElement; label: HTMLSpanElement };
 const MENU_STORAGE_KEY = 'veu-menu-settings';
 
-function loadMenuSettings(): { ship?: PlayerShipVariant; visualStyle?: VisualStyle } {
+function loadMenuSettings(): { ship?: PlayerShipVariant; visualStyle?: VisualStyle; invertYAxis?: boolean } {
   try {
     const raw = localStorage.getItem(MENU_STORAGE_KEY);
     if (!raw) return {};
-    const stored = JSON.parse(raw) as { ship?: PlayerShipVariant; visualStyle?: VisualStyle };
+    const stored = JSON.parse(raw) as { ship?: PlayerShipVariant; visualStyle?: VisualStyle; invertYAxis?: boolean };
     return {
       ship: stored.ship === 'lego' || stored.ship === 'classic' ? stored.ship : undefined,
       visualStyle: stored.visualStyle === 'original' || stored.visualStyle === 'draft' ? stored.visualStyle : undefined,
+      invertYAxis: stored.invertYAxis === true,
     };
   } catch { return {}; }
 }
 
-function saveMenuSettings(ship: PlayerShipVariant, visualStyle: VisualStyle) {
-  try { localStorage.setItem(MENU_STORAGE_KEY, JSON.stringify({ version: 1, ship, visualStyle })); } catch { /* Storage can be unavailable in privacy mode. */ }
+function saveMenuSettings(ship: PlayerShipVariant, visualStyle: VisualStyle, invertYAxis: boolean) {
+  try { localStorage.setItem(MENU_STORAGE_KEY, JSON.stringify({ version: 1, ship, visualStyle, invertYAxis })); } catch { /* Storage can be unavailable in privacy mode. */ }
 }
 
 export class HUD {
@@ -35,6 +36,7 @@ export class HUD {
   onHelp = () => {};
   onCustomize = () => {};
   onTouchControlsChanged = () => {};
+  onInvertYAxisChanged: (enabled: boolean) => void = () => {};
   onShipSelect: (variant: PlayerShipVariant) => void = () => {};
   onVisualStyle: (style: VisualStyle) => void = () => {};
   onVolume: (bus: 'master' | 'music' | 'sfx', value: number) => void = () => {};
@@ -57,8 +59,10 @@ export class HUD {
   private markerViews: MarkerView[] = [];
   private shieldVisible = false;
   private audioMuted = false;
-  private selectedShip: PlayerShipVariant = loadMenuSettings().ship ?? 'lego';
-  private selectedVisualStyle: VisualStyle = loadMenuSettings().visualStyle ?? 'original';
+  private menuSettings = loadMenuSettings();
+  private selectedShip: PlayerShipVariant = this.menuSettings.ship ?? 'lego';
+  private selectedVisualStyle: VisualStyle = this.menuSettings.visualStyle ?? 'original';
+  private invertYAxis = this.menuSettings.invertYAxis ?? false;
   private trainingVisible = false;
   private touchControlsEnabled = false;
   private pauseOverlayVisible = false;
@@ -132,7 +136,7 @@ export class HUD {
               <div class="launch-panel">
                 <div class="launch-ready"><i class="status-dot"></i><span>${t('menu.ready')}</span></div>
                 <button id="start" class="primary launch-primary"><span class="launch-copy">${t('menu.start')}</span><span class="launch-arrow">↗</span></button>
-                <details class="mission-options mission-config"><summary>${t('menu.configure')}</summary><div class="mission-config-body"><label class="test-option"><input id="fast" type="checkbox"><span><b>${t('menu.test-flight')}</b><small>${t('menu.test-flight-description')}</small></span></label></div></details>
+                <details class="mission-options mission-config"><summary>${t('menu.configure')}</summary><div class="mission-config-body"><label class="test-option"><input id="fast" type="checkbox"><span><b>${t('menu.test-flight')}</b><small>${t('menu.test-flight-description')}</small></span></label><label class="test-option invert-y-option"><input data-invert-y type="checkbox" ${this.invertYAxis ? 'checked' : ''}><span><b>${t('menu.invert-y')}</b><small>${t('menu.invert-y-description')}</small></span></label></div></details>
               </div>
               <div class="console-footer"><span>${t('menu.footer-story')}</span><span>${t('menu.footer-prototype')} <b>0.1</b></span></div>
             </div>
@@ -188,7 +192,7 @@ export class HUD {
           </div>
         </div>
       </div>
-      <section id="pause" class="screen centered hidden"><div class="eyebrow">${t('pause.eyebrow')}</div><h2><span class="pause-title-cinematic">${t('pause.title')}</span><span class="pause-title-compact">${t('pause.mobile-title')}</span></h2><p>${t(this.touchControlsEnabled ? 'pause.text-touch' : 'pause.text')}</p><div id="pause-customization" class="pause-customization"><div class="pause-customization-heading"><span>${t('hud.customize')}</span><small>${t('hud.customize-hint')}</small></div><div class="pause-ship-options">${this.shipOption('lego', '01', 'menu.lego-name', 'menu.lego-role')}${this.shipOption('classic', '02', 'menu.classic-name', 'menu.classic-role')}</div><div class="pause-visual-options">${this.visualOption('original', 'menu.visual-original', 'menu.visual-original-description')}${this.visualOption('draft', 'menu.visual-draft', 'menu.visual-draft-description')}</div></div><button id="resume" class="primary">${t('pause.resume')} <span>↗</span></button><div class="pause-utilities"><button id="pause-help" class="text-button"><span class="pause-utility-icon">?</span><span>${t('hud.controls')}</span></button><details id="pause-audio" class="pause-audio" ${typeof window !== 'undefined' && window.matchMedia('(max-width: 700px)').matches && !this.audioSettingsOpen ? '' : 'open'}><summary><span class="pause-utility-icon">🔊</span><span>${t('hud.audio-settings')}</span></summary><div class="audio-settings">${(['master', 'music', 'sfx'] as const).map(bus => `<label>${t(`audio.${bus}`)}<input data-audio="${bus}" type="range" min="0" max="1" step="0.01" value="${audioValues.get(bus) ?? audioPreferences[bus]}"></label>`).join('')}</div></details><button id="pause-fullscreen" class="text-button"><span class="pause-utility-icon fullscreen-glyph">⛶</span><span>${t('hud.fullscreen')}</span></button></div><div class="locale-toggle pause-locale" aria-label="${t('locale.select')}">${this.localeButtons()}</div><button id="restart-pause" class="text-button">${t('pause.restart')}</button></section>
+      <section id="pause" class="screen centered hidden"><div class="eyebrow">${t('pause.eyebrow')}</div><h2><span class="pause-title-cinematic">${t('pause.title')}</span><span class="pause-title-compact">${t('pause.mobile-title')}</span></h2><p>${t(this.touchControlsEnabled ? 'pause.text-touch' : 'pause.text')}</p><div id="pause-customization" class="pause-customization"><div class="pause-customization-heading"><span>${t('hud.customize')}</span><small>${t('hud.customize-hint')}</small></div><div class="pause-ship-options">${this.shipOption('lego', '01', 'menu.lego-name', 'menu.lego-role')}${this.shipOption('classic', '02', 'menu.classic-name', 'menu.classic-role')}</div><div class="pause-visual-options">${this.visualOption('original', 'menu.visual-original', 'menu.visual-original-description')}${this.visualOption('draft', 'menu.visual-draft', 'menu.visual-draft-description')}</div><label class="test-option pause-invert-y"><input data-invert-y type="checkbox" ${this.invertYAxis ? 'checked' : ''}><span><b>${t('menu.invert-y')}</b><small>${t('menu.invert-y-description')}</small></span></label></div><button id="resume" class="primary">${t('pause.resume')} <span>↗</span></button><div class="pause-utilities"><button id="pause-help" class="text-button"><span class="pause-utility-icon">?</span><span>${t('hud.controls')}</span></button><details id="pause-audio" class="pause-audio" ${typeof window !== 'undefined' && window.matchMedia('(max-width: 700px)').matches && !this.audioSettingsOpen ? '' : 'open'}><summary><span class="pause-utility-icon">🔊</span><span>${t('hud.audio-settings')}</span></summary><div class="audio-settings">${(['master', 'music', 'sfx'] as const).map(bus => `<label>${t(`audio.${bus}`)}<input data-audio="${bus}" type="range" min="0" max="1" step="0.01" value="${audioValues.get(bus) ?? audioPreferences[bus]}"></label>`).join('')}</div></details><button id="pause-fullscreen" class="text-button"><span class="pause-utility-icon fullscreen-glyph">⛶</span><span>${t('hud.fullscreen')}</span></button></div><div class="locale-toggle pause-locale" aria-label="${t('locale.select')}">${this.localeButtons()}</div><button id="restart-pause" class="text-button">${t('pause.restart')}</button></section>
       <section id="result" class="screen centered hidden"><div id="result-label" class="eyebrow"></div><h2 id="result-title"></h2><p id="result-text"></p><div id="result-stats"></div><button id="restart" class="primary">${t('result.restart')} <span>↗</span></button></section>
       <div id="fullscreen-hint" class="fullscreen-hint" role="status" aria-live="polite"><span>ⓘ</span><p id="fullscreen-hint-text"></p><button id="fullscreen-hint-close" type="button" aria-label="${t('hud.close-fullscreen-hint')}">×</button></div><div class="orientation-hint" role="status" aria-live="polite"><span>↻</span>${t('hud.rotate-device')}</div>
       `;
@@ -226,6 +230,10 @@ export class HUD {
       const saved = audioValues.get(input.dataset.audio!); if (saved) input.value = saved;
       input.oninput = () => this.onVolume(input.dataset.audio as 'master' | 'music' | 'sfx', Number(input.value));
     });
+    this.root.querySelectorAll<HTMLInputElement>('[data-invert-y]').forEach(input => {
+      input.checked = this.invertYAxis;
+      input.onchange = () => this.setInvertYAxis(input.checked);
+    });
     this.root.querySelector<HTMLDetailsElement>('#pause-audio')?.addEventListener('toggle', event => {
       this.audioSettingsOpen = (event.currentTarget as HTMLDetailsElement).open;
     });
@@ -261,7 +269,7 @@ export class HUD {
   setShipSelection(variant: PlayerShipVariant) {
     if (variant === this.selectedShip) return;
     this.selectedShip = variant;
-    saveMenuSettings(this.selectedShip, this.selectedVisualStyle);
+    saveMenuSettings(this.selectedShip, this.selectedVisualStyle, this.invertYAxis);
     this.root.querySelectorAll<HTMLButtonElement>('[data-ship]').forEach(button => {
       const active = button.dataset.ship === variant;
       button.classList.toggle('active', active); button.setAttribute('aria-pressed', String(active));
@@ -290,7 +298,7 @@ export class HUD {
   setVisualStyleSelection(style: VisualStyle) {
     if (style === this.selectedVisualStyle) return;
     this.selectedVisualStyle = style;
-    saveMenuSettings(this.selectedShip, this.selectedVisualStyle);
+    saveMenuSettings(this.selectedShip, this.selectedVisualStyle, this.invertYAxis);
     this.root.querySelectorAll<HTMLButtonElement>('[data-visual-style]').forEach(button => {
       const active = button.dataset.visualStyle === style;
       button.classList.toggle('active', active); button.setAttribute('aria-pressed', String(active));
@@ -319,6 +327,15 @@ export class HUD {
   get menuPreviewElement() { return this.root.querySelector<HTMLElement>('.ship-preview'); }
   get selectedShipVariant() { return this.selectedShip; }
   get selectedVisualStyleValue() { return this.selectedVisualStyle; }
+  get invertYAxisEnabled() { return this.invertYAxis; }
+
+  private setInvertYAxis(enabled: boolean) {
+    if (enabled === this.invertYAxis) return;
+    this.invertYAxis = enabled;
+    saveMenuSettings(this.selectedShip, this.selectedVisualStyle, this.invertYAxis);
+    this.root.querySelectorAll<HTMLInputElement>('[data-invert-y]').forEach(input => { input.checked = enabled; });
+    this.onInvertYAxisChanged(enabled);
+  }
 
   setTouchControlsEnabled(enabled: boolean) {
     this.touchControlsEnabled = enabled;
