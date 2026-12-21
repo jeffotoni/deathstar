@@ -29,6 +29,8 @@ export class InputManager {
   private firePointerId: number | undefined;
   private touchPointers = new Map<number, TouchPointerRole>();
   private touchActionPointerIds = new Map<TouchAction, number>();
+  private touchIdentifiers = new Map<TouchPointerRole, number>();
+  private pendingTouchIdentifiers = new Map<TouchPointerRole, number>();
   private touchActionElements: Partial<Record<TouchAction, HTMLElement>> = {};
   private touchBoost = false;
   private touchPressed = new Set<string>();
@@ -93,6 +95,17 @@ export class InputManager {
     window.addEventListener('lostpointercapture', (e) => {
       if (this.touchPointers.has(e.pointerId)) this.releaseTouchPointer(e.pointerId);
     });
+    // iOS browsers can finish a touch sequence without delivering the
+    // corresponding PointerEvent to the element that captured the pointer.
+    // The identifier is mapped only after the role is known, so releasing one
+    // finger cannot clear an independent joystick/fire/action pointer.
+    const endTouch = (event: TouchEvent) => {
+      for (const [role, identifier] of this.touchIdentifiers) {
+        if (Array.from(event.changedTouches).some(touch => touch.identifier === identifier)) this.releaseTouchRole(role);
+      }
+    };
+    window.addEventListener('touchend', endTouch, { capture: true, passive: true });
+    window.addEventListener('touchcancel', endTouch, { capture: true, passive: true });
     canvas.addEventListener('contextmenu', (e) => e.preventDefault());
     window.addEventListener('blur', () => { if (this.enabled) this.onPause(); this.clear(); });
     document.addEventListener('visibilitychange', () => {
@@ -118,6 +131,32 @@ export class InputManager {
       this.touchListeners.push(() => element.removeEventListener(type, handler as EventListener));
     };
     const isTouchPointer = (event: PointerEvent) => event.pointerType === 'touch' || event.pointerType === 'pen' || (!event.pointerType && this.supportsTouch);
+    const trackTouchIdentifier = (element: HTMLElement, role: TouchPointerRole) => {
+      const rememberTouch = (event: TouchEvent) => {
+        const identifier = event.changedTouches[0]?.identifier;
+        if (identifier === undefined) return;
+        this.pendingTouchIdentifiers.set(role, identifier);
+        if (this.rolePointerId(role) !== undefined) this.touchIdentifiers.set(role, identifier);
+      };
+      const endTouch = (event: TouchEvent) => {
+        const pendingIdentifier = this.pendingTouchIdentifiers.get(role);
+        if (pendingIdentifier !== undefined && Array.from(event.changedTouches).some(touch => touch.identifier === pendingIdentifier)) this.pendingTouchIdentifiers.delete(role);
+        const identifier = this.touchIdentifiers.get(role);
+        if (identifier !== undefined) {
+          if (Array.from(event.changedTouches).some(touch => touch.identifier === identifier)) this.releaseTouchRole(role);
+        } else if (this.isTouchTarget(event.target, element)) {
+          // Older WebKit versions may omit identifier data on touchend. The
+          // element target still identifies which independent role ended.
+          this.releaseTouchRole(role);
+        }
+      };
+      listen(element, 'touchstart', rememberTouch);
+      listen(element, 'touchend', endTouch);
+      listen(element, 'touchcancel', endTouch);
+    };
+
+    trackTouchIdentifier(joystick, 'joystick');
+    trackTouchIdentifier(fire, 'fire');
 
     listen(joystick, 'pointerdown', event => {
       if (!isTouchPointer(event) || !this.enabled || this.joystickPointerId !== undefined) return;
@@ -125,6 +164,7 @@ export class InputManager {
       this._touchModeActive = true;
       this.joystickPointerId = event.pointerId;
       this.touchPointers.set(event.pointerId, 'joystick');
+      this.applyPendingTouchIdentifier('joystick');
       this.capture(joystick, event.pointerId);
       this.updateJoystick(event);
     });
@@ -148,6 +188,7 @@ export class InputManager {
       this._touchModeActive = true;
       this.firePointerId = event.pointerId;
       this.touchPointers.set(event.pointerId, 'fire');
+      this.applyPendingTouchIdentifier('fire');
       this.touchFire = true;
       this.capture(fire, event.pointerId);
       this.syncWeapons();
@@ -170,6 +211,7 @@ export class InputManager {
         this._touchModeActive = true;
         this.touchActionPointerIds.set(action, event.pointerId);
         this.touchPointers.set(event.pointerId, action);
+        this.applyPendingTouchIdentifier(action);
         if (action === 'boost') this.touchBoost = true;
         else this.touchPressed.add(TOUCH_ACTION_CODES[action]);
         this.capture(button, event.pointerId);
@@ -182,6 +224,7 @@ export class InputManager {
       listen(button, 'pointerup', endAction);
       listen(button, 'pointercancel', endAction);
       listen(button, 'lostpointercapture', endAction);
+      trackTouchIdentifier(button, action);
     }
   }
 
@@ -193,6 +236,7 @@ export class InputManager {
     this.joystickKnob = undefined;
     this.fireElement = undefined;
     this.touchActionElements = {};
+    this.pendingTouchIdentifiers.clear();
   }
 
   down(code: string) { return this.keys.has(code) || (code === 'ShiftLeft' && this.touchBoost); }
@@ -257,7 +301,31 @@ export class InputManager {
     }
     if (role === 'dodge' && pointerId === this.touchActionPointerIds.get('dodge')) this.touchActionPointerIds.delete('dodge');
     if (role === 'shield' && pointerId === this.touchActionPointerIds.get('shield')) this.touchActionPointerIds.delete('shield');
+    this.touchIdentifiers.delete(role);
+    this.pendingTouchIdentifiers.delete(role);
     this.syncWeapons();
+  }
+
+  private rolePointerId(role: TouchPointerRole) {
+    if (role === 'joystick') return this.joystickPointerId;
+    if (role === 'fire') return this.firePointerId;
+    return this.touchActionPointerIds.get(role);
+  }
+
+  private applyPendingTouchIdentifier(role: TouchPointerRole) {
+    const identifier = this.pendingTouchIdentifiers.get(role);
+    if (identifier === undefined) return;
+    this.touchIdentifiers.set(role, identifier);
+    this.pendingTouchIdentifiers.delete(role);
+  }
+
+  private releaseTouchRole(role: TouchPointerRole) {
+    const pointerId = this.rolePointerId(role);
+    if (pointerId !== undefined) this.releaseTouchPointer(pointerId);
+  }
+
+  private isTouchTarget(target: EventTarget | null, element: HTMLElement) {
+    return target === element || (typeof Node !== 'undefined' && target instanceof Node && element.contains(target));
   }
 
   private clearTouchState() {
@@ -271,6 +339,8 @@ export class InputManager {
     }
     this.touchPointers.clear();
     this.touchActionPointerIds.clear();
+    this.touchIdentifiers.clear();
+    this.pendingTouchIdentifiers.clear();
     this.joystickPointerId = undefined;
     this.firePointerId = undefined;
     this.touchX = 0; this.touchY = 0; this.touchFire = false; this.touchBoost = false; this.touchPressed.clear();

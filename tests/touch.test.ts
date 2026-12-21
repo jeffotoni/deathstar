@@ -63,6 +63,51 @@ test('touch controls support simultaneous steering and continuous fire', () => {
   assert.equal(knob.style.transform, 'translate(0, 0)');
 });
 
+test('touchend fallback releases fire without releasing the joystick pointer', () => {
+  const canvas = new FakeElement();
+  const joystick = new FakeElement();
+  const knob = new FakeElement();
+  const fire = new FakeElement();
+  const input = new InputManager(canvas as unknown as HTMLCanvasElement);
+  input.attachTouchControls(joystick as unknown as HTMLElement, knob as unknown as HTMLElement, fire as unknown as HTMLElement);
+  input.setEnabled(true);
+
+  joystick.dispatch('touchstart', { changedTouches: [{ identifier: 601 }] });
+  joystick.dispatch('pointerdown', { pointerType: 'touch', pointerId: 601, clientX: 100, clientY: 0 });
+  fire.dispatch('touchstart', { changedTouches: [{ identifier: 602 }] });
+  fire.dispatch('pointerdown', { pointerType: 'touch', pointerId: 602 });
+  assert.equal(input.fire, true);
+  assert.equal(input.joystickActive, true);
+
+  fire.dispatch('touchend', { changedTouches: [{ identifier: 602 }] });
+  assert.equal(input.fire, false, 'releasing the fire touch must stop continuous fire');
+  assert.equal(input.joystickActive, true, 'releasing fire must not release the joystick');
+  assert.notEqual(input.touchX, 0);
+
+  joystick.dispatch('touchcancel', { changedTouches: [{ identifier: 601 }] });
+  assert.equal(input.joystickActive, false);
+  assert.equal(input.touchX, 0);
+});
+
+test('repeated touch fire taps clear through touchend and touchcancel', () => {
+  const canvas = new FakeElement();
+  const joystick = new FakeElement();
+  const knob = new FakeElement();
+  const fire = new FakeElement();
+  const input = new InputManager(canvas as unknown as HTMLCanvasElement);
+  input.attachTouchControls(joystick as unknown as HTMLElement, knob as unknown as HTMLElement, fire as unknown as HTMLElement);
+  input.setEnabled(true);
+
+  for (let cycle = 0; cycle < 12; cycle++) {
+    const identifier = 650 + cycle;
+    fire.dispatch('touchstart', { changedTouches: [{ identifier }] });
+    fire.dispatch('pointerdown', { pointerType: 'touch', pointerId: identifier });
+    assert.equal(input.fire, true, `fire active on cycle ${cycle + 1}`);
+    fire.dispatch(cycle % 2 === 0 ? 'touchend' : 'touchcancel', { changedTouches: [{ identifier }] });
+    assert.equal(input.fire, false, `fire released on cycle ${cycle + 1}`);
+  }
+});
+
 test('touch state clears on orientation changes and pause-style disabling', () => {
   const canvas = new FakeElement();
   const joystick = new FakeElement();

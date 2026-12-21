@@ -8,7 +8,8 @@ const { segmentDistanceSquared, ProjectileManager } = await import('../src/weapo
 const { ProgressionManager } = await import('../src/progression/ProgressionManager.ts');
 const { AssetManager } = await import('../src/core/AssetManager.ts');
 const { CapitalShip } = await import('../src/boss/CapitalShip.ts');
-const { PlayerShip } = await import('../src/player/PlayerShip.ts');
+const { PlayerShip, progressiveSteering } = await import('../src/player/PlayerShip.ts');
+const { CONFIG } = await import('../src/config.ts');
 const { Effects } = await import('../src/effects/Effects.ts');
 const { Subsystem } = await import('../src/boss/CapitalShip.ts');
 const { Enemy, EnemyManager } = await import('../src/enemies/EnemyManager.ts');
@@ -71,6 +72,57 @@ test('arrow controls map to opposite horizontal and vertical directions', () => 
     }
     assert.ok(left.forward.x > 0.4 && right.forward.x < -0.4, 'left and right arrows must turn in opposite directions');
     assert.ok(up.forward.y < -0.4 && down.forward.y > 0.4, 'up and down arrows must pitch in opposite directions');
+  } finally { engine.dispose(); }
+});
+
+test('flight steering uses a progressive fine-control curve and stabilizes when centered', () => {
+  assert.equal(progressiveSteering(0), 0);
+  assert.ok(Math.abs(progressiveSteering(0.18)) < 0.18, 'small input must be reduced near center');
+  assert.ok(Math.abs(progressiveSteering(0.82)) < 0.82, 'medium input must retain progressive headroom');
+  assert.equal(progressiveSteering(1), 1, 'full input must preserve rapid manoeuvres');
+  assert.equal(progressiveSteering(-0.18), -progressiveSteering(0.18), 'the curve must be symmetric');
+
+  const engine = new NullEngine(); const scene = new Scene(engine); const assets = new AssetManager(scene);
+  try {
+    const makeInput = (mouseX: number, mouseY = 0) => ({ mouseX, mouseY, joystickActive: false, mobileModeActive: false, down: () => false, consume: () => false });
+    const fine = new PlayerShip(assets); const broad = new PlayerShip(assets);
+    for (let i = 0; i < 12; i++) {
+      fine.update(1 / 60, makeInput(0.18) as never);
+      broad.update(1 / 60, makeInput(0.82) as never);
+    }
+    assert.ok(Math.abs(fine.forward.x) < Math.abs(broad.forward.x) * 0.35, 'near-center input must allow smaller yaw corrections');
+
+    const settled = fine.forward.clone();
+    for (let i = 0; i < 120; i++) fine.update(1 / 60, makeInput(0) as never);
+    assert.ok(Vector3.Dot(settled, fine.forward) > 0.999, 'neutral input must settle without oscillation');
+  } finally { engine.dispose(); }
+});
+
+test('flight steering remains stable for stationary and moving targets across frame rates', () => {
+  const engine = new NullEngine(); const scene = new Scene(engine); const assets = new AssetManager(scene);
+  try {
+    const simulate = (dt: number) => {
+      const player = new PlayerShip(assets);
+      const input = { mouseX: 0.42, mouseY: -0.18, joystickActive: false, mobileModeActive: false, down: () => false, consume: () => false };
+      for (let elapsed = 0; elapsed < 1; elapsed += dt) player.update(dt, input as never);
+      return player.forward.clone();
+    };
+    const at60 = simulate(1 / 60); const at30 = simulate(1 / 30);
+    assert.ok(Vector3.Dot(at60, at30) > 0.998, 'the same steering input must be frame-rate independent');
+
+    const player = new PlayerShip(assets);
+    const movingTarget = new Vector3(42, 0, 420);
+    const input = { mouseX: 0, mouseY: 0, joystickActive: false, mobileModeActive: false, down: () => false, consume: () => false };
+    for (let frame = 0; frame < 120; frame++) {
+      movingTarget.x = Math.sin(frame * 0.035) * 42;
+      const lateralError = movingTarget.x - player.position.x;
+      input.mouseX = Math.max(-0.34, Math.min(0.34, lateralError / 120));
+      player.update(1 / 60, input as never);
+    }
+    const movingDirection = movingTarget.subtract(player.position).normalize();
+    assert.ok(Vector3.Dot(player.forward, movingDirection) > 0.9, 'manual fine corrections must keep a moving target in the natural flight cone');
+    assert.ok(CONFIG.player.desktopYawSensitivity !== CONFIG.player.desktopPitchSensitivity);
+    assert.ok(CONFIG.player.mobileYawSensitivity !== CONFIG.player.mobilePitchSensitivity);
   } finally { engine.dispose(); }
 });
 

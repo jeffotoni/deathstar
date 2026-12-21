@@ -6,6 +6,18 @@ import { PlayerHealth } from './PlayerHealth';
 
 export type PlayerShipVariant = 'lego' | 'classic';
 
+export function progressiveSteering(value: number, deadzone = CONFIG.player.steeringDeadzone, exponent = CONFIG.player.steeringResponseExponent) {
+  const magnitude = Math.abs(value);
+  if (magnitude <= deadzone) return 0;
+  const normalized = Math.min(1, (magnitude - deadzone) / (1 - deadzone));
+  return Math.sign(value) * normalized ** exponent;
+}
+
+export function smoothSteering(current: number, target: number, dt: number, response: number) {
+  const alpha = 1 - Math.exp(-Math.max(0, dt) * response);
+  return current + (target - current) * alpha;
+}
+
 export class PlayerShip {
   root: TransformNode;
   visual: TransformNode;
@@ -20,6 +32,8 @@ export class PlayerShip {
   dodgeCooldown = 0;
   shieldVisible = false;
   private dodgeSide = 1;
+  private steeringYaw = 0;
+  private steeringPitch = 0;
   private shield: Mesh;
   private shieldMaterial: StandardMaterial;
   private thrusters: AbstractMesh[] = [];
@@ -80,6 +94,8 @@ export class PlayerShip {
     this.dodge = source.dodge;
     this.dodgeCooldown = source.dodgeCooldown;
     this.dodgeSide = source.dodgeSide;
+    this.steeringYaw = source.steeringYaw;
+    this.steeringPitch = source.steeringPitch;
     this.health.hull = source.health.hull;
     this.health.shield = source.health.shield;
     this.health.sinceDamage = source.health.sinceDamage;
@@ -90,11 +106,16 @@ export class PlayerShip {
   shieldImpact() { this.shieldFlash = Math.max(this.shieldFlash, 0.28); }
   weaponFlash(strength = 1) { this.muzzleFlashTime = 0.1; this.muzzleFlashStrength = Math.max(this.muzzleFlashStrength, strength); }
   update(dt: number, input: InputManager) {
-    const deadzone = (v: number) => Math.abs(v) < 0.065 ? 0 : Math.sign(v) * (Math.abs(v) - 0.065) / 0.935;
     const steeringX = input.joystickActive ? input.touchX : input.mouseX;
     const steeringY = input.joystickActive ? input.touchY : input.mouseY;
-    const mouseYaw = deadzone(steeringX);
-    const mousePitch = deadzone(steeringY);
+    const mobileSteering = input.joystickActive === true || input.mobileModeActive === true;
+    const yawSensitivity = mobileSteering ? CONFIG.player.mobileYawSensitivity : CONFIG.player.desktopYawSensitivity;
+    const pitchSensitivity = mobileSteering ? CONFIG.player.mobilePitchSensitivity : CONFIG.player.desktopPitchSensitivity;
+    const smoothing = mobileSteering ? CONFIG.player.mobileSteeringSmoothing : CONFIG.player.desktopSteeringSmoothing;
+    const targetYaw = progressiveSteering(steeringX) * yawSensitivity;
+    const targetPitch = progressiveSteering(steeringY) * pitchSensitivity;
+    this.steeringYaw = smoothSteering(this.steeringYaw, targetYaw, dt, smoothing);
+    this.steeringPitch = smoothSteering(this.steeringPitch, targetPitch, dt, smoothing);
     // Arrow directions are intentionally mapped to the visible direction of
     // travel: left turns left, right turns right, up pitches up, down pitches
     // down. The mouse keeps the original center-relative steering behavior.
@@ -102,8 +123,8 @@ export class PlayerShip {
     const keyboardPitch = Number(input.down('ArrowUp')) - Number(input.down('ArrowDown'));
     const roll = Number(input.down('KeyA')) - Number(input.down('KeyD'));
     const turn = CONFIG.player.turnRate * (this.boosting ? 0.64 : 1);
-    const yaw = mouseYaw + keyboardYaw;
-    const pitch = mousePitch + keyboardPitch;
+    const yaw = this.steeringYaw + keyboardYaw;
+    const pitch = this.steeringPitch + keyboardPitch;
     const delta = Quaternion.RotationYawPitchRoll(yaw * turn * dt, pitch * turn * dt, roll * dt * 1.8);
     this.root.rotationQuaternion = this.root.rotationQuaternion!.multiply(delta).normalize();
     if (input.mobileModeActive) this.throttle = CONFIG.player.cruiseSpeed;

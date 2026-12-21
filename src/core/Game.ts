@@ -305,7 +305,11 @@ export class Game {
     this.camera.position = Vector3.Lerp(this.camera.position, desired, 1 - Math.exp(-dt * 7));
     if (this.effects.shake > 0.01) this.camera.position.addInPlace(new Vector3(Math.random() - 0.5, Math.random() - 0.5, 0).scale(this.effects.shake));
     this.camera.upVector = Vector3.Lerp(this.camera.upVector, this.player.up, 1 - Math.exp(-dt * 4)).normalize();
-    this.camera.setTarget(this.player.position.add(this.player.forward.scale(140)));
+    // The reticle center and projectile direction share the player's forward
+    // axis. The chase offset is still preserved, but aiming from the player
+    // position introduced a small vertical offset between the camera ray and
+    // the actual projectile trajectory.
+    this.camera.setTarget(this.camera.position.add(this.player.forward.scale(140)));
     this.camera.fov += ((this.player.boosting ? 1.13 : 0.92) - this.camera.fov) * (1 - Math.exp(-dt * 3));
   }
   private update(dt: number) {
