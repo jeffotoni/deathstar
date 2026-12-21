@@ -87,6 +87,11 @@ export class HUD {
         this.onAudioGesture(event);
       }
     };
+    // Start the unlock at the beginning of the gesture. Some iOS versions
+    // reject AudioContext.resume() when it is deferred until a later click or
+    // pointerup, while pointerup/touchend remain useful fallbacks elsewhere.
+    this.root.addEventListener('pointerdown', audioGesture, true);
+    this.root.addEventListener('touchstart', audioGesture, true);
     this.root.addEventListener('pointerup', audioGesture, true);
     this.root.addEventListener('touchend', audioGesture, true);
   }
@@ -96,6 +101,7 @@ export class HUD {
     this.root.querySelectorAll<HTMLInputElement>('[data-audio]').forEach(input => audioValues.set(input.dataset.audio!, input.value));
     const audioPreferences = getAudioPreferences();
     this.audioMuted = audioPreferences.muted;
+    if (typeof document !== 'undefined') document.title = t('brand.name');
     this.root.innerHTML = `
       <div class="vignette"></div><div id="impact-flash"></div><div id="threat-flash"></div><div id="damage-flash"></div>
       <header class="topbar"><a class="wordmark" href="./" aria-label="${t('brand.start')}"><span class="brand-icon"><i>∨</i></span><span class="brand-name">${t('brand.name')}</span><span class="brand-sub">${t('brand.sub')}</span></a><div class="build"><span class="status-dot"></span> ${t('systems.online')} <span class="divider">/</span> <span id="backend">${this.backend}</span></div><div class="locale-toggle" aria-label="${t('locale.select')}">${this.localeButtons()}</div></header>

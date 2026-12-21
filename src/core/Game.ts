@@ -132,10 +132,26 @@ export class Game {
     this.projectiles.onPlayerHit = (damage, position, normal) => this.damage(damage, position, normal);
     this.hud.show('menu');
     engine.runRenderLoop(() => this.frame());
-    const resize = () => resizeEngine(engine, canvas);
+    // Mobile browsers can settle the visual viewport a few frames after the
+    // engine is created. The first resize used to happen before that change,
+    // leaving the CSS canvas and the internal render buffer with different
+    // aspect ratios until a manual reload or orientation change.
+    let resizeFrame = 0;
+    const resize = () => {
+      if (resizeFrame) return;
+      resizeFrame = window.requestAnimationFrame(() => {
+        resizeFrame = 0;
+        resizeEngine(engine, canvas);
+      });
+    };
+    resize();
     window.addEventListener('resize', resize);
     window.addEventListener('orientationchange', resize);
     window.visualViewport?.addEventListener('resize', resize);
+    if (typeof ResizeObserver !== 'undefined') new ResizeObserver(resize).observe(canvas);
+    // A delayed pass covers iOS address-bar/viewport settling when no resize
+    // event is emitted after the initial layout.
+    window.setTimeout(resize, 120);
   }
   private showFullscreenFallback(reason: FullscreenFailure) {
     if (this.fullscreen.standalone) return;

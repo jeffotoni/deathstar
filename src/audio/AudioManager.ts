@@ -157,6 +157,7 @@ export class AudioManager {
     ctx.addEventListener('statechange', () => {
       this.lastActivation = `${ctx.state} @ ${Math.round(performance.now())}ms`;
       if (String(ctx.state) === 'interrupted') this.contextNeedsRecovery = true;
+      if (String(ctx.state) === 'running') this.lastAudioError = 'none';
     });
     this.master = ctx.createGain(); this.master.gain.value = this.muted ? 0 : this.volume.master;
     this.compressor = ctx.createDynamicsCompressor();
@@ -238,7 +239,11 @@ export class AudioManager {
       this.primeIOSMediaSession();
       void this.resume().then(() => {
         this.lastActivation = `${ctx.state} @ ${Math.round(performance.now())}ms`;
-        this.lastAudioError = 'none';
+        if (ctx.state === 'running') this.lastAudioError = 'none';
+        else {
+          this.contextNeedsRecovery = true;
+          this.lastAudioError = `AudioContext remains ${ctx.state}`;
+        }
       }).catch(error => {
         this.lastAudioError = error instanceof Error ? error.name : 'AudioContext resume failed';
       });
