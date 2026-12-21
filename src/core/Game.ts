@@ -50,7 +50,7 @@ export class Game {
   private helpReturnState?: 'playing' | 'pause';
   private fullscreen: FullscreenManager;
 
-  constructor(private engine: AbstractEngine, canvas: HTMLCanvasElement, backend: string) {
+  constructor(private engine: AbstractEngine, private canvas: HTMLCanvasElement, backend: string) {
     this.scene = new Scene(engine);
     // Keep the original cinematic palette while reserving highlight headroom
     // for thrusters, weapons and the solar landmark.
@@ -187,6 +187,27 @@ export class Game {
     const next: VisualStyle = this.visualStyles.style === 'original' ? 'draft' : 'original';
     this.hud.setVisualStyleSelection(next);
     this.visualStyles.setStyle(next);
+  }
+  private positionMenuShipInPreview() {
+    const preview = this.hud.menuPreviewElement;
+    const canvasRect = this.canvas.getBoundingClientRect();
+    if (!preview || canvasRect.width <= 0 || canvasRect.height <= 0) {
+      this.player.position.set(0, 0, 0);
+      return;
+    }
+    const previewRect = preview.getBoundingClientRect();
+    const centerX = previewRect.left + previewRect.width * 0.5;
+    const centerY = previewRect.top + previewRect.height * 0.5;
+    const ndcX = ((centerX - canvasRect.left) / canvasRect.width) * 2 - 1;
+    const ndcY = 1 - ((centerY - canvasRect.top) / canvasRect.height) * 2;
+    const forward = this.camera.getDirection(Vector3.Forward()).normalize();
+    const right = this.camera.getDirection(Vector3.Right()).normalize();
+    const up = this.camera.getDirection(Vector3.Up()).normalize();
+    const depth = 24;
+    const halfHeight = depth * Math.tan(this.camera.fov * 0.5);
+    const halfWidth = halfHeight * (canvasRect.width / Math.max(1, canvasRect.height));
+    const focus = this.camera.position.add(forward.scale(depth));
+    this.player.position.copyFrom(focus.add(right.scale(ndcX * halfWidth)).add(up.scale(ndcY * halfHeight)));
   }
   private openCustomization() {
     if (this.state === 'playing') this.pause();
@@ -390,7 +411,7 @@ export class Game {
     this.visualTime += dt;
     if (this.state === 'menu') {
       this.menuTime += dt;
-      this.player.position.set(0, 0, 0); this.player.root.rotationQuaternion = Quaternion.RotationYawPitchRoll(-0.35 + Math.sin(this.menuTime * 0.13) * 0.1, 0.07, -0.15);
+      this.player.root.rotationQuaternion = Quaternion.RotationYawPitchRoll(-0.35 + Math.sin(this.menuTime * 0.13) * 0.1, 0.07, -0.15);
       this.player.visual.rotation.z = Math.sin(this.menuTime * 0.5) * 0.025;
       const menuAspect = this.engine.getRenderWidth() / Math.max(1, this.engine.getRenderHeight());
       // The launch layout becomes narrow before the aspect ratio reaches the
@@ -399,13 +420,16 @@ export class Game {
       if (menuAspect < 1.15 || this.engine.getRenderWidth() < 800) {
         // Menu-only framing: bring the ship forward on narrow screens without
         // changing the chase camera used by the playable mission.
-        this.camera.position.set(-6, 6.2, -24.5); this.camera.setTarget(new Vector3(-1.5, 1.1, 0));
+        // Keep the narrow preview centered on both ship silhouettes instead
+        // of aiming left/up and letting the model sink toward the selector.
+        this.camera.position.set(-6, 5.5, -24.5); this.camera.setTarget(new Vector3(0, 0.4, 0));
       } else {
         // Menu-only framing keeps the 3D ship readable while leaving more
         // negative space around the title and launch controls.
         this.camera.position.set(-11.5, 7.2, -20.5); this.camera.setTarget(new Vector3(-6.5, -0.8, 3));
       }
       this.camera.upVector = Vector3.Up();
+      this.positionMenuShipInPreview();
       this.world.update(dt, Vector3.Zero());
     } else if (this.state === 'intro') {
       this.introTime += dt;

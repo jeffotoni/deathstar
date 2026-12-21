@@ -316,6 +316,7 @@ export class HUD {
   get touchBoostElement() { return this.elements['touch-boost']; }
   get touchDodgeElement() { return this.elements['touch-dodge']; }
   get touchShieldElement() { return this.elements['touch-shield']; }
+  get menuPreviewElement() { return this.root.querySelector<HTMLElement>('.ship-preview'); }
   get selectedShipVariant() { return this.selectedShip; }
   get selectedVisualStyleValue() { return this.selectedVisualStyle; }
 
@@ -505,9 +506,10 @@ export class HUD {
   }
 
   private drawRadar(player: PlayerShip, targets: Target[]) {
-    const ctx = this.radar; ctx.clearRect(0, 0, 140, 140); ctx.strokeStyle = '#6da7aa44'; ctx.lineWidth = 1;
+    const ctx = this.radar; const paper = this.root.classList.contains('draft-visual');
+    ctx.clearRect(0, 0, 140, 140); ctx.strokeStyle = paper ? '#3b526a' : '#6da7aa44'; ctx.lineWidth = paper ? 1.5 : 1;
     for (const radius of [28, 57]) { ctx.beginPath(); ctx.arc(70, 70, radius, 0, Math.PI * 2); ctx.stroke(); }
-    ctx.beginPath(); ctx.moveTo(70, 10); ctx.lineTo(70, 130); ctx.moveTo(10, 70); ctx.lineTo(130, 70); ctx.stroke(); ctx.fillStyle = '#bcefed'; ctx.beginPath(); ctx.moveTo(70, 64); ctx.lineTo(66, 74); ctx.lineTo(74, 74); ctx.fill();
+    ctx.beginPath(); ctx.moveTo(70, 10); ctx.lineTo(70, 130); ctx.moveTo(10, 70); ctx.lineTo(130, 70); ctx.stroke(); ctx.fillStyle = paper ? '#1d507f' : '#bcefed'; ctx.beginPath(); ctx.moveTo(70, 64); ctx.lineTo(66, 74); ctx.lineTo(74, 74); ctx.fill();
     for (const target of targets) { const d = target.position.subtract(player.position); const x = Vector3.Dot(d, player.right) / 14, y = -Vector3.Dot(d, player.forward) / 14; const factor = Math.min(1, 55 / Math.max(1, Math.hypot(x, y))); const name = target.name.toLowerCase(); ctx.fillStyle = target.id >= 10000 ? '#d6a3ff' : name.includes('elite') ? '#ffd37d' : name.includes('assault') || name.includes('assalto') ? '#ffb078' : '#f09d84'; ctx.fillRect(68 + x * factor, 68 + y * factor, 4, 4); }
   }
 }

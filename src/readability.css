@@ -4215,3 +4215,67 @@ body { width: 100%; height: 100%; min-height: 100%; }
 #ui.in-flight.draft-visual #solar-warning i { background: linear-gradient(90deg, #a83d4d, #d1842a); box-shadow: 2px 2px 0 rgba(141, 85, 27, .18); }
 #ui.in-flight.draft-visual .radar-panel canvas { filter: grayscale(1) contrast(1.25) brightness(.82); opacity: .98; }
 #ui.in-flight.draft-visual .radar-panel > span { color: #263b55; text-shadow: 1px 1px 0 #fff; }
+
+/* Compact non-touch landscape windows still use mouse/keyboard controls, so
+   they must not inherit the touch layout. Reduce only the vertical footprint
+   of the desktop readouts to keep the flight corridor clear at 844x390. */
+@media (min-width: 701px) and (max-height: 500px) and (pointer: fine) {
+  #ui.in-flight .bottom-hud {
+    bottom: calc(8px + env(safe-area-inset-bottom));
+    grid-template-columns: minmax(160px, .9fr) minmax(135px, .75fr) minmax(150px, .85fr) 96px;
+    gap: 8px;
+  }
+
+  #ui.in-flight .bottom-hud > div { padding: 6px 8px; }
+  #ui.in-flight .panel-heading { gap: 8px; margin-bottom: 6px; }
+  #ui.in-flight .ship-symbol { font-size: 27px; }
+  #ui.in-flight .meter-row { gap: 6px; margin-top: 6px; }
+  #ui.in-flight .flight-status strong { font-size: 32px; }
+  #ui.in-flight .boost-track { margin-top: 6px; }
+  #ui.in-flight .weapon { margin-top: 4px; }
+  #ui.in-flight .radar-panel canvas { width: 72px; height: 72px; }
+}
+
+/* On short desktop pause overlays, show the primary action immediately after
+   the title and explanation; the remaining controls stay in the scroll flow. */
+@media (min-width: 701px) and (max-height: 760px) {
+  #ui.in-flight.pause-open #pause > #resume { order: 1; }
+  #ui.in-flight.pause-open #pause > #pause-customization { order: 2; }
+  #ui.in-flight.pause-open #pause > .pause-utilities { order: 3; }
+  #ui.in-flight.pause-open #pause > .pause-locale { order: 4; }
+  #ui.in-flight.pause-open #pause > #restart-pause { order: 5; }
+}
+
+/* The paper radar needs a darker ink field, not a global theme change. */
+#ui.in-flight.draft-visual .radar-panel canvas {
+  filter: none;
+  opacity: 1;
+}
+
+/* Mobile target readout: older touch rules supplied a bottom offset while
+   the final layout supplied a top offset. Both together stretched this
+   absolute element into a vertical rectangle over the reticle. */
+@media (max-width: 700px) {
+  #ui.touch-enabled.in-flight #target-info {
+    top: calc(82px + env(safe-area-inset-top));
+    bottom: auto;
+    height: auto;
+    min-height: 0;
+    max-height: 2.4em;
+    width: max-content;
+    max-width: calc(100vw - 28px);
+    display: block;
+    overflow: hidden;
+    padding: 5px 9px;
+    line-height: 1.2;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+    box-sizing: border-box;
+  }
+}
+
+@media (max-width: 700px) and (max-height: 500px) {
+  #ui.touch-enabled.in-flight #target-info {
+    top: calc(76px + env(safe-area-inset-top));
+  }
+}
