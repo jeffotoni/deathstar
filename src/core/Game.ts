@@ -393,7 +393,10 @@ export class Game {
       this.player.position.set(0, 0, 0); this.player.root.rotationQuaternion = Quaternion.RotationYawPitchRoll(-0.35 + Math.sin(this.menuTime * 0.13) * 0.1, 0.07, -0.15);
       this.player.visual.rotation.z = Math.sin(this.menuTime * 0.5) * 0.025;
       const menuAspect = this.engine.getRenderWidth() / Math.max(1, this.engine.getRenderHeight());
-      if (menuAspect < 0.85) {
+      // The launch layout becomes narrow before the aspect ratio reaches the
+      // old portrait threshold. Use the compact framing for those viewports
+      // too, otherwise the right side of the ship preview can be cropped.
+      if (menuAspect < 1.15 || this.engine.getRenderWidth() < 800) {
         // Menu-only framing: bring the ship forward on narrow screens without
         // changing the chase camera used by the playable mission.
         this.camera.position.set(-6, 6.2, -24.5); this.camera.setTarget(new Vector3(-1.5, 1.1, 0));
