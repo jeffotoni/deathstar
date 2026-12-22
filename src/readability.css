@@ -4341,3 +4341,244 @@ body { width: 100%; height: 100%; min-height: 100%; }
     top: calc(76px + env(safe-area-inset-top));
   }
 }
+
+/* Final touch HUD pass: orientation is detected from the viewport and input
+   modality, so short mobile landscape screens do not inherit desktop-scale
+   controls. */
+#ui.touch-enabled.in-flight .touch-invert-y {
+  position: absolute;
+  right: calc(max(24px, env(safe-area-inset-right)) + 176px);
+  bottom: calc(20px + env(safe-area-inset-bottom));
+  z-index: 13;
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  padding: 0;
+  border: 1px solid rgba(178, 225, 220, .42);
+  border-radius: 50%;
+  color: #c9ece4;
+  background: rgba(4, 15, 26, .7);
+  box-shadow: 0 0 20px rgba(96, 213, 200, .12);
+  font-size: 18px;
+  line-height: 1;
+  pointer-events: auto;
+  touch-action: none;
+}
+
+#ui.touch-enabled.in-flight .touch-invert-y.active {
+  color: #f2ffff;
+  border-color: #9dfff0;
+  background: rgba(28, 91, 91, .86);
+  box-shadow: 0 0 18px rgba(97, 235, 215, .24), inset 0 0 0 2px rgba(190, 255, 244, .12);
+}
+
+#ui.touch-enabled.in-flight.draft-visual .touch-invert-y {
+  color: var(--pencil);
+  border-color: var(--pencil-line);
+  background: rgba(255, 255, 255, .72);
+  box-shadow: 2px 3px 0 rgba(82, 88, 92, .1);
+}
+
+#ui.touch-enabled.in-flight.draft-visual .touch-invert-y.active {
+  color: #155ca8;
+  border-color: #2b71b1;
+  background: rgba(224, 239, 249, .94);
+}
+
+#ui.in-flight .help-orientation-note,
+#ui.help-open .help-orientation-note {
+  margin: 12px 0 0;
+  color: #8eadae;
+  font-size: 8px;
+  letter-spacing: .8px;
+  line-height: 1.35;
+  text-align: left;
+}
+
+#ui.in-flight.draft-visual .help-orientation-note,
+#ui.help-open.draft-visual .help-orientation-note { color: var(--pencil-soft); }
+
+/* The hint is state-driven: it fades after seven seconds and never returns
+   from a HUD rebuild or locale change. Landscape hides it immediately. */
+@media (orientation: portrait) and (max-width: 900px) {
+  #ui.touch-enabled.in-flight .orientation-hint {
+    display: flex;
+    opacity: 0;
+    visibility: hidden;
+    transition: opacity .35s ease, visibility 0s linear .35s;
+  }
+
+  #ui.touch-enabled.in-flight .orientation-hint.visible {
+    opacity: 1;
+    visibility: visible;
+    transition: opacity .2s ease;
+  }
+}
+
+@media (orientation: landscape) and (max-height: 700px) and (pointer: coarse) {
+  #ui.touch-enabled.in-flight .orientation-hint { display: none !important; }
+
+  #ui.touch-enabled.in-flight .audio-toggle,
+  #ui.touch-enabled.in-flight .controls-help-toggle,
+  #ui.touch-enabled.in-flight .touch-pause,
+  #ui.touch-enabled.in-flight .touch-customize,
+  #ui.touch-enabled.in-flight .touch-fullscreen,
+  #ui.touch-enabled.in-flight .touch-invert-y {
+    top: calc(10px + env(safe-area-inset-top));
+    bottom: auto;
+    width: 32px;
+    height: 32px;
+    border-radius: 50%;
+  }
+
+  #ui.touch-enabled.in-flight .controls-help-toggle { right: max(10px, env(safe-area-inset-right)); }
+  #ui.touch-enabled.in-flight .touch-pause { right: calc(max(10px, env(safe-area-inset-right)) + 36px); }
+  #ui.touch-enabled.in-flight .audio-toggle { right: calc(max(10px, env(safe-area-inset-right)) + 72px); }
+  #ui.touch-enabled.in-flight .touch-customize { right: calc(max(10px, env(safe-area-inset-right)) + 108px); }
+  #ui.touch-enabled.in-flight .touch-fullscreen { right: calc(max(10px, env(safe-area-inset-right)) + 144px); }
+  #ui.touch-enabled.in-flight .touch-invert-y { right: calc(max(10px, env(safe-area-inset-right)) + 180px); }
+
+  #ui.touch-enabled.in-flight .touch-joystick {
+    left: max(12px, env(safe-area-inset-left));
+    bottom: calc(14px + env(safe-area-inset-bottom));
+    width: 104px;
+    height: 104px;
+  }
+  #ui.touch-enabled.in-flight .touch-joystick > span { width: 42px; height: 42px; margin: -21px; }
+  #ui.touch-enabled.in-flight .touch-fire {
+    right: max(12px, env(safe-area-inset-right));
+    bottom: calc(16px + env(safe-area-inset-bottom));
+    width: 104px;
+    height: 104px;
+    font-size: 28px;
+  }
+  #ui.touch-enabled.in-flight .touch-fire small { margin-top: -24px; font-size: 7px; }
+
+  #ui.touch-enabled.in-flight .touch-actions {
+    left: max(12px, env(safe-area-inset-left));
+    bottom: calc(128px + env(safe-area-inset-bottom));
+    gap: 4px;
+  }
+  #ui.touch-enabled.in-flight .touch-action { width: 34px; height: 34px; }
+  #ui.touch-enabled.in-flight .touch-action span { font-size: 14px; }
+  #ui.touch-enabled.in-flight .touch-action small { font-size: 4px; }
+
+  #ui.touch-enabled.in-flight .bottom-hud {
+    left: max(118px, calc(108px + env(safe-area-inset-left)));
+    right: max(118px, calc(108px + env(safe-area-inset-right)));
+    bottom: calc(7px + env(safe-area-inset-bottom));
+    grid-template-columns: minmax(0, 1.2fr) minmax(0, .8fr) minmax(0, 1fr);
+    gap: 4px;
+    align-items: stretch;
+  }
+  #ui.touch-enabled.in-flight .bottom-hud > div { min-height: 36px; padding: 4px 5px; }
+  #ui.touch-enabled.in-flight .panel-heading,
+  #ui.touch-enabled.in-flight .shield-toggle,
+  #ui.touch-enabled.in-flight .radar-panel,
+  #ui.touch-enabled.in-flight .flight-status .tiny-label,
+  #ui.touch-enabled.in-flight .flight-status .boost-track,
+  #ui.touch-enabled.in-flight .weapons > .tiny-label,
+  #ui.touch-enabled.in-flight .weapons kbd { display: none; }
+  #ui.touch-enabled.in-flight .meter-row { gap: 3px; margin-top: 3px; }
+  #ui.touch-enabled.in-flight .meter-row label { width: auto; font-size: 5px; letter-spacing: .2px; }
+  #ui.touch-enabled.in-flight .meter-row b { width: 16px; font-size: 7px; }
+  #ui.touch-enabled.in-flight .meter { min-width: 12px; height: 3px; }
+  #ui.touch-enabled.in-flight .flight-status { max-width: none; padding: 0; }
+  #ui.touch-enabled.in-flight .flight-status strong { font-size: 25px; }
+  #ui.touch-enabled.in-flight .unit { font-size: 6px; }
+  #ui.touch-enabled.in-flight .flight-caption { margin-top: 2px; font-size: 5px; }
+  #ui.touch-enabled.in-flight .weapon.active { gap: 3px; margin-top: 3px; font-size: 6px; }
+  #ui.touch-enabled.in-flight .weapon i { font-size: 7px; }
+  #ui.touch-enabled.in-flight #target-info {
+    top: calc(64px + env(safe-area-inset-top));
+    bottom: auto;
+    max-width: 42vw;
+    font-size: 7px;
+    letter-spacing: .6px;
+  }
+  #ui.touch-enabled.in-flight #toast {
+    top: calc(116px + env(safe-area-inset-top));
+    max-width: 58vw;
+    padding: 5px 12px;
+  }
+  #ui.touch-enabled.in-flight #toast p { margin-top: 4px; font-size: 9px; }
+}
+
+@media (max-width: 700px) and (orientation: portrait) {
+  #ui.touch-enabled.in-flight .audio-toggle,
+  #ui.touch-enabled.in-flight .controls-help-toggle,
+  #ui.touch-enabled.in-flight .touch-pause,
+  #ui.touch-enabled.in-flight .touch-customize,
+  #ui.touch-enabled.in-flight .touch-fullscreen,
+  #ui.touch-enabled.in-flight .touch-invert-y {
+    top: calc(54px + env(safe-area-inset-top));
+    bottom: auto;
+    width: 32px;
+    height: 32px;
+    border-radius: 50%;
+  }
+  #ui.touch-enabled.in-flight .controls-help-toggle { right: max(10px, env(safe-area-inset-right)); }
+  #ui.touch-enabled.in-flight .touch-pause { right: calc(max(10px, env(safe-area-inset-right)) + 36px); }
+  #ui.touch-enabled.in-flight .audio-toggle { right: calc(max(10px, env(safe-area-inset-right)) + 72px); }
+  #ui.touch-enabled.in-flight .touch-customize { right: calc(max(10px, env(safe-area-inset-right)) + 108px); }
+  #ui.touch-enabled.in-flight .touch-fullscreen { right: calc(max(10px, env(safe-area-inset-right)) + 144px); }
+  #ui.touch-enabled.in-flight .touch-invert-y { right: calc(max(10px, env(safe-area-inset-right)) + 180px); }
+
+  #ui.touch-enabled.in-flight .touch-joystick {
+    left: max(12px, env(safe-area-inset-left));
+    bottom: calc(14px + env(safe-area-inset-bottom));
+    width: 108px;
+    height: 108px;
+  }
+  #ui.touch-enabled.in-flight .touch-fire {
+    right: max(12px, env(safe-area-inset-right));
+    bottom: calc(16px + env(safe-area-inset-bottom));
+    width: 96px;
+    height: 96px;
+    font-size: 27px;
+  }
+  #ui.touch-enabled.in-flight .touch-actions {
+    left: max(12px, env(safe-area-inset-left));
+    bottom: calc(130px + env(safe-area-inset-bottom));
+    gap: 5px;
+  }
+  #ui.touch-enabled.in-flight .bottom-hud {
+    left: 50%;
+    right: auto;
+    width: min(190px, max(150px, calc(100vw - 236px)));
+    bottom: calc(12px + env(safe-area-inset-bottom));
+    transform: translateX(-50%);
+    grid-template-columns: minmax(0, 1.2fr) minmax(0, .8fr) minmax(0, 1fr);
+    gap: 3px;
+  }
+  #ui.touch-enabled.in-flight .bottom-hud > div { min-height: 38px; padding: 4px 5px; }
+  #ui.touch-enabled.in-flight .panel-heading,
+  #ui.touch-enabled.in-flight .shield-toggle,
+  #ui.touch-enabled.in-flight .radar-panel,
+  #ui.touch-enabled.in-flight .flight-status .tiny-label,
+  #ui.touch-enabled.in-flight .flight-status .boost-track,
+  #ui.touch-enabled.in-flight .weapons > .tiny-label,
+  #ui.touch-enabled.in-flight .weapons kbd { display: none; }
+  #ui.touch-enabled.in-flight .meter-row { gap: 3px; margin-top: 3px; }
+  #ui.touch-enabled.in-flight .meter-row label { width: auto; font-size: 5px; letter-spacing: .2px; }
+  #ui.touch-enabled.in-flight .meter-row b { width: 16px; font-size: 7px; }
+  #ui.touch-enabled.in-flight .meter { min-width: 12px; height: 3px; }
+  #ui.touch-enabled.in-flight .flight-status strong { font-size: 24px; }
+  #ui.touch-enabled.in-flight .unit { font-size: 6px; }
+  #ui.touch-enabled.in-flight .flight-caption { margin-top: 2px; font-size: 5px; }
+  #ui.touch-enabled.in-flight .weapon.active { gap: 3px; margin-top: 3px; font-size: 6px; }
+  #ui.touch-enabled.in-flight #target-info {
+    top: calc(126px + env(safe-area-inset-top));
+    bottom: auto;
+    max-width: 72vw;
+    font-size: 7px;
+    letter-spacing: .6px;
+  }
+  #ui.touch-enabled.in-flight #toast {
+    top: calc(168px + env(safe-area-inset-top));
+    max-width: 72vw;
+    padding: 5px 12px;
+  }
+  #ui.touch-enabled.in-flight #toast p { margin-top: 4px; font-size: 9px; }
+}

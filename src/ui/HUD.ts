@@ -68,6 +68,7 @@ export class HUD {
   private pauseOverlayVisible = false;
   private customizationOpen = false;
   private audioSettingsOpen = false;
+  private orientationHintRemaining = 0;
   private helpKeyHandler = (event: KeyboardEvent) => {
     if (!['playing', 'pause'].includes(this.currentScreen) || event.repeat || event.target instanceof HTMLInputElement) return;
     if (event.code === 'KeyH') {
@@ -98,6 +99,10 @@ export class HUD {
     this.root.addEventListener('touchstart', audioGesture, true);
     this.root.addEventListener('pointerup', audioGesture, true);
     this.root.addEventListener('touchend', audioGesture, true);
+    window.addEventListener('orientationchange', () => this.dismissOrientationHint());
+    window.visualViewport?.addEventListener('resize', () => {
+      if (!this.isPortraitTouch()) this.dismissOrientationHint();
+    });
   }
 
   private render() {
@@ -174,11 +179,13 @@ export class HUD {
           <button id="touch-pause" class="touch-pause" type="button" aria-label="${t('hud.pause')}">Ⅱ</button>
           <button id="touch-customize" class="touch-customize" type="button" aria-label="${t('hud.customize')}">🎨</button>
           <button id="touch-fullscreen" class="touch-fullscreen" type="button" aria-label="${t('hud.fullscreen-enter')}"><span class="fullscreen-glyph" aria-hidden="true">⤢</span></button>
+          <button id="touch-invert-y" class="touch-invert-y ${this.invertYAxis ? 'active' : ''}" type="button" data-invert-toggle aria-pressed="${this.invertYAxis}" aria-label="${t('hud.touch-invert-y')}" title="${t('hud.touch-invert-y')}"><span aria-hidden="true">↕</span></button>
         </div>
       </section>
       <div id="controls-help" class="controls-help hidden" role="dialog" aria-modal="true" aria-labelledby="controls-help-title">
         <div class="controls-help-panel">
           <div class="controls-help-heading"><div><span id="controls-help-title">${t('hud.controls')}</span><small>${t('hud.controls-shortcut')}</small></div><button id="controls-help-close" type="button" aria-label="${t('hud.close-controls')}">×</button></div>
+          <p class="help-orientation-note">↻ ${t('hud.orientation-help')}</p>
           <div class="controls-help-grid">
             <span><kbd>MOUSE</kbd>${t('hud.direction')}</span><span><kbd>LMB</kbd>${t('hud.laser')}</span>
             <span><kbd>RMB</kbd>${t('hud.plasma')}</span><span><kbd>ARROWS</kbd>${t('hud.turn-pitch')}</span>
@@ -189,6 +196,7 @@ export class HUD {
             <span><kbd>M</kbd>${t('hud.mute')}</span><span><kbd>ESC</kbd>${t('hud.pause')}</span>
             <span><kbd>H</kbd>${t('hud.help-action')}</span><span><kbd>N</kbd>${t('hud.switch-ship')}</span>
             <span><kbd>T</kbd>${t('hud.switch-style')}</span><span><kbd>F3</kbd>${t('hud.debug')}</span>
+            <span><kbd>↕</kbd>${t('hud.touch-invert-y')}</span>
           </div>
           <label class="help-invert-y"><input data-invert-y type="checkbox" ${this.invertYAxis ? 'checked' : ''}><span><b>${t('menu.invert-y')}</b><small>${t('menu.invert-y-description')}</small></span></label>
         </div>
@@ -215,6 +223,7 @@ export class HUD {
     this.elements['touch-pause'].onclick = () => this.onPause();
     this.elements['touch-customize'].onclick = () => this.onCustomize();
     this.elements['touch-fullscreen'].onclick = () => this.onFullscreen();
+    this.elements['touch-invert-y'].onclick = () => this.setInvertYAxis(!this.invertYAxis);
     this.elements['fullscreen-hint-close'].onclick = () => this.fullscreenHint('');
     this.elements.resume.onclick = () => this.onResume();
     this.elements.restart.onclick = this.elements['restart-pause'].onclick = () => this.onRestart();
@@ -247,6 +256,7 @@ export class HUD {
     this.setControlsHelp(this.controlsHelpOpen);
     if (this.trainingVisible) this.trainingHint(true);
     this.updateTouchControls();
+    this.updateOrientationHint();
   }
 
   private localeButtons() { return `<button type="button" data-locale="en-US">EN</button><span>/</span><button type="button" data-locale="pt-BR">PT-BR</button>`; }
@@ -335,6 +345,11 @@ export class HUD {
     this.invertYAxis = enabled;
     saveMenuSettings(this.selectedShip, this.selectedVisualStyle, this.invertYAxis);
     this.root.querySelectorAll<HTMLInputElement>('[data-invert-y]').forEach(input => { input.checked = enabled; });
+    const touchToggle = this.elements['touch-invert-y'];
+    if (touchToggle) {
+      touchToggle.classList.toggle('active', enabled);
+      touchToggle.setAttribute('aria-pressed', String(enabled));
+    }
     this.onInvertYAxisChanged(enabled);
   }
 
@@ -358,7 +373,9 @@ export class HUD {
   }
 
   show(screen: Screen) {
+    const enteringPlaying = screen === 'playing' && this.currentScreen !== 'playing';
     this.currentScreen = screen;
+    if (enteringPlaying) this.orientationHintRemaining = this.isPortraitTouch() ? 7 : 0;
     if (screen !== 'playing') this.toggleControlsHelp(false);
     for (const id of ['menu', 'intro', 'hud', 'pause', 'result']) this.elements[id].classList.add('hidden');
     if (screen === 'playing') this.elements.hud.classList.remove('hidden');
@@ -368,6 +385,7 @@ export class HUD {
     this.root.classList.toggle('is-menu', screen === 'menu');
     this.root.classList.toggle('draft-visual', this.selectedVisualStyle === 'draft');
     this.updateTouchControls();
+    this.updateOrientationHint();
   }
 
   countdown(value: string) { this.countdownValue = value; this.elements.countdown.textContent = value; }
@@ -443,6 +461,10 @@ export class HUD {
     e['shield-bar'].style.width = `${player.health.shield / CONFIG.player.shield * 100}%`; e['hull-bar'].style.width = `${player.health.hull}%`; e['boost-bar'].style.width = `${player.boost}%`;
     text('dodge-status', player.dodgeCooldown > 0 ? t('hud.dodge-cooldown', { seconds: player.dodgeCooldown.toFixed(1) }) : t('hud.dodge-ready'));
     this.updateTouchActions(player);
+    if (this.orientationHintRemaining > 0) {
+      this.orientationHintRemaining = Math.max(0, this.orientationHintRemaining - dt);
+      this.updateOrientationHint();
+    }
     e['plasma-weapon'].classList.toggle('locked', progression.weaponLevel < 2); e['burst-weapon'].classList.toggle('locked', progression.weaponLevel < 3);
     text('plasma-status', progression.weaponLevel < 2 ? '◇' : plasmaCd > 0 ? plasmaCd.toFixed(1) : '●'); text('burst-status', progression.weaponLevel < 3 ? '◇' : burstCd > 0 ? `${Math.ceil(burstCd)}s` : '●');
     for (const el of this.stageElements) el.classList.toggle('active', Number(el.dataset.stage) <= progression.stage);
@@ -477,6 +499,23 @@ export class HUD {
     panel.classList.toggle('hidden', !open);
     toggle.setAttribute('aria-expanded', String(open));
     this.root.classList.toggle('help-open', open);
+  }
+
+  private isPortraitTouch() {
+    return this.touchControlsEnabled && typeof window !== 'undefined' && window.matchMedia('(orientation: portrait)').matches;
+  }
+
+  private dismissOrientationHint() {
+    this.orientationHintRemaining = 0;
+    this.updateOrientationHint();
+  }
+
+  private updateOrientationHint() {
+    const hint = this.root.querySelector<HTMLElement>('.orientation-hint');
+    if (!hint) return;
+    const visible = this.orientationHintRemaining > 0 && this.currentScreen === 'playing' && this.isPortraitTouch();
+    hint.classList.toggle('visible', visible);
+    hint.setAttribute('aria-hidden', String(!visible));
   }
 
   private updateTouchControls() {
