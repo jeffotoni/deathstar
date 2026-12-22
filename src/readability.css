@@ -2079,6 +2079,32 @@ body {
   border-color: rgba(170, 203, 199, .35);
 }
 
+#ui.in-flight .controls-help-panel .help-invert-y,
+#ui.help-open .controls-help-panel .help-invert-y {
+  display: flex;
+  align-items: flex-start;
+  gap: 9px;
+  margin-top: 16px;
+  padding: 10px 11px;
+  border: 1px solid rgba(163, 222, 220, .2);
+  background: rgba(7, 23, 36, .42);
+  cursor: pointer;
+}
+
+#ui.in-flight .controls-help-panel .help-invert-y input,
+#ui.help-open .controls-help-panel .help-invert-y input {
+  flex: 0 0 auto;
+  margin-top: 2px;
+  accent-color: #80e9df;
+}
+
+#ui.in-flight .controls-help-panel .help-invert-y span,
+#ui.help-open .controls-help-panel .help-invert-y span { display: flex; flex-direction: column; gap: 3px; }
+#ui.in-flight .controls-help-panel .help-invert-y b,
+#ui.help-open .controls-help-panel .help-invert-y b { color: #d7f5ed; font-size: 9px; letter-spacing: .8px; }
+#ui.in-flight .controls-help-panel .help-invert-y small,
+#ui.help-open .controls-help-panel .help-invert-y small { color: #8eadae; font-size: 8px; line-height: 1.35; }
+
 #ui.in-flight.draft-visual .controls-help-toggle {
   color: var(--pencil);
   border-color: var(--pencil-line);
@@ -2103,6 +2129,9 @@ body {
 #ui.in-flight.draft-visual .controls-help-heading { border-color: var(--pencil-line); }
 #ui.in-flight.draft-visual .controls-help-heading small { color: var(--pencil-soft); }
 #ui.in-flight.draft-visual .controls-help-grid kbd { border-color: var(--pencil-line); color: var(--pencil); }
+#ui.in-flight.draft-visual .controls-help-panel .help-invert-y { border-color: var(--pencil-line); background: rgba(255, 255, 255, .58); }
+#ui.in-flight.draft-visual .controls-help-panel .help-invert-y b { color: var(--pencil); }
+#ui.in-flight.draft-visual .controls-help-panel .help-invert-y small { color: var(--pencil-soft); }
 
 @media (max-width: 1024px) {
   #ui.in-flight .mission-block {
@@ -2688,6 +2717,9 @@ body {
 #ui.help-open.draft-visual .controls-help-heading { border-color: var(--pencil-line); }
 #ui.help-open.draft-visual .controls-help-heading small { color: var(--pencil-soft); }
 #ui.help-open.draft-visual .controls-help-grid kbd { border-color: var(--pencil-line); color: var(--pencil); }
+#ui.help-open.draft-visual .controls-help-panel .help-invert-y { border-color: var(--pencil-line); background: rgba(255, 255, 255, .58); }
+#ui.help-open.draft-visual .controls-help-panel .help-invert-y b { color: var(--pencil); }
+#ui.help-open.draft-visual .controls-help-panel .help-invert-y small { color: var(--pencil-soft); }
 
 @media (max-width: 700px) {
   #ui.help-open .controls-help { align-items: end; justify-items: stretch; padding: 14px max(12px, env(safe-area-inset-right)) calc(12px + env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left)); }
@@ -2697,6 +2729,10 @@ body {
   #ui.help-open .controls-help-grid { gap: 10px 8px; padding-top: 15px; font-size: 10px; line-height: 1.25; letter-spacing: .35px; }
   #ui.help-open .controls-help-grid span { align-items: flex-start; gap: 5px; }
   #ui.help-open .controls-help-grid kbd { min-width: 44px; padding: 5px 3px; font-size: 7px; }
+  #ui.in-flight .controls-help-panel .help-invert-y,
+  #ui.help-open .controls-help-panel .help-invert-y { margin-top: 14px; padding: 9px 10px; }
+  #ui.in-flight .controls-help-panel .help-invert-y small,
+  #ui.help-open .controls-help-panel .help-invert-y small { font-size: 7px; }
 }
 
 @media (max-width: 370px) {
