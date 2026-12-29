@@ -124,4 +124,3 @@ The active phenomenon catalog remains lightweight and region-owned. Comets now u
 ## V6.1.4 visual identity refinement
 
 Pilares Cósmicos no longer uses torus halos or opaque stretched spheres as its final landmark representation. Its landmark is a small, shared-material set of overlapping density-textured cloud lobes with alpha falloff, cavities and irregular offsets. Forja Estelar similarly uses diffuse density planes plus cloud knots rather than perfect circular gas tubes. These remain decorative, region-owned meshes and are not gameplay targets or collisions. The cosmic-phenomena catalog remains intentionally lightweight; full volumetric simulation is not claimed.
-

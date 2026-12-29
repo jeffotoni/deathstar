@@ -106,4 +106,3 @@ The black-triangle debt (TD-01) was deliberately not investigated or modified in
 - TD-22 hull recovery: values, drop opportunities and lifetime were rebalanced; the 24-item pool is still experimental until long-session runtime telemetry is available.
 - TD-23 input semantics: resolved in code by one shared normalizer for keyboard, pointer and touch, with global immediate `invertY`; physical-device validation remains open.
 - TD-01 black triangle: deliberately unchanged and explicitly outside V6.1.4.3 scope.
-

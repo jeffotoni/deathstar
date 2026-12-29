@@ -113,4 +113,3 @@ The four upper origins were moved farther above and laterally outward from the t
 The upper four origins were moved to a visibly separated vertical layer while the ten primary origins remain preserved. Arthur uses upper forward `(-1.65, 2.55, 1.85)/(1.65, 2.55, 1.85)` and upper outboard `(-3.05, 2.38, 1.25)/(3.05, 2.38, 1.25)`; Gael uses `(-1.40, 2.20, 1.60)/(1.40, 2.20, 1.60)` and `(-2.65, 2.08, 1.08)/(2.65, 2.08, 1.08)`. These are local 3D origins, not screen-space offsets, and every shot keeps the shared forward direction.
 
 The laser pool remains 640 with 96 enemy and 32 heavy slots. The continuous-fire estimate is `14 × ceil(5 / 0.13) = 546`, leaving 94 slots of laser margin. No new pool growth was justified without a browser saturation measurement.
-

@@ -49,4 +49,3 @@ export function resolveGraphicsQuality(search = typeof location === 'undefined' 
   };
   return { profile, mobile: true, ...table[profile as Exclude<GraphicsQualityProfile, 'desktop'>] };
 }
-

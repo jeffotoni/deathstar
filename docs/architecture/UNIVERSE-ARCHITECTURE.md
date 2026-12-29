@@ -171,4 +171,3 @@ The eight definitions remain the same and retain their lifecycle ownership. Pila
 The regional catalog and lifecycle remain unchanged. Natural-looking placeholder cones, aurora toruses, supernova/galaxy rings and closed translucent lobes were replaced by density-textured alpha layers. Legitimate structural rings belonging to stations, observatories and solar navigation boundaries remain separate categories. The detailed mapping is recorded in `COSMIC-VISUAL-AUDIT-V6.1.4.1.md`.
 
 The discovery toast now has session-scoped first-discovery state. Returning to Limiar no longer emits `NEW REGION · THRESHOLD`; a region is announced only once per mission session, while the graph still allows voluntary return.
-
