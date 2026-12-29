@@ -42,6 +42,7 @@ export class Effects {
   shake = 0;
   private debugCategoryEnabled: Record<DebugEffectCategory, boolean> = { sparks: true, shield: true, shockwaves: true, fragments: true };
   private diagnosticParticleScale = 1;
+  private readonly step = Vector3.Zero();
   constructor(assets: AssetManager) {
     const explosionSource = MeshBuilder.CreateIcoSphere('spark source', { radius: 1, subdivisions: 1 }, assets.scene);
     explosionSource.material = assets.material('explosion embers', '#ffbd76', 2.5); explosionSource.setEnabled(false);
@@ -104,7 +105,13 @@ export class Effects {
     for (const effect of effects) effect.mesh.setEnabled(enabled && effect.life > 0);
   }
   setDiagnosticParticleScale(scale: number) { this.diagnosticParticleScale = Math.max(.1, Math.min(1, scale)); }
-  get activeVisualEffects() { return [...this.pool, ...this.shieldPool].filter(item => item.life > 0).length + this.shockwaves.filter(item => item.life > 0).length + this.fragments.filter(item => item.life > 0).length + this.cosmicBlasts.filter(item => item.life > 0).length; }
+  get activeVisualEffects() {
+    let active = 0;
+    for (const pool of [this.pool, this.shieldPool, this.shockwaves, this.fragments, this.cosmicBlasts]) {
+      for (const effect of pool) if (effect.life > 0) active++;
+    }
+    return active;
+  }
   debugSnapshot() {
     const describe = (category: DebugEffectCategory, effect: { mesh: Mesh; life: number; duration?: number; size?: number }) => ({
       category, name: effect.mesh.name, material: effect.mesh.material?.name ?? 'none',
@@ -226,7 +233,7 @@ export class Effects {
       if (p.life <= 0) continue;
       p.life -= dt;
       if (p.life <= 0) { p.mesh.setEnabled(false); continue; }
-      p.mesh.position.addInPlace(p.velocity.scale(dt)); p.velocity.scaleInPlace(Math.exp(-dt * 1.8));
+      p.mesh.position.addInPlace(p.velocity.scaleToRef(dt, this.step)); p.velocity.scaleInPlace(Math.exp(-dt * 1.8));
       p.mesh.scaling.setAll(p.size * p.life / p.duration);
       p.mesh.rotation.x += dt * 3;
     }
@@ -248,7 +255,7 @@ export class Effects {
       fragment.life -= dt;
       if (fragment.life <= 0) { fragment.mesh.setEnabled(false); continue; }
       fragment.velocity.y -= dt * 3.5;
-      fragment.mesh.position.addInPlace(fragment.velocity.scale(dt));
+      fragment.mesh.position.addInPlace(fragment.velocity.scaleToRef(dt, this.step));
       fragment.mesh.rotation.x += fragment.spin.x * dt; fragment.mesh.rotation.y += fragment.spin.y * dt; fragment.mesh.rotation.z += fragment.spin.z * dt;
       fragment.mesh.scaling.setAll(fragment.size * Math.min(1, fragment.life / fragment.duration * 1.8));
     }

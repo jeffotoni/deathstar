@@ -148,6 +148,7 @@ export class HUD {
       <section id="intro" class="screen centered hidden"><div class="eyebrow">${t('intro.recovered')}</div><h2>${t('intro.title')}</h2><p>${t('intro.text')}</p><div id="countdown">${this.countdownValue}</div><span class="tiny-label">${t('intro.launch-sequence')}</span></section>
       <section id="hud" class="hidden">
         <div class="mission-block"><div class="eyebrow"><span class="mission-label">${t('hud.operation')}</span><span id="mission-time">00:00</span></div><h3 id="stage-title">${stageTitle(0)}</h3><p id="objective">${stageObjective(0)}</p><div class="stage-track">${STAGES.map((_, i) => `<i data-stage="${i}"></i>`).join('')}</div></div>
+        <div id="mobile-readouts" class="mobile-readouts" aria-label="${t('hud.mobile-readouts')}"><span class="mobile-readout mobile-readout-shield"><i aria-hidden="true">◈</i><b id="mobile-shield-value">120</b></span><span class="mobile-readout mobile-readout-hull"><i aria-hidden="true">◇</i><b id="mobile-hull-value">100</b></span><span class="mobile-readout mobile-readout-speed"><i aria-hidden="true">»</i><b id="mobile-speed-value">42</b><small>m/s</small></span></div>
         <div class="combat-stats"><span class="tiny-label">${t('hud.kills')}</span><strong id="kills">00</strong><span class="tiny-label">${t('hud.score')} <b id="score">00000</b></span></div>
         <div id="boss-info" class="hidden"><span class="eyebrow">${t('hud.capital-ship')}</span><strong id="boss-objective"></strong></div>
         <div id="crosshair"><span></span><i></i><b></b></div><div id="aim-cursor"></div><div id="hitmarker">×</div><div id="training-hint" class="training-hint ${this.trainingVisible ? '' : 'hidden'}" role="status" aria-live="polite">${t('training.hint')}</div><div id="threat-warning"><span>${t('hud.incoming')}</span></div><div id="solar-warning"><span>${t('hud.solar-hazard')}</span><i></i></div><div id="navigation-status" class="navigation-status" aria-live="polite"><span id="navigation-region"></span><strong id="navigation-destination"></strong><small id="navigation-sector"></small><small id="navigation-neighbor"></small><small><span id="navigation-surface-label"></span> <b id="navigation-surface"></b><span id="navigation-altitude-label"></span> <b id="navigation-altitude"></b></small></div><div id="repair-locator" class="repair-locator hidden" aria-live="polite"><span id="repair-locator-kind"></span><b id="repair-locator-distance"></b></div><div id="markers"></div><div id="target-arrow" class="hidden">△<span>${t('hud.target')}</span></div>
@@ -506,7 +507,11 @@ export class HUD {
     text('hud-ship-name', t(this.shipNameKey(player.variant)));
     text('mission-time', `${Math.floor(progression.elapsed / 60).toString().padStart(2, '0')}:${Math.floor(progression.elapsed % 60).toString().padStart(2, '0')}${progression.fast ? ' · 4×' : ''}`);
     text('kills', progression.kills.toString().padStart(2, '0')); text('score', progression.score.toString().padStart(5, '0'));
-    text('speed', Math.round(player.speed).toString().padStart(3, '0')); text('shield-value', Math.ceil(player.health.shield).toString()); text('hull-value', Math.ceil(player.health.hull).toString());
+    const speedValue = Math.round(player.speed).toString();
+    const shieldValue = Math.ceil(player.health.shield).toString();
+    const hullValue = Math.ceil(player.health.hull).toString();
+    text('speed', speedValue.padStart(3, '0')); text('shield-value', shieldValue); text('hull-value', hullValue);
+    text('mobile-speed-value', speedValue); text('mobile-shield-value', shieldValue); text('mobile-hull-value', hullValue);
     const criticalHull = player.health.hull > 0 && player.health.hull <= 10;
     if (criticalHull && !this.criticalHullAnnounced) this.toast(t('hud.hull-critical'));
     if (!criticalHull) this.criticalHullAnnounced = false;

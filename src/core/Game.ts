@@ -60,6 +60,7 @@ export class Game {
   private adaptiveRenderQuality: AdaptiveRenderQuality;
   private debugSelectedMesh?: AbstractMesh;
   private debugCategoryStates = new Map<string, Map<AbstractMesh, boolean>>();
+  private readonly targetBuffer: Target[] = [];
   private lastSpaceRegion: SpaceRegionId = 'limiar';
   private announcedSpaceRegions = new Set<SpaceRegionId>(['limiar']);
   private repairDropSequence = 0;
@@ -87,6 +88,7 @@ export class Game {
         exportJson: () => this.diagnostics?.exportJson(),
         download: () => this.diagnostics?.download(),
         startMeasurement: () => this.diagnostics?.startMeasurement(),
+        recoverLast: () => this.diagnostics?.recoverLast(),
       };
       void import('@babylonjs/core/Instrumentation/sceneInstrumentation').then(({ SceneInstrumentation }) => {
         const instrumentation = new SceneInstrumentation(this.scene);
@@ -457,7 +459,12 @@ export class Game {
     this.hud.damage(); this.audio.damage(this.player.position); this.effects.shake = 0.5;
     if (this.player.health.hull <= 0) { this.effects.explosion(this.player.position, 4); this.audio.explosion(this.player.position, 4); this.finish(false); }
   }
-  private get targets(): Target[] { return [...this.enemies.enemies.filter(e => e.health > 0), ...(this.boss?.targets ?? [])]; }
+  private get targets(): Target[] {
+    this.targetBuffer.length = 0;
+    for (const enemy of this.enemies.enemies) if (enemy.health > 0) this.targetBuffer.push(enemy);
+    if (this.boss) this.targetBuffer.push(...this.boss.targets);
+    return this.targetBuffer;
+  }
   private chooseTarget(cycle: boolean) {
     const targets = this.targets;
     if (!targets.length) { this.selected = undefined; return; }

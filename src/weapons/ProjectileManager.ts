@@ -10,20 +10,26 @@ export function cosmicSplashDamage(kind: CosmicDetonationKind, distance: number)
   if (distance < 0 || distance >= radius) return 0;
   return maximum * (1 - distance / radius);
 }
-type Projectile = { mesh: Mesh; velocity: Vector3; previous: Vector3; life: number; damage: number; kind: WeaponKind };
+type Projectile = { mesh: Mesh; velocity: Vector3; previous: Vector3; life: number; damage: number; kind: WeaponKind; active: boolean };
 type ProjectileSlot = 'laser' | 'enemy' | 'heavy';
 type ManagedProjectile = Projectile & { slot: ProjectileSlot };
 type PendingDetonation = { elapsed: number; duration: number; impacts: Array<{ target: Target; due: number; damage: number }> };
 export function segmentDistanceSquared(a: Vector3, b: Vector3, point: Vector3) {
-  const segment = b.subtract(a);
-  const t = Math.max(0, Math.min(1, Vector3.Dot(point.subtract(a), segment) / Math.max(0.0001, segment.lengthSquared())));
-  return Vector3.DistanceSquared(a.add(segment.scale(t)), point);
+  const sx = b.x - a.x, sy = b.y - a.y, sz = b.z - a.z;
+  const px = point.x - a.x, py = point.y - a.y, pz = point.z - a.z;
+  const lengthSquared = Math.max(0.0001, sx * sx + sy * sy + sz * sz);
+  const t = Math.max(0, Math.min(1, (px * sx + py * sy + pz * sz) / lengthSquared));
+  const dx = a.x + sx * t - point.x, dy = a.y + sy * t - point.y, dz = a.z + sz * t - point.z;
+  return dx * dx + dy * dy + dz * dz;
 }
 export class ProjectileManager {
   private pool: ManagedProjectile[] = [];
   private materials;
   private peakByKind: Record<WeaponKind, number> = { laser: 0, plasma: 0, burst: 0, enemy: 0 };
   private droppedByKind: Record<WeaponKind, number> = { laser: 0, plasma: 0, burst: 0, enemy: 0 };
+  private activeTotal = 0;
+  private activeCounts: Record<WeaponKind, number> = { laser: 0, plasma: 0, burst: 0, enemy: 0 };
+  private readonly step = Vector3.Zero();
   private pendingDetonations: PendingDetonation[] = [];
   onHit: (target: Target, position: Vector3, kind: WeaponKind) => void = () => {};
   onDetonation: (position: Vector3, kind: CosmicDetonationKind, radius: number) => void = () => {};
@@ -43,20 +49,29 @@ export class ProjectileManager {
     for (let i = 0; i < slots.length; i++) {
       const mesh = MeshBuilder.CreateSphere('pooled projectile', { diameter: 1, segments: 4 }, assets.scene);
       mesh.setEnabled(false); mesh.isPickable = false;
-      this.pool.push({ mesh, velocity: Vector3.Zero(), previous: Vector3.Zero(), life: 0, damage: 0, kind: 'laser', slot: slots[i] });
+      this.pool.push({ mesh, velocity: Vector3.Zero(), previous: Vector3.Zero(), life: 0, damage: 0, kind: 'laser', active: false, slot: slots[i] });
     }
   }
-  get count() { return this.pool.filter(p => p.life > 0).length; }
+  get count() { return this.activeTotal; }
   get activeByKind(): Record<WeaponKind, number> { return { laser: this.countKind('laser'), plasma: this.countKind('plasma'), burst: this.countKind('burst'), enemy: this.countKind('enemy') }; }
   get diagnostics() { return { activeByKind: this.activeByKind, peakByKind: { ...this.peakByKind }, droppedByKind: { ...this.droppedByKind }, capacity: { ...CONFIG.projectilePools } }; }
-  private countKind(kind: WeaponKind) { return this.pool.filter(p => p.life > 0 && p.kind === kind).length; }
+  private countKind(kind: WeaponKind) { return this.activeCounts[kind]; }
+  private release(p: ManagedProjectile) {
+    if (!p.active) return;
+    p.active = false;
+    this.activeTotal = Math.max(0, this.activeTotal - 1);
+    this.activeCounts[p.kind] = Math.max(0, this.activeCounts[p.kind] - 1);
+    p.mesh.setEnabled(false);
+  }
   fire(position: Vector3, direction: Vector3, kind: WeaponKind, damage: number, speed: number) {
     const slot = kind === 'laser' ? 'laser' : kind === 'enemy' ? 'enemy' : 'heavy';
-    const p = this.pool.find(p => p.life <= 0 && p.slot === slot);
+    const p = this.pool.find(p => !p.active && p.slot === slot);
     if (!p) { this.droppedByKind[kind]++; return false; }
     p.mesh.position.copyFrom(position); p.previous.copyFrom(position); p.velocity.copyFrom(direction).scaleInPlace(speed);
     p.kind = kind; p.damage = damage;
     p.life = kind === 'enemy' ? 5 : kind === 'laser' ? CONFIG.weapons.laserLife : kind === 'plasma' ? CONFIG.weapons.plasmaLife : CONFIG.weapons.burstLife;
+    p.active = true;
+    this.activeTotal++; this.activeCounts[kind]++;
     p.mesh.material = this.materials[kind];
     // Fourteen parallel trails need a little optical separation at the chase
     // camera. The hit volume and direction remain unchanged; only the visible
@@ -69,7 +84,7 @@ export class ProjectileManager {
   update(dt: number, targets: Target[], player: Vector3, obstacles: Target[] = [], auxiliaryTarget?: Target) {
     for (const p of this.pool) {
       if (p.life <= 0) continue;
-      p.life -= dt; p.previous.copyFrom(p.mesh.position); p.mesh.position.addInPlace(p.velocity.scale(dt));
+      p.life -= dt; p.previous.copyFrom(p.mesh.position); p.mesh.position.addInPlace(p.velocity.scaleToRef(dt, this.step));
       if (p.kind === 'enemy') {
         if (segmentDistanceSquared(p.previous, p.mesh.position, player) < 3.6 ** 2) { this.onPlayerHit(p.damage, player.clone(), p.velocity.normalizeToNew().scaleInPlace(-1)); p.life = 0; }
       } else {
@@ -78,8 +93,14 @@ export class ProjectileManager {
         const consider = (target: Target) => {
           if (target.health <= 0) return;
           if (p.kind !== 'laser' && p.kind !== 'plasma' && obstacles.includes(target)) return;
-          const segment = p.mesh.position.subtract(p.previous);
-          const t = Math.max(0, Math.min(1, Vector3.Dot(target.position.subtract(p.previous), segment) / Math.max(0.0001, segment.lengthSquared())));
+          const segmentX = p.mesh.position.x - p.previous.x;
+          const segmentY = p.mesh.position.y - p.previous.y;
+          const segmentZ = p.mesh.position.z - p.previous.z;
+          const targetX = target.position.x - p.previous.x;
+          const targetY = target.position.y - p.previous.y;
+          const targetZ = target.position.z - p.previous.z;
+          const segmentLengthSquared = Math.max(0.0001, segmentX * segmentX + segmentY * segmentY + segmentZ * segmentZ);
+          const t = Math.max(0, Math.min(1, (targetX * segmentX + targetY * segmentY + targetZ * segmentZ) / segmentLengthSquared));
           if (t < hitT && segmentDistanceSquared(p.previous, p.mesh.position, target.position) < (target.radius + (p.kind === 'laser' ? 1.6 : 4)) ** 2) { hitTarget = target; hitT = t; }
         };
         for (const target of targets) consider(target);
@@ -105,7 +126,7 @@ export class ProjectileManager {
           }
         }
       }
-      if (p.life <= 0) p.mesh.setEnabled(false);
+      if (p.life <= 0) this.release(p);
     }
     for (let i = this.pendingDetonations.length - 1; i >= 0; i--) {
       const detonation = this.pendingDetonations[i];
@@ -120,5 +141,5 @@ export class ProjectileManager {
       if (detonation.elapsed >= detonation.duration || detonation.impacts.length === 0) this.pendingDetonations.splice(i, 1);
     }
   }
-  clear() { for (const p of this.pool) { p.life = 0; p.mesh.setEnabled(false); } this.pendingDetonations = []; }
+  clear() { for (const p of this.pool) { p.life = 0; this.release(p); } this.pendingDetonations.length = 0; }
 }
