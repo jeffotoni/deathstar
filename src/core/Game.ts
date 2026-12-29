@@ -1,21 +1,24 @@
-import { AbstractEngine, Color3, DirectionalLight, FreeCamera, GlowLayer, HemisphericLight, Quaternion, Scene, Vector3 } from '@babylonjs/core';
-import { CONFIG, STAGES } from '../config';
+import { AbstractEngine, AbstractMesh, Color3, DirectionalLight, FreeCamera, GlowLayer, HemisphericLight, Matrix, Mesh, Quaternion, Scene, StandardMaterial, Vector3, VertexBuffer } from '@babylonjs/core';
+import { BUILD_ID, CONFIG, STAGES } from '../config';
 import { AssetManager } from './AssetManager';
 import { InputManager } from './InputManager';
-import { PlayerShip, type PlayerShipVariant } from '../player/PlayerShip';
-import { SpaceEnvironment } from '../world/SpaceEnvironment';
+import { PlayerShip, type PlayerShipVariant, type ShieldDebugMode, type ShieldVisualPreset } from '../player/PlayerShip';
+import { PLAYER_SHIP_VARIANTS } from '../player/ShipCatalog';
+import { SpaceEnvironment, type PlanetLabMode, type SpaceRegionId } from '../world/SpaceEnvironment';
 import { ProjectileManager, Target, WeaponKind } from '../weapons/ProjectileManager';
+import { deterministicDropRoll, PickupManager, rollRepairDrop, type RepairPickupKind } from '../gameplay/pickups/RepairPickup';
 import { EnemyManager } from '../enemies/EnemyManager';
 import { Effects } from '../effects/Effects';
 import { AudioManager } from '../audio/AudioManager';
-import { ProgressionManager } from '../progression/ProgressionManager';
+import { ProgressionManager, WEAPON_TEST_COOLDOWNS } from '../progression/ProgressionManager';
 import { CapitalShip } from '../boss/CapitalShip';
 import { HUD, Screen } from '../ui/HUD';
 import { stageTitle, t } from '../localization/i18n';
-import { VisualStyleManager, type VisualStyle } from '../visual/VisualStyle';
 import { TrainingDrone } from '../training/TrainingDrone';
-import { resizeEngine } from './Engine';
+import { AdaptiveRenderQuality, resizeEngine } from './Engine';
 import { FullscreenManager, type FullscreenFailure } from '../ui/FullscreenManager';
+import { PerformanceDiagnostics, readPerformanceTestOptions } from './PerformanceDiagnostics';
+import { resolveGraphicsQuality } from './GraphicsQuality';
 
 export class Game {
   private scene: Scene;
@@ -27,8 +30,10 @@ export class Game {
   private projectiles: ProjectileManager;
   private enemies: EnemyManager;
   private effects: Effects;
+  private repairPickups: PickupManager;
   private audio = new AudioManager();
-  private progression = new ProgressionManager();
+  private progression: ProgressionManager;
+  private readonly weaponTestMode: boolean;
   private hud: HUD;
   private boss?: CapitalShip;
   private state: Screen = 'menu';
@@ -44,14 +49,51 @@ export class Game {
   private muted = this.audio.isMuted();
   private visualTime = 0;
   private actualTime = 0;
+  private solarDamageEvents = 0;
+  private solarDamageTotal = 0;
+  private menuShipTransition = 0;
   private selectedShip: PlayerShipVariant = 'lego';
-  private visualStyles: VisualStyleManager;
   private training?: TrainingDrone;
-  private helpReturnState?: 'playing' | 'pause';
+  private helpReturnState?: 'menu' | 'playing' | 'pause';
   private fullscreen: FullscreenManager;
+  private glowLayer: GlowLayer;
+  private adaptiveRenderQuality: AdaptiveRenderQuality;
+  private debugSelectedMesh?: AbstractMesh;
+  private debugCategoryStates = new Map<string, Map<AbstractMesh, boolean>>();
+  private lastSpaceRegion: SpaceRegionId = 'limiar';
+  private announcedSpaceRegions = new Set<SpaceRegionId>(['limiar']);
+  private repairDropSequence = 0;
+  private laserSalvos = 0;
+  private laserShotsExpected = 0;
+  private laserShotsEmitted = 0;
+  private laserShotsDropped = 0;
+  private readonly performanceOptions = readPerformanceTestOptions(location.search);
+  private graphicsQuality!: ReturnType<typeof resolveGraphicsQuality>;
+  private readonly diagnostics?: PerformanceDiagnostics;
+  private diagnosticsDrawCalls?: () => number;
+  private firstFrameMarked = false;
+  private gameplayMarked = false;
 
-  constructor(private engine: AbstractEngine, private canvas: HTMLCanvasElement, backend: string) {
+  constructor(private engine: AbstractEngine, private canvas: HTMLCanvasElement, private readonly backend: string) {
+    this.graphicsQuality = resolveGraphicsQuality(location.search, engine);
+    this.weaponTestMode = new URLSearchParams(location.search).get('weaponTest') === '1';
+    this.progression = new ProgressionManager(this.weaponTestMode);
     this.scene = new Scene(engine);
+    if (this.performanceOptions.enabled) {
+      this.diagnostics = new PerformanceDiagnostics(engine, this.scene, this.performanceOptions);
+      this.diagnostics.mark('sceneCreated');
+      (window as Window & { __STELLAR_PERF_DIAGNOSTICS__?: unknown }).__STELLAR_PERF_DIAGNOSTICS__ = {
+        snapshot: () => this.diagnostics?.snapshot(),
+        exportJson: () => this.diagnostics?.exportJson(),
+        download: () => this.diagnostics?.download(),
+        startMeasurement: () => this.diagnostics?.startMeasurement(),
+      };
+      void import('@babylonjs/core/Instrumentation/sceneInstrumentation').then(({ SceneInstrumentation }) => {
+        const instrumentation = new SceneInstrumentation(this.scene);
+        this.diagnosticsDrawCalls = () => instrumentation.drawCallsCounter.current;
+        this.diagnostics?.mark('drawCallInstrumentationReady');
+      }).catch(error => window.__STELLAR_PERF_ERRORS__?.push(`draw-call instrumentation: ${String(error)}`));
+    }
     // Keep the original cinematic palette while reserving highlight headroom
     // for thrusters, weapons and the solar landmark.
     this.scene.imageProcessingConfiguration.exposure = 1.02;
@@ -63,16 +105,98 @@ export class Game {
     const ambient = new HemisphericLight('starlight', new Vector3(0.2, 1, -0.3), this.scene);
     ambient.intensity = 0.56; ambient.diffuse = new Color3(0.66, 0.8, 0.96); ambient.groundColor = new Color3(0.10, 0.14, 0.22);
     const sun = new DirectionalLight('Náris sun', new Vector3(-0.8, -0.35, 0.6), this.scene); sun.intensity = 1.65; sun.diffuse = new Color3(1, 0.84, 0.7);
-    const glow = new GlowLayer('energy bloom', this.scene, { mainTextureRatio: 0.45, blurKernelSize: 32 }); glow.intensity = 0.55;
+    this.glowLayer = new GlowLayer('energy bloom', this.scene, { mainTextureRatio: this.graphicsQuality.glowRatio, blurKernelSize: this.graphicsQuality.glowKernel }); this.glowLayer.intensity = this.graphicsQuality.glowIntensity;
+    if (!this.performanceOptions.glow) this.glowLayer.isEnabled = false;
+    this.adaptiveRenderQuality = new AdaptiveRenderQuality(engine);
     this.assets = new AssetManager(this.scene);
     this.player = new PlayerShip(this.assets, this.selectedShip);
     this.world = new SpaceEnvironment(this.scene, this.assets);
+    this.world.setMenuPresentation(true, this.camera);
     this.projectiles = new ProjectileManager(this.assets);
     this.enemies = new EnemyManager(this.assets, this.projectiles);
     this.effects = new Effects(this.assets);
-    this.visualStyles = new VisualStyleManager(this.scene);
+    this.effects.setDiagnosticParticleScale(this.performanceOptions.enabled ? this.performanceOptions.particleScale : this.graphicsQuality.particleScale);
+    this.repairPickups = new PickupManager(this.assets);
     this.input = new InputManager(canvas);
     this.hud = new HUD(backend);
+    const requestedRenderer = new URLSearchParams(location.search).get('renderer') ?? 'auto';
+    this.hud.rendererDiagnostics(backend, this.engine.getClassName(), this.world.menuBackgroundMode, requestedRenderer);
+    Object.assign(window, { __STELLAR_ABYSS_RENDER_DIAGNOSTICS__: { build: BUILD_ID, backend, engineClass: this.engine.getClassName(), requestedRenderer, menuBackground: this.world.menuBackgroundMode } });
+    if (CONFIG.debug) {
+      Object.assign(window, {
+        __STELLAR_ABYSS_VISUAL_DIAGNOSTICS__: () => this.visualArtifactDiagnostics(),
+        __STELLAR_ABYSS_RENDER_LAB__: {
+          freeze: () => { if (this.state === 'playing') this.pause(false); return this.renderLabSnapshot(); },
+          resume: () => { if (this.state === 'pause') this.resume(); return this.renderLabSnapshot(); },
+          snapshot: () => this.renderLabSnapshot(),
+          exportJson: () => JSON.stringify(this.renderLabSnapshot(), null, 2),
+          setCategory: (category: string, enabled: boolean) => this.setRenderLabCategory(category, enabled),
+          select: (x: number, y: number) => this.selectRenderLabAt(x, y),
+          capture: () => this.canvas.toDataURL('image/png'),
+          asteroidLab: (active: boolean, wireframe = false) => {
+            if (active && this.state === 'playing') this.pause(false);
+            return this.world.debugAsteroidLab(active, this.player.position.clone(), wireframe);
+          },
+          rotateAsteroidLab: (yaw: number, pitch: number) => this.world.debugAsteroidLabRotate(yaw, pitch),
+          scaleAsteroidLab: (scale: number) => this.world.debugAsteroidLabScale(scale),
+          hardpointSnapshot: () => this.hardpointSnapshot(),
+          shieldSnapshot: () => ({ ...this.player.shieldDebugSnapshot(), glowIntensity: this.glowLayer.intensity }),
+          setShieldPreset: (preset: ShieldVisualPreset) => this.player.setShieldDebugPreset(preset),
+          setShieldParameters: (parameters: { centerAlpha?: number; edgeIntensity?: number; fresnelPower?: number; fresnelBias?: number; emissiveIntensity?: number }) => this.player.setShieldDebugParameters(parameters),
+          setShieldDebugMode: (mode: ShieldDebugMode) => this.player.setShieldDebugMode(mode),
+          setShieldVisible: (visible: boolean) => {
+            if (this.player.shieldVisible !== visible) this.hud.shieldVisibility(this.player.toggleShield());
+            return this.player.shieldDebugSnapshot();
+          },
+          previewShieldImpact: () => {
+            this.player.shieldImpact();
+            this.effects.shieldImpact(this.player.position.add(this.player.up.scale(2.6)), this.player.up);
+            return this.player.shieldDebugSnapshot();
+          },
+          setShieldGlowIntensity: (intensity: number) => { this.glowLayer.intensity = Math.max(0, Math.min(2, intensity)); return this.glowLayer.intensity; },
+          spawnRepairPickup: (kind: RepairPickupKind, position?: [number, number, number]) => {
+            const origin = position ? Vector3.FromArray(position) : this.player.position.add(this.player.forward.scale(18));
+            return this.repairPickups.spawn(kind, origin);
+          },
+          setIntegrity: (value: number) => { this.player.health.hull = Math.max(0, Math.min(CONFIG.player.hull, value)); return this.player.health.hull; },
+          planetLab: (active: boolean, mode: PlanetLabMode = 'intermediate', atmosphere = true, wireframe = false) => {
+            if (active && this.state === 'playing') this.pause(false);
+            return this.world.debugPlanetLab(active, this.player.position.clone(), this.player.forward.clone(), mode, atmosphere, wireframe);
+          },
+          setPlanetLabDistance: (distance: number) => this.world.debugPlanetLabDistance(distance),
+          rotatePlanetLab: (yaw: number, pitch: number) => this.world.debugPlanetLabRotate(yaw, pitch),
+          setPlanetLabAtmosphere: (enabled: boolean) => this.world.debugPlanetLabAtmosphere(enabled),
+          setPlanetLabClouds: (enabled: boolean) => this.world.debugPlanetLabClouds(enabled),
+          celestialLab: (active: boolean, name = 'Náris', mode: PlanetLabMode = 'intermediate', atmosphere = true, clouds = true, rings = true, wireframe = false) => {
+            if (active && this.state === 'playing') this.pause(false);
+            return this.world.debugCelestialLab(active, this.player.position.clone(), this.player.forward.clone(), name, mode, atmosphere, clouds, rings, wireframe);
+          },
+          setCelestialLabDistance: (distance: number) => this.world.debugCelestialLabDistance(distance),
+          setCelestialLabAtmosphere: (enabled: boolean) => this.world.debugCelestialLabAtmosphere(enabled),
+          setCelestialLabClouds: (enabled: boolean) => this.world.debugCelestialLabClouds(enabled),
+          setCelestialLabRings: (enabled: boolean) => this.world.debugCelestialLabRings(enabled),
+          celestialLabSnapshot: () => this.world.debugCelestialLabSnapshot(),
+          stationLab: (active: boolean, distance = 2200, wireframe = false) => {
+            if (active && this.state === 'playing') this.pause(false);
+            return this.world.debugStationLab(active, this.player.position.clone(), this.player.forward.clone(), distance, wireframe);
+          },
+          setStationLabDistance: (distance: number) => this.world.debugStationLabDistance(distance),
+          rotateStationLab: (yaw: number, pitch: number) => this.world.debugStationLabRotate(yaw, pitch),
+          setStationLabAnimation: (enabled: boolean) => this.world.debugStationLabAnimation(enabled),
+          setStationLabWireframe: (enabled: boolean) => this.world.debugStationLabWireframe(enabled),
+          stationLabSnapshot: () => this.world.debugStationLabSnapshot(),
+          orbitalLab: (active: boolean, distance = 5200, atmosphere = true, wireframe = false) => {
+            if (active && this.state === 'playing') this.pause(false);
+            return this.world.debugOrbitalLab(active, this.player.position.clone(), this.player.forward.clone(), distance, atmosphere, wireframe);
+          },
+          setOrbitalLabDistance: (distance: number) => this.world.debugOrbitalLabDistance(distance),
+          setOrbitalLabAtmosphere: (enabled: boolean) => this.world.debugOrbitalLabAtmosphere(enabled),
+          orbitalLabSnapshot: () => ({ navigation: this.world.getOrbitalNavigation(this.player.position), lab: this.world.debugOrbitalLabSnapshot(this.player.position) }),
+          universeLab: () => this.world.debugRegionSnapshot(this.player.position),
+          universeLabSnapshot: () => this.world.debugRegionSnapshot(this.player.position),
+        },
+      });
+    }
     this.fullscreen = new FullscreenManager();
     // Apply the menu's persisted choices before the first mission starts.
     // New players retain the existing defaults exposed by HUD (lego/original).
@@ -81,14 +205,12 @@ export class Game {
       this.player.root.dispose();
       this.player = new PlayerShip(this.assets, this.selectedShip);
     }
-    this.visualStyles.setStyle(this.hud.selectedVisualStyleValue);
     this.input.setTouchYAxisInverted(this.hud.invertYAxisEnabled);
     this.bindTouchControls();
     this.hud.onTouchControlsChanged = () => this.bindTouchControls();
     this.hud.onInvertYAxisChanged = enabled => this.input.setTouchYAxisInverted(enabled);
     this.hud.onStart = (fast) => this.start(fast);
     this.hud.onShipSelect = variant => this.selectShip(variant);
-    this.hud.onVisualStyle = style => this.selectVisualStyle(style);
     this.hud.onResume = () => this.resume();
     this.hud.onPause = () => { if (this.state === 'playing') this.pause(); else if (this.state === 'pause') this.resume(); };
     this.hud.onCustomize = () => this.openCustomization();
@@ -115,6 +237,8 @@ export class Game {
     this.enemies.onDestroyed = (enemy) => {
       this.effects.explosion(enemy.position, enemy.kind === 'assault' ? 2 : 1.2);
       this.audio.explosion(enemy.position, enemy.kind === 'assault' ? 2 : 1.2); this.hud.hit(true); this.progression.recordKill(enemy.kind);
+      const drop = rollRepairDrop(enemy.kind, deterministicDropRoll(++this.repairDropSequence));
+      if (drop) this.repairPickups.spawn(drop, enemy.position.clone());
       // A small shield reward keeps sustained combat viable without regenerating hull.
       this.player.health.shield = Math.min(CONFIG.player.shield, this.player.health.shield + 7);
     };
@@ -127,12 +251,18 @@ export class Game {
       this.hud.hit(heavy);
       if (destroyedAsteroid) this.audio.asteroidExplosion(position, kind === 'plasma' ? 1.5 : 1);
       else this.audio.hit(position, heavy);
-      this.effects.explosion(position, destroyedAsteroid ? (kind === 'plasma' ? 2.2 : 1.35) : kind === 'laser' ? 0.25 : 1.2);
+      if (kind === 'plasma' || kind === 'burst') {
+        this.effects.cosmicDetonation(position, kind, kind === 'plasma' ? CONFIG.weapons.plasmaRadius : CONFIG.weapons.burstRadius);
+      } else this.effects.explosion(position, destroyedAsteroid ? 1.35 : 0.25);
+      this.effects.impact(position, position.subtract(_target.position), kind === 'laser' ? .75 : 1.35);
       this.effects.shake = Math.max(this.effects.shake, heavy ? 0.16 : 0.055);
       if (this.training === _target) this.completeTraining();
     };
     this.projectiles.onPlayerHit = (damage, position, normal) => this.damage(damage, position, normal);
     this.hud.show('menu');
+    this.diagnostics?.mark('menuInteractive');
+    this.diagnostics?.mark('sceneConstructionComplete');
+    void new Promise<void>(resolve => this.scene.executeWhenReady(resolve)).then(() => this.diagnostics?.mark('sceneReadyTexturesShaders'));
     engine.runRenderLoop(() => this.frame());
     // Mobile browsers can settle the visual viewport a few frames after the
     // engine is created. The first resize used to happen before that change,
@@ -169,26 +299,24 @@ export class Game {
     this.selectedShip = variant;
     this.replacePlayerShip(variant);
   }
-  private selectVisualStyle(style: VisualStyle) { this.visualStyles.setStyle(style); }
   private replacePlayerShip(variant: PlayerShipVariant) {
     const previous = this.player;
     const replacement = new PlayerShip(this.assets, variant);
     replacement.copyRuntimeStateFrom(previous);
     previous.root.dispose();
     this.player = replacement;
-    this.visualStyles.refresh();
+    if (this.state === 'menu') {
+      replacement.visual.scaling.setAll(0.84);
+      this.menuShipTransition = 0.28;
+    }
     this.hud.shieldVisibility(replacement.shieldVisible);
   }
   private cycleShip() {
-    const next: PlayerShipVariant = this.selectedShip === 'lego' ? 'classic' : 'lego';
+    const variants = PLAYER_SHIP_VARIANTS;
+    const next = variants[(variants.indexOf(this.selectedShip) + 1) % variants.length];
     this.selectedShip = next;
     this.hud.setShipSelection(next);
     this.replacePlayerShip(next);
-  }
-  private toggleVisualStyle() {
-    const next: VisualStyle = this.visualStyles.style === 'original' ? 'draft' : 'original';
-    this.hud.setVisualStyleSelection(next);
-    this.visualStyles.setStyle(next);
   }
   private positionMenuShipInPreview() {
     const preview = this.hud.menuPreviewElement;
@@ -205,7 +333,11 @@ export class Game {
     const forward = this.camera.getDirection(Vector3.Forward()).normalize();
     const right = this.camera.getDirection(Vector3.Right()).normalize();
     const up = this.camera.getDirection(Vector3.Up()).normalize();
-    const depth = 24;
+    const renderWidth = this.engine.getRenderWidth();
+    const renderHeight = this.engine.getRenderHeight();
+    const desktopCinematic = renderWidth >= 1101;
+    const compactLandscape = renderWidth >= 701 && renderWidth < 1101 && renderHeight < 600 && renderWidth / Math.max(1, renderHeight) > 1.15;
+    const depth = desktopCinematic || compactLandscape ? 14 : 24;
     const halfHeight = depth * Math.tan(this.camera.fov * 0.5);
     const halfWidth = halfHeight * (canvasRect.width / Math.max(1, canvasRect.height));
     const focus = this.camera.position.add(forward.scale(depth));
@@ -222,10 +354,18 @@ export class Game {
       boost: this.hud.touchBoostElement,
       dodge: this.hud.touchDodgeElement,
       shield: this.hud.touchShieldElement,
+      plasma: this.hud.touchPlasmaElement,
+      burst: this.hud.touchBurstElement,
+      rollLeft: this.hud.touchRollLeftElement,
+      rollRight: this.hud.touchRollRightElement,
+      target: this.hud.touchTargetElement,
     });
     this.hud.setTouchControlsEnabled(this.input.supportsTouch);
   }
   private start(fast: boolean) {
+    this.world.setMenuPresentation(false, this.camera);
+    this.scene.imageProcessingConfiguration.exposure = 1.02;
+    this.glowLayer.intensity = 0.55;
     this.helpReturnState = undefined;
     this.bindTouchControls();
     this.hud.closeControlsHelp();
@@ -233,15 +373,19 @@ export class Game {
     this.hud.setCustomizationOpen(false);
     this.clearTraining();
     this.enemies.clear(); this.projectiles.clear(); this.boss?.dispose(); this.boss = undefined; this.selected = undefined;
-    this.player.root.dispose(); this.player = new PlayerShip(this.assets, this.selectedShip); this.visualStyles.refresh();
-    this.progression = new ProgressionManager(); this.progression.fast = fast;
+    this.player.root.dispose(); this.player = new PlayerShip(this.assets, this.selectedShip);
+    this.repairPickups.clear(this.player.position);
+    this.progression = new ProgressionManager(this.weaponTestMode); this.progression.fast = fast;
     this.progression.onStage = stage => this.enterStage(stage);
     this.laserCooldown = this.plasmaCooldown = this.burstCooldown = this.collisionCooldown = this.solarDamageCooldown = 0;
-    this.actualTime = 0; this.introTime = 0; this.state = 'intro'; this.hud.shieldVisibility(this.player.shieldVisible); this.hud.show('intro'); this.input.setEnabled(false); this.audio.start();
+    this.solarDamageEvents = 0; this.solarDamageTotal = 0;
+    this.repairDropSequence = 0; this.laserSalvos = 0; this.laserShotsExpected = 0; this.laserShotsEmitted = 0; this.laserShotsDropped = 0;
+    this.actualTime = 0; this.introTime = 0; this.lastSpaceRegion = 'limiar'; this.announcedSpaceRegions = new Set<SpaceRegionId>(['limiar']); this.state = 'intro'; this.hud.shieldVisibility(this.player.shieldVisible); this.hud.show('intro'); this.input.setEnabled(false); this.audio.start();
     this.camera.position.set(0, 7, -25); this.camera.upVector = Vector3.Up(); this.camera.setTarget(new Vector3(0, 0, 100));
   }
   private launch() {
     this.state = 'playing'; this.hud.show('playing'); this.input.setEnabled(true);
+    if (!this.gameplayMarked) { this.gameplayMarked = true; this.diagnostics?.mark('gameplayPlayable'); }
     this.training = new TrainingDrone(this.assets, this.player);
     this.hud.trainingHint(true);
     this.hud.toast(t(this.input.supportsTouch ? 'toast.launch-touch' : 'toast.launch'));
@@ -263,7 +407,7 @@ export class Game {
       if (returnState === 'playing') this.resume();
       return;
     }
-    if (this.state !== 'playing' && this.state !== 'pause') return;
+    if (this.state !== 'playing' && this.state !== 'pause' && this.state !== 'menu') return;
     this.helpReturnState = this.state;
     if (this.state === 'playing') this.pause(false);
     this.hud.openControlsHelp();
@@ -329,15 +473,28 @@ export class Game {
     // visual/navigation aid, but it must never turn the projectile into a
     // homing shot or pull it away from where the pilot is aiming.
     const aim = this.player.position.add(forward.scale(900));
-    const emitterX = this.player.variant === 'lego' ? 3.15 : 2.75;
-    for (const side of kind === 'laser' ? [-1, 1] : [0]) {
-      const origin = this.player.position.add(this.player.right.scale(side * emitterX)).add(forward.scale(3));
+    if (kind === 'laser') {
+      let expected = 0;
+      let emitted = 0;
+      for (const hardpoint of this.player.weaponHardpoints) {
+        if (!hardpoint.enabled || hardpoint.weaponKind !== 'laser') continue;
+        expected++;
+        const origin = this.player.worldHardpointPosition(hardpoint);
+        // Every hardpoint uses the same reticle axis. Lateral and rear
+        // origins change only the launch position; they never fan out or
+        // converge independently.
+        if (this.projectiles.fire(origin, forward, kind, damage, speed + this.player.speed * 0.3)) emitted++;
+      }
+      this.laserSalvos++; this.laserShotsExpected += expected; this.laserShotsEmitted += emitted; this.laserShotsDropped += expected - emitted;
+    } else {
+      const origin = this.player.position.add(forward.scale(3));
       this.projectiles.fire(origin, aim.subtract(origin).normalize(), kind, damage, speed + this.player.speed * 0.3);
     }
-    this.player.weaponFlash(kind === 'laser' ? 1 : kind === 'plasma' ? 1.5 : 2);
+    // Rupture's energy release belongs at detonation; keep its launch cue compact.
+    this.player.weaponFlash(kind === 'laser' ? 1 : kind === 'plasma' ? 1.5 : 1);
     if (kind === 'laser') { this.laserCooldown = CONFIG.weapons.laserInterval; this.audio.laser(this.player.position); this.effects.shake = Math.max(this.effects.shake, 0.025); }
-    if (kind === 'plasma') { this.plasmaCooldown = CONFIG.weapons.plasmaInterval; this.audio.plasma(this.player.position); this.effects.shake = 0.13; }
-    if (kind === 'burst') { this.burstCooldown = CONFIG.weapons.burstInterval; this.audio.burst(this.player.position); this.effects.shake = 0.25; }
+    if (kind === 'plasma') { this.plasmaCooldown = this.weaponTestMode ? WEAPON_TEST_COOLDOWNS.plasma : CONFIG.weapons.plasmaInterval; this.audio.plasma(this.player.position); this.effects.shake = 0.13; }
+    if (kind === 'burst') { this.burstCooldown = this.weaponTestMode ? WEAPON_TEST_COOLDOWNS.burst : CONFIG.weapons.burstInterval; this.audio.burst(this.player.position); this.effects.shake = 0.25; }
   }
   private chaseCamera(dt: number) {
     const desired = this.player.position.subtract(this.player.forward.scale(this.player.boosting ? 30 : 24)).add(this.player.up.scale(7));
@@ -354,13 +511,15 @@ export class Game {
   private update(dt: number) {
     this.actualTime += dt;
     if (this.input.consume('KeyN')) this.cycleShip();
-    if (this.input.consume('KeyT')) this.toggleVisualStyle();
     this.player.update(dt, this.input);
+    // Náris is an environmental body in V6.1. Keep the arcade flight model
+    // untouched while preventing the player from crossing its visual surface.
+    this.world.enforceSafeApproach(this.player.position);
     this.progression.update(dt);
     if (this.input.consume('KeyF')) this.chooseTarget(false);
     if (this.input.consume('Tab')) this.chooseTarget(true);
     if (this.input.consume('KeyV')) this.hud.shieldVisibility(this.player.toggleShield());
-    if (this.input.consume('F3')) this.hud.debug = !this.hud.debug;
+    if (this.input.consume('F3')) { this.hud.debug = !this.hud.debug; this.hud.debugModeChanged(); }
     if (this.input.consume('KeyM')) this.toggleAudio();
     this.training?.update(dt);
     const targets = this.targets;
@@ -379,11 +538,23 @@ export class Game {
     this.enemies.update(dt, this.player);
     this.boss?.update(dt, this.player, this.projectiles, this.effects);
     this.projectiles.update(dt, targets, this.player.position, this.world.targets, this.training);
+    this.repairPickups.update(dt, this.player.position, (_kind, amount, position) => {
+      const restored = this.player.health.repair(amount);
+      if (restored > 0) {
+        this.hud.repair(restored);
+        this.audio.repair(position);
+      }
+      return restored;
+    }, this.player.health.hull > 0 && this.player.health.hull < CONFIG.player.hull);
     const solarHeat = this.world.solarHeat(this.player.position);
+    const solarZone = this.world.solarZone(this.player.position);
     this.solarDamageCooldown -= dt;
-    if (solarHeat > 0 && this.solarDamageCooldown <= 0) {
-      this.damage(5 + solarHeat * 18, this.player.position, this.player.position.subtract(this.world.solarPosition).normalize());
-      this.solarDamageCooldown = 0.35;
+    if ((solarZone === 'THERMAL_DAMAGE' || solarZone === 'CRITICAL') && this.solarDamageCooldown <= 0) {
+      const interval = .25;
+      const damage = this.world.solarDamagePerSecond(this.player.position) * interval;
+      this.damage(damage, this.player.position, this.player.position.subtract(this.world.solarPosition).normalize());
+      this.solarDamageEvents++; this.solarDamageTotal += damage;
+      this.solarDamageCooldown = interval;
     }
     const rockNormal = this.world.collide(this.player.position);
     const bossCollision = this.boss?.collides(this.player.position);
@@ -393,28 +564,186 @@ export class Game {
       this.player.throttle = CONFIG.player.minSpeed; this.player.velocity.scaleInPlace(-0.25);
     }
     this.world.update(dt, this.player.position); this.effects.update(dt); this.chaseCamera(dt);
+    const spaceRegion = this.world.getSpaceRegion(this.player.position);
+    if (spaceRegion.id !== this.lastSpaceRegion && !this.announcedSpaceRegions.has(spaceRegion.id)) {
+      this.lastSpaceRegion = spaceRegion.id;
+      this.announcedSpaceRegions.add(spaceRegion.id);
+      this.hud.toast(t('hud.region-discovered', { region: t(`hud.region.${spaceRegion.id}`) }));
+    } else this.lastSpaceRegion = spaceRegion.id;
     this.audio.update(dt, this.player.speed, this.progression.stage, {
       position: this.player.position, forward: this.player.forward, up: this.player.up, boosting: this.player.boosting,
     }, targets.length, this.selected?.position);
     this.hud.aim(this.input.mouseX, this.input.mouseY);
     this.hud.solarWarning(solarHeat);
-    this.hud.update(dt, this.player, this.progression, targets, this.selected, this.scene, this.plasmaCooldown, this.burstCooldown, this.boss?.objective);
+    this.hud.navigationStatus(this.world.getOrbitalNavigation(this.player.position, this.player.forward, this.player.right, this.player.up));
+    const repairLocator = this.repairPickups.nearestValid(this.player.position, this.player.health.hull, CONFIG.player.hull);
+    let repairDirection = '';
+    if (repairLocator) {
+      const relative = Vector3.FromArray(repairLocator.position).subtract(this.player.position);
+      const side = Vector3.Dot(relative, this.player.right);
+      const vertical = Vector3.Dot(relative, this.player.up);
+      repairDirection = Math.abs(side) >= Math.abs(vertical) ? (side >= 0 ? '→' : '←') : (vertical >= 0 ? '↑' : '↓');
+    }
+    this.hud.repairLocator(repairLocator, this.player.health.hull, CONFIG.player.hull, repairDirection);
+    this.hud.update(dt, this.player, this.progression, targets, this.selected, this.scene, this.laserCooldown, this.plasmaCooldown, this.burstCooldown, this.boss?.objective);
     this.debugTimer -= dt;
     if (this.debugTimer < 0) {
       this.debugTimer = 0.3;
       const p = this.player.position;
-      this.hud.debugInfo(`FPS ${Math.round(this.engine.getFps())} | FRAME ${this.engine.getDeltaTime().toFixed(1)}ms | RES ${this.engine.getRenderWidth()}×${this.engine.getRenderHeight()} | SCALE ${this.engine.getHardwareScalingLevel().toFixed(2)} | ${this.engine.getClassName()}\n${this.audio.diagnostics()}\nPOS ${p.x.toFixed(0)}, ${p.y.toFixed(0)}, ${p.z.toFixed(0)}\nSPEED ${this.player.speed.toFixed(0)} m/s\nENEMIES ${this.enemies.enemies.length} | SHOTS ${this.projectiles.count}\nMESHES ${this.scene.getActiveMeshes().length}\nSTAGE ${this.progression.stage + 1} | REAL TIME ${this.actualTime.toFixed(0)}s`);
+      const artifactCandidates = this.visualArtifactDiagnostics();
+      const region = this.world.getSpaceRegion(p);
+      const projectileDiagnostics = this.projectiles.diagnostics;
+      const axes = this.input.flightAxes();
+      const steering = this.player.steeringSnapshot();
+      this.hud.debugInfo(`BUILD ${BUILD_ID}\nBACKEND ${this.backend} | ENGINE ${this.engine.getClassName()}\nFPS ${Math.round(this.engine.getFps())} | FRAME ${this.engine.getDeltaTime().toFixed(1)}ms | RES ${this.engine.getRenderWidth()}×${this.engine.getRenderHeight()} | SCALE ${this.engine.getHardwareScalingLevel().toFixed(2)}\n${this.audio.diagnostics()}\nPOS ${p.x.toFixed(0)}, ${p.y.toFixed(0)}, ${p.z.toFixed(0)}\nSPEED ${this.player.speed.toFixed(0)} m/s\nREGION ${region.id} | VISITED ${region.visitedRegions.join(',')}\nINPUT ${axes.device} RAW(${axes.rawHorizontal.toFixed(2)},${axes.rawVertical.toFixed(2)}) FINAL(${axes.horizontal.toFixed(2)},${axes.vertical.toFixed(2)}) INVERT_Y=${axes.invertY} PITCH=${steering.pitchApplied.toFixed(2)} YAW=${steering.yawApplied.toFixed(2)} ROLL=${steering.rollApplied.toFixed(2)}\nENEMIES ${this.enemies.enemies.length} | SHOTS ${this.projectiles.count}\nPROJECTILES ${JSON.stringify(projectileDiagnostics.activeByKind)} | DROPPED ${JSON.stringify(projectileDiagnostics.droppedByKind)}\nLASER SALVOS ${this.laserSalvos} | EXPECTED ${this.laserShotsExpected} | EMITTED ${this.laserShotsEmitted} | DROPPED ${this.laserShotsDropped}\nREPAIRS ${JSON.stringify(this.repairPickups.diagnostics)}\nSOLAR ${solarZone} | SURFACE ${this.world.solarDistanceFromSurface(p).toFixed(0)} | DPS ${this.world.solarDamagePerSecond(p).toFixed(1)} | EVENTS ${this.solarDamageEvents}\n${this.enemies.diagnostics(this.player)}\nMESHES ${this.scene.getActiveMeshes().length}\nARTIFACTS ${artifactCandidates.length ? artifactCandidates.map(item => `${item.category}:${item.name}`).join(', ') : 'none'}\nSTAGE ${this.progression.stage + 1} | REAL TIME ${this.actualTime.toFixed(0)}s`);
     }
     if (this.boss?.complete) this.finish(true);
+  }
+  private hardpointSnapshot() {
+    const viewport = this.camera.viewport.toGlobal(this.engine.getRenderWidth(), this.engine.getRenderHeight());
+    return this.player.weaponHardpoints.map(point => {
+      const world = this.player.worldHardpointPosition(point);
+      const projected = Vector3.Project(world, Matrix.Identity(), this.scene.getTransformMatrix(), viewport);
+      return { id: point.id, group: point.id.startsWith('upper') ? 'upper' : 'primary', local: [...point.localPosition], world: world.asArray(), screen: [projected.x, projected.y], direction: this.player.forward.asArray() };
+    });
+  }
+  private visualArtifactDiagnostics() {
+    const category = (name: string) => {
+      const value = name.toLowerCase();
+      if (value.includes('asteroid') || value.includes('meteorite')) return 'asteroid';
+      if (value.includes('fragment') || value.includes('shockwave') || value.includes('spark')) return 'effect';
+      if (value.includes('planet') || value.includes('moon') || value.includes('ring') || value.includes('atmosphere')) return 'planetary';
+      if (value.includes('station') || value.includes('relay')) return 'orbital';
+      if (value.includes('ship') || value.includes('player') || value.includes('enemy')) return 'combat';
+      return 'other';
+    };
+    return this.scene.meshes.filter(mesh => {
+      if (!mesh.isEnabled()) return false;
+      const positions = mesh.getVerticesData(VertexBuffer.PositionKind);
+      const material = mesh.material;
+      const invalidGeometry = !positions || positions.length < 12 || positions.some(value => !Number.isFinite(value));
+      const invalidMaterial = !material;
+      const blackStandard = material instanceof StandardMaterial
+        && material.alpha > .95
+        && (material.diffuseColor.r ** 2 + material.diffuseColor.g ** 2 + material.diffuseColor.b ** 2) < .001
+        && (material.emissiveColor.r ** 2 + material.emissiveColor.g ** 2 + material.emissiveColor.b ** 2) < .001;
+      return invalidGeometry || invalidMaterial || blackStandard;
+    }).map(mesh => ({
+      name: mesh.name,
+      category: category(mesh.name),
+      material: mesh.material?.name ?? 'none',
+      vertices: (mesh.getVerticesData(VertexBuffer.PositionKind)?.length ?? 0) / 3,
+      renderingGroupId: mesh.renderingGroupId,
+    }));
+  }
+  private setRenderLabCategory(category: string, enabled: boolean) {
+    if (category === 'asteroids') this.world.setDebugCategoryEnabled('asteroids', enabled);
+    else if (category === 'sparks' || category === 'shield' || category === 'shockwaves' || category === 'fragments') this.effects.setDebugCategoryEnabled(category, enabled);
+    else if (category === 'planetary' || category === 'orbital' || category === 'combat' || category === 'effect' || category === 'deep' || category === 'transparent') {
+      if (!enabled) {
+        const states = new Map<AbstractMesh, boolean>();
+        for (const mesh of this.scene.meshes) {
+          const material = mesh.material;
+          const transparent = material instanceof StandardMaterial && material.alpha < .999 || Boolean(material?.transparencyMode !== undefined && material.transparencyMode !== null);
+          const matches = category === 'transparent' ? transparent : this.renderLabCategory(mesh.name) === category;
+          if (matches) { states.set(mesh, mesh.isEnabled()); mesh.setEnabled(false); }
+        }
+        this.debugCategoryStates.set(category, states);
+      } else {
+        for (const mesh of this.debugCategoryStates.get(category)?.keys() ?? []) mesh.setEnabled(this.debugCategoryStates.get(category)?.get(mesh) ?? true);
+        this.debugCategoryStates.delete(category);
+      }
+    } else throw new Error(`Unknown render lab category: ${category}`);
+    return this.renderLabSnapshot();
+  }
+  private selectRenderLabAt(x: number, y: number) {
+    const pickableStates = this.scene.meshes.map(mesh => [mesh, mesh.isPickable] as const);
+    for (const mesh of this.scene.meshes) mesh.isPickable = mesh.isEnabled() && !mesh.isDisposed();
+    const picked = this.scene.pick(x, y, mesh => mesh.isEnabled());
+    for (const [mesh, pickable] of pickableStates) mesh.isPickable = pickable;
+    if (this.debugSelectedMesh && !this.debugSelectedMesh.isDisposed()) this.debugSelectedMesh.showBoundingBox = false;
+    this.debugSelectedMesh = picked?.pickedMesh ?? undefined;
+    if (this.debugSelectedMesh) this.debugSelectedMesh.showBoundingBox = true;
+    if (!this.debugSelectedMesh) return null;
+    const mesh = this.debugSelectedMesh;
+    const positions = mesh instanceof Mesh ? mesh.getVerticesData(VertexBuffer.PositionKind) : undefined;
+    return {
+      name: mesh.name,
+      category: this.renderLabCategory(mesh.name),
+      material: mesh.material?.name ?? 'none',
+      vertices: (positions?.length ?? 0) / 3,
+      position: mesh.getAbsolutePosition().asArray(),
+      scaling: mesh.scaling.asArray(),
+      renderingGroupId: mesh.renderingGroupId,
+      pickX: x,
+      pickY: y,
+    };
+  }
+  private renderLabCategory(name: string) {
+    const value = name.toLowerCase();
+    if (value.includes('panorama') || value.includes('sky') || value.includes('starfield') || value.includes('nebula')) return 'deep';
+    if (value.includes('asteroid') || value.includes('meteorite')) return 'asteroid';
+    if (value.includes('fragment') || value.includes('shockwave') || value.includes('spark')) return 'effect';
+    if (value.includes('planet') || value.includes('moon') || value.includes('ring') || value.includes('atmosphere')) return 'planetary';
+    if (value.includes('station') || value.includes('relay')) return 'orbital';
+    if (value.includes('ship') || value.includes('player') || value.includes('enemy')) return 'combat';
+    return 'other';
+  }
+  private renderLabSnapshot() {
+    const cameraPosition = this.camera.position.asArray();
+    const cameraRotation = this.camera.rotation.asArray();
+    return {
+      build: BUILD_ID,
+      backend: this.backend,
+      state: this.state,
+      camera: { position: cameraPosition, rotation: cameraRotation, fov: this.camera.fov },
+      player: { position: this.player.position.asArray(), speed: this.player.speed, health: { hull: this.player.health.hull, shield: this.player.health.shield } },
+      hardpoints: this.hardpointSnapshot(),
+      shield: { ...this.player.shieldDebugSnapshot(), glowIntensity: this.glowLayer.intensity },
+      laserDiagnostics: { salvos: this.laserSalvos, expected: this.laserShotsExpected, emitted: this.laserShotsEmitted, dropped: this.laserShotsDropped },
+      repairs: this.repairPickups.diagnostics,
+      input: { ...this.input.flightAxes(), steering: this.player.steeringSnapshot() },
+      effects: this.effects.debugSnapshot(),
+      asteroids: this.world.debugAsteroidSnapshot(),
+      planet: this.world.debugPlanetLabSnapshot(),
+      celestial: this.world.debugCelestialSnapshot(),
+      universe: this.world.debugRegionSnapshot(this.player.position),
+      artifacts: this.visualArtifactDiagnostics(),
+      nearbyMeshes: this.scene.meshes.filter(mesh => mesh.isEnabled()).map(mesh => {
+        const material = mesh.material;
+        const positions = mesh instanceof Mesh ? mesh.getVerticesData(VertexBuffer.PositionKind) : undefined;
+        return {
+          name: mesh.name, category: this.renderLabCategory(mesh.name), material: material?.name ?? 'none',
+          position: mesh.getAbsolutePosition().asArray(), distance: Vector3.Distance(mesh.getAbsolutePosition(), this.camera.position),
+          vertices: (positions?.length ?? 0) / 3, renderingGroupId: mesh.renderingGroupId,
+          transparent: material instanceof StandardMaterial ? material.alpha < .999 : false,
+        };
+      }).sort((a, b) => a.distance - b.distance).slice(0, 120),
+      selected: this.debugSelectedMesh && !this.debugSelectedMesh.isDisposed() ? { name: this.debugSelectedMesh.name, material: this.debugSelectedMesh.material?.name ?? 'none', position: this.debugSelectedMesh.getAbsolutePosition().asArray() } : null,
+      activeMeshes: this.scene.getActiveMeshes().length,
+    };
   }
   private frame() {
     // Fixed simulation steps preserve collision/AI behavior when a frame stalls.
     const dt = Math.min(this.engine.getDeltaTime() / 1000, 0.1);
+    this.adaptiveRenderQuality.update(dt, this.engine.getFps());
     this.visualTime += dt;
     if (this.state === 'menu') {
-      this.menuTime += dt;
-      this.player.root.rotationQuaternion = Quaternion.RotationYawPitchRoll(-0.35 + Math.sin(this.menuTime * 0.13) * 0.1, 0.07, -0.15);
+      const reducedMotion = typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      this.menuTime += dt * (reducedMotion ? 0.18 : 1);
+      if (this.menuShipTransition > 0) {
+        this.menuShipTransition = Math.max(0, this.menuShipTransition - dt);
+        const progress = 1 - this.menuShipTransition / 0.28;
+        const eased = 1 - Math.pow(1 - progress, 3);
+        this.player.visual.scaling.setAll(0.84 + eased * 0.34);
+      } else this.player.visual.scaling.setAll(1.18);
+      const previewYaw = -0.35 + this.menuTime * (Math.PI * 2 / 15);
+      this.player.root.rotationQuaternion = Quaternion.RotationYawPitchRoll(previewYaw, 0.07 + Math.sin(this.menuTime * 0.7) * 0.025, -0.15 + Math.sin(this.menuTime * 0.45) * 0.02);
       this.player.visual.rotation.z = Math.sin(this.menuTime * 0.5) * 0.025;
+      // Keep the menu presentation cinematic without washing out the ship's
+      // engine materials. Gameplay restores its original exposure and bloom.
+      this.scene.imageProcessingConfiguration.exposure = 0.88;
+      this.glowLayer.intensity = 0.28;
       const menuAspect = this.engine.getRenderWidth() / Math.max(1, this.engine.getRenderHeight());
       // The launch layout becomes narrow before the aspect ratio reaches the
       // old portrait threshold. Use the compact framing for those viewports
@@ -428,7 +757,7 @@ export class Game {
       } else {
         // Menu-only framing keeps the 3D ship readable while leaving more
         // negative space around the title and launch controls.
-        this.camera.position.set(-11.5, 7.2, -20.5); this.camera.setTarget(new Vector3(-6.5, -0.8, 3));
+        this.camera.position.set(7, 4.7, 20); this.camera.setTarget(new Vector3(0, 0.2, 0));
       }
       this.camera.upVector = Vector3.Up();
       this.positionMenuShipInPreview();
@@ -446,7 +775,17 @@ export class Game {
       let remaining = dt;
       while (remaining > 0 && this.state === 'playing') { const step = Math.min(remaining, 1 / 60); this.update(step); remaining -= step; }
     } else if (this.state === 'victory' || this.state === 'defeat') this.effects.update(dt);
-    this.visualStyles.update();
     this.scene.render();
+    if (!this.firstFrameMarked) { this.firstFrameMarked = true; this.diagnostics?.mark('firstFrame'); }
+    this.diagnostics?.frame(performance.now(), dt, () => ({
+      backend: this.backend,
+      qualityProfile: this.performanceOptions.enabled ? `${this.graphicsQuality.profile}-diagnostic-fixed` : this.graphicsQuality.profile,
+      particlesActive: this.effects.activeVisualEffects,
+      projectilesActive: this.projectiles.count,
+      projectilePools: this.projectiles.diagnostics,
+      drawCalls: this.diagnosticsDrawCalls?.() ?? null,
+      enemiesActive: this.enemies.enemies.length,
+      state: this.state,
+    }));
   }
 }

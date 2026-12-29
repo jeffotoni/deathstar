@@ -37,7 +37,7 @@ Object.defineProperty(globalThis, 'screen', { value: fakeScreen, configurable: t
 Object.defineProperty(globalThis, 'HTMLInputElement', { value: class {}, configurable: true });
 Object.defineProperty(globalThis, 'matchMedia', { value: () => ({ matches: true }), configurable: true });
 
-const { InputManager } = await import('../src/core/InputManager.ts');
+const { InputManager, normalizeFlightAxes } = await import('../src/core/InputManager.ts');
 
 test('touch controls support simultaneous steering and continuous fire', () => {
   const canvas = new FakeElement();
@@ -51,7 +51,8 @@ test('touch controls support simultaneous steering and continuous fire', () => {
   joystick.dispatch('pointerdown', { pointerType: 'touch', pointerId: 11, clientX: 75, clientY: 25 });
   fire.dispatch('pointerdown', { pointerType: 'touch', pointerId: 22 });
   assert.ok(input.joystickActive);
-  assert.ok(input.touchX > 0 && input.touchY > 0);
+  assert.ok(input.touchX > 0 && input.touchY < 0, 'raw joystick Y remains screen-space');
+  assert.ok(input.flightAxes().horizontal > 0 && input.flightAxes().vertical > 0, 'normalized joystick direction is right and up');
   assert.equal(input.fire, true);
 
   joystick.dispatch('pointerup', { pointerType: 'touch', pointerId: 11 });
@@ -63,7 +64,31 @@ test('touch controls support simultaneous steering and continuous fire', () => {
   assert.equal(knob.style.transform, 'translate(0, 0)');
 });
 
-test('touch pitch defaults to nose-up when pushed up and supports optional Y inversion', () => {
+test('Z and X hold the same continuous weapon channels as mouse without duplicating them', () => {
+  const canvas = new FakeElement();
+  const input = new InputManager(canvas as unknown as HTMLCanvasElement);
+  input.setEnabled(true);
+
+  fakeWindow.dispatch('keydown', { code: 'KeyZ', target: fakeWindow, repeat: false });
+  assert.equal(input.fire, true, 'Z starts the continuous primary laser channel');
+  canvas.dispatch('pointerdown', { pointerType: 'mouse', button: 0 });
+  assert.equal(input.fire, true, 'LMB and Z share one boolean channel');
+  fakeWindow.dispatch('pointerup', { pointerType: 'mouse', buttons: 0 });
+  assert.equal(input.fire, true, 'releasing LMB does not stop a still-held Z');
+  fakeWindow.dispatch('keyup', { code: 'KeyZ' });
+  assert.equal(input.fire, false, 'releasing Z stops primary fire');
+
+  fakeWindow.dispatch('keydown', { code: 'KeyX', target: fakeWindow, repeat: false });
+  assert.equal(input.secondary, true, 'X starts continuous plasma fire');
+  canvas.dispatch('pointerdown', { pointerType: 'mouse', button: 2 });
+  assert.equal(input.secondary, true, 'RMB and X share one boolean channel');
+  fakeWindow.dispatch('pointerup', { pointerType: 'mouse', buttons: 0 });
+  assert.equal(input.secondary, true, 'releasing RMB does not stop a still-held X');
+  fakeWindow.dispatch('keyup', { code: 'KeyX' });
+  assert.equal(input.secondary, false, 'releasing X stops plasma fire');
+});
+
+test('touch pitch normalizes to nose-up and applies global Y inversion once', () => {
   const canvas = new FakeElement();
   const joystick = new FakeElement();
   const knob = new FakeElement();
@@ -73,14 +98,26 @@ test('touch pitch defaults to nose-up when pushed up and supports optional Y inv
   input.setEnabled(true);
 
   joystick.dispatch('pointerdown', { pointerType: 'touch', pointerId: 71, clientX: 50, clientY: 0 });
-  assert.ok(input.touchY > 0, 'default touch Y must pitch the nose up when the joystick moves up');
+  assert.ok(input.touchY < 0, 'raw touch Y is negative when the stick moves up');
+  assert.ok(input.flightAxes().vertical > 0, 'default normalized touch Y must pitch up');
   joystick.dispatch('pointerup', { pointerType: 'touch', pointerId: 71 });
 
   input.setTouchYAxisInverted(true);
   joystick.dispatch('pointerdown', { pointerType: 'touch', pointerId: 72, clientX: 50, clientY: 0 });
-  assert.ok(input.touchY < 0, 'inverted touch Y must reverse the pitch direction');
+  assert.ok(input.touchY < 0, 'global inversion must not mutate raw touch state');
+  assert.ok(input.flightAxes().vertical < 0, 'inverted normalized touch Y must pitch down');
   joystick.dispatch('pointerup', { pointerType: 'touch', pointerId: 72 });
   assert.equal(input.touchY, 0, 'releasing the joystick must still neutralize inverted pitch');
+});
+
+test('shared flight normalization keeps X stable while invertY affects every source', () => {
+  const keyboard = { down: (code: string) => code === 'ArrowLeft' || code === 'ArrowUp' };
+  assert.deepEqual(normalizeFlightAxes(keyboard, false), { device: 'keyboard', rawHorizontal: -1, rawVertical: 1, horizontal: -1, vertical: 1, invertY: false });
+  assert.deepEqual(normalizeFlightAxes(keyboard, true), { device: 'keyboard', rawHorizontal: -1, rawVertical: 1, horizontal: -1, vertical: -1, invertY: true });
+  assert.equal(normalizeFlightAxes({ mouseX: -0.5, mouseY: -0.5 }, false).horizontal, -0.5);
+  assert.equal(normalizeFlightAxes({ mouseX: -0.5, mouseY: -0.5 }, false).vertical, 0.5);
+  assert.equal(normalizeFlightAxes({ mouseX: -0.5, mouseY: -0.5 }, true).horizontal, -0.5);
+  assert.equal(normalizeFlightAxes({ touchX: 0.5, touchY: -0.5, joystickActive: true }, false).vertical, 0.5);
 });
 
 test('touchend fallback releases fire without releasing the joystick pointer', () => {
@@ -255,4 +292,62 @@ test('touch actions map to desktop key semantics alongside joystick and fire', (
   assert.equal(input.joystickActive, false);
   assert.equal(input.fire, false);
   assert.equal(input.down('ShiftLeft'), false);
+});
+
+test('mobile weapon and flight controls preserve held and tapped semantics', () => {
+  const canvas = new FakeElement();
+  const joystick = new FakeElement();
+  const knob = new FakeElement();
+  const fire = new FakeElement();
+  const plasma = new FakeElement();
+  const burst = new FakeElement();
+  const rollLeft = new FakeElement();
+  const rollRight = new FakeElement();
+  const target = new FakeElement();
+  const input = new InputManager(canvas as unknown as HTMLCanvasElement);
+  input.attachTouchControls(joystick as unknown as HTMLElement, knob as unknown as HTMLElement, fire as unknown as HTMLElement, {
+    plasma: plasma as unknown as HTMLElement,
+    burst: burst as unknown as HTMLElement,
+    rollLeft: rollLeft as unknown as HTMLElement,
+    rollRight: rollRight as unknown as HTMLElement,
+    target: target as unknown as HTMLElement,
+  });
+  input.setEnabled(true);
+
+  fire.dispatch('pointerdown', { pointerType: 'touch', pointerId: 601 });
+  plasma.dispatch('pointerdown', { pointerType: 'touch', pointerId: 602 });
+  rollLeft.dispatch('pointerdown', { pointerType: 'touch', pointerId: 603 });
+  assert.equal(input.fire, true, 'laser remains held continuously');
+  assert.equal(input.secondary, true, 'plasma remains held continuously');
+  assert.equal(input.down('KeyA'), true, 'left roll maps to A while held');
+
+  burst.dispatch('pointerdown', { pointerType: 'touch', pointerId: 604 });
+  target.dispatch('pointerdown', { pointerType: 'touch', pointerId: 605 });
+  assert.equal(input.consume('KeyR'), true, 'rupture is a one-tap action');
+  assert.equal(input.consume('KeyR'), false, 'rupture does not repeat from one touch');
+  assert.equal(input.consume('KeyF'), true, 'target action reuses target selection');
+
+  fakeWindow.dispatch('pointerup', { pointerType: 'touch', pointerId: 602 });
+  fakeWindow.dispatch('pointerup', { pointerType: 'touch', pointerId: 603 });
+  assert.equal(input.secondary, false, 'plasma stops on release');
+  assert.equal(input.down('KeyA'), false, 'roll stops on release');
+  assert.equal(input.fire, true, 'releasing other controls does not stop laser');
+  input.clear();
+  assert.equal(input.fire, false);
+});
+
+test('touch joystick filters tiny center drift and reaches full response at the edge', () => {
+  const canvas = new FakeElement();
+  const joystick = new FakeElement();
+  const knob = new FakeElement();
+  const fire = new FakeElement();
+  const input = new InputManager(canvas as unknown as HTMLCanvasElement);
+  input.attachTouchControls(joystick as unknown as HTMLElement, knob as unknown as HTMLElement, fire as unknown as HTMLElement);
+  input.setEnabled(true);
+
+  joystick.dispatch('pointerdown', { pointerType: 'touch', pointerId: 701, clientX: 52, clientY: 50 });
+  assert.equal(input.touchX, 0, 'a small center drift is inside the radial deadzone');
+  joystick.dispatch('pointermove', { pointerType: 'touch', pointerId: 701, clientX: 100, clientY: 50 });
+  assert.equal(input.touchX, 1, 'the outer edge still gives full steering response');
+  input.clear();
 });

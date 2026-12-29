@@ -335,6 +335,10 @@ export class AudioManager {
     this.tone(170, 90, 0.32, 0.12, 'sawtooth', false, position);
     this.tone(620, 420, 0.22, 0.06, 'square', false, position);
   }
+  repair(position?: AudioPosition) {
+    this.tone(420, 980, 0.18, 0.055, 'sine', false, position);
+    this.tone(760, 1240, 0.12, 0.035, 'triangle', false, position);
+  }
   enemyCharge(position: AudioPosition, kind: 'scout' | 'assault' | 'elite') {
     const base = kind === 'elite' ? 620 : kind === 'assault' ? 460 : 360;
     this.tone(base, base * 1.8, CONFIG.enemies.fireCharge, 0.06, 'sine', false, position);

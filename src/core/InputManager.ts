@@ -1,10 +1,64 @@
-type TouchAction = 'boost' | 'dodge' | 'shield';
+type TouchAction = 'boost' | 'dodge' | 'shield' | 'plasma' | 'burst' | 'rollLeft' | 'rollRight' | 'target';
 type TouchPointerRole = 'joystick' | 'fire' | TouchAction;
+
+export interface FlightAxes {
+  device: 'keyboard' | 'pointer' | 'joystick' | 'keyboard+pointer' | 'keyboard+joystick';
+  rawHorizontal: number;
+  rawVertical: number;
+  horizontal: number;
+  vertical: number;
+  invertY: boolean;
+}
+
+type FlightAxisSource = {
+  mouseX?: number;
+  mouseY?: number;
+  touchX?: number;
+  touchY?: number;
+  joystickActive?: boolean;
+  down?: (code: string) => boolean;
+};
+
+const clampAxis = (value: number) => Math.max(-1, Math.min(1, value));
+
+/**
+ * Converts device-specific screen/keyboard signals into the flight semantic
+ * convention: +X is right and +Y is up. Babylon's pitch sign is deliberately
+ * handled by PlayerShip after this normalization, so invertY is applied once.
+ */
+export function normalizeFlightAxes(source: FlightAxisSource, invertY = false): FlightAxes {
+  const down = source.down ? source.down.bind(source) : () => false;
+  const pointer = source.joystickActive === true ? 'joystick' : 'pointer';
+  const pointerX = source.joystickActive === true ? source.touchX ?? 0 : source.mouseX ?? 0;
+  const pointerYScreen = source.joystickActive === true ? source.touchY ?? 0 : source.mouseY ?? 0;
+  const keyboardX = Number(down('ArrowRight')) - Number(down('ArrowLeft'));
+  const keyboardY = Number(down('ArrowUp')) - Number(down('ArrowDown'));
+  const keyboardActive = keyboardX !== 0 || keyboardY !== 0;
+  const pointerActive = pointer === 'joystick' || Math.abs(pointerX) > 0.0001 || Math.abs(pointerYScreen) > 0.0001;
+  const rawHorizontal = clampAxis(pointerX + keyboardX);
+  // Pointer and joystick Y are screen-space: positive means down.
+  const rawVertical = clampAxis(-pointerYScreen + keyboardY);
+  return {
+    device: pointer === 'joystick'
+      ? (keyboardActive ? 'keyboard+joystick' : 'joystick')
+      : (keyboardActive ? (pointerActive ? 'keyboard+pointer' : 'keyboard') : 'pointer'),
+    rawHorizontal,
+    rawVertical,
+    horizontal: rawHorizontal,
+    vertical: invertY ? -rawVertical : rawVertical,
+    invertY,
+  };
+}
 
 const TOUCH_ACTION_CODES: Record<TouchAction, string> = {
   boost: 'ShiftLeft',
   dodge: 'Space',
   shield: 'KeyV',
+  plasma: 'KeyX',
+  burst: 'KeyR',
+  rollLeft: 'KeyA',
+  rollRight: 'KeyD',
+  target: 'KeyF',
 };
 
 export class InputManager {
@@ -25,6 +79,7 @@ export class InputManager {
   private desktopFire = false;
   private desktopSecondary = false;
   private touchFire = false;
+  private touchPlasma = false;
   private joystickPointerId: number | undefined;
   private firePointerId: number | undefined;
   private touchPointers = new Map<number, TouchPointerRole>();
@@ -33,7 +88,8 @@ export class InputManager {
   private pendingTouchIdentifiers = new Map<TouchPointerRole, number>();
   private touchActionElements: Partial<Record<TouchAction, HTMLElement>> = {};
   private touchBoost = false;
-  private invertTouchYAxis = false;
+  private touchHeldActions = new Set<string>();
+  private invertYAxis = false;
   private touchPressed = new Set<string>();
   private joystickElement?: HTMLElement;
   private joystickKnob?: HTMLElement;
@@ -52,8 +108,9 @@ export class InputManager {
       if (!this.enabled) return;
       if (!this.keys.has(e.code)) this.pressed.add(e.code);
       this.keys.add(e.code);
+      this.syncWeapons();
     });
-    window.addEventListener('keyup', (e) => this.keys.delete(e.code));
+    window.addEventListener('keyup', (e) => { this.keys.delete(e.code); this.syncWeapons(); });
     // Babylon prevents pointerdown's default action, suppressing legacy mouse
     // events during a drag. Use pointer events for both steering and weapons.
     canvas.addEventListener('pointermove', (e) => {
@@ -121,7 +178,15 @@ export class InputManager {
   get joystickActive() { return this.joystickPointerId !== undefined; }
 
   setTouchYAxisInverted(inverted: boolean) {
-    this.invertTouchYAxis = inverted;
+    // Kept as the public compatibility name used by the existing HUD wiring;
+    // the preference is global and applies to keyboard, pointer and joystick.
+    this.invertYAxis = inverted;
+  }
+
+  get invertYAxisEnabled() { return this.invertYAxis; }
+
+  flightAxes(): FlightAxes {
+    return normalizeFlightAxes(this, this.invertYAxis);
   }
 
   attachTouchControls(joystick: HTMLElement, knob: HTMLElement, fire: HTMLElement, actions: Partial<Record<TouchAction, HTMLElement>> = {}) {
@@ -218,8 +283,11 @@ export class InputManager {
         this.touchPointers.set(event.pointerId, action);
         this.applyPendingTouchIdentifier(action);
         if (action === 'boost') this.touchBoost = true;
+        else if (action === 'plasma') this.touchPlasma = true;
+        else if (action === 'rollLeft' || action === 'rollRight') this.touchHeldActions.add(TOUCH_ACTION_CODES[action]);
         else this.touchPressed.add(TOUCH_ACTION_CODES[action]);
         this.capture(button, event.pointerId);
+        this.syncWeapons();
       });
       const endAction = (event: PointerEvent) => {
         if (event.pointerId !== this.touchActionPointerIds.get(action)) return;
@@ -244,7 +312,7 @@ export class InputManager {
     this.pendingTouchIdentifiers.clear();
   }
 
-  down(code: string) { return this.keys.has(code) || (code === 'ShiftLeft' && this.touchBoost); }
+  down(code: string) { return this.keys.has(code) || (code === 'ShiftLeft' && this.touchBoost) || this.touchHeldActions.has(code); }
   consume(code: string) {
     const had = this.pressed.has(code) || this.touchPressed.has(code);
     this.pressed.delete(code);
@@ -273,14 +341,14 @@ export class InputManager {
     const dx = event.clientX - (bounds.left + bounds.width / 2);
     const dy = event.clientY - (bounds.top + bounds.height / 2);
     const length = Math.hypot(dx, dy);
-    const scale = length > radius ? radius / length : 1;
-    const x = dx * scale / radius;
-    const y = dy * scale / radius;
+    const deadzone = radius * 0.09;
+    const magnitude = length <= deadzone ? 0 : Math.min(1, (length - deadzone) / (radius - deadzone));
+    const x = length > 0 ? dx / length * magnitude : 0;
+    const y = length > 0 ? dy / length * magnitude : 0;
     this.touchX = Math.max(-1, Math.min(1, x));
-    // Screen Y is inverted for flight pitch by default: pushing up pitches up.
-    // The optional setting restores the traditional aircraft-stick direction.
-    const pitchY = this.invertTouchYAxis ? y : -y;
-    this.touchY = Math.max(-1, Math.min(1, pitchY));
+    // Keep raw screen-space Y here. The shared normalizer applies the semantic
+    // up/down conversion and the global invertY preference exactly once.
+    this.touchY = Math.max(-1, Math.min(1, y));
     if (this.joystickKnob) this.joystickKnob.style.transform = `translate(${x * radius}px, ${y * radius}px)`;
   }
 
@@ -306,8 +374,11 @@ export class InputManager {
       this.touchActionPointerIds.delete('boost');
       this.touchBoost = false;
     }
-    if (role === 'dodge' && pointerId === this.touchActionPointerIds.get('dodge')) this.touchActionPointerIds.delete('dodge');
-    if (role === 'shield' && pointerId === this.touchActionPointerIds.get('shield')) this.touchActionPointerIds.delete('shield');
+    if (role !== 'joystick' && role !== 'fire' && role !== 'boost' && pointerId === this.touchActionPointerIds.get(role)) {
+      this.touchActionPointerIds.delete(role);
+      if (role === 'plasma') this.touchPlasma = false;
+      if (role === 'rollLeft' || role === 'rollRight') this.touchHeldActions.delete(TOUCH_ACTION_CODES[role]);
+    }
     this.touchIdentifiers.delete(role);
     this.pendingTouchIdentifiers.delete(role);
     this.syncWeapons();
@@ -350,14 +421,16 @@ export class InputManager {
     this.pendingTouchIdentifiers.clear();
     this.joystickPointerId = undefined;
     this.firePointerId = undefined;
-    this.touchX = 0; this.touchY = 0; this.touchFire = false; this.touchBoost = false; this.touchPressed.clear();
+    this.touchX = 0; this.touchY = 0; this.touchFire = false; this.touchPlasma = false; this.touchBoost = false; this.touchHeldActions.clear(); this.touchPressed.clear();
     this.resetJoystickKnob();
     this.syncWeapons();
   }
 
   private syncWeapons() {
-    this.fire = this.desktopFire || this.touchFire;
-    this.secondary = this.desktopSecondary;
+    // Keyboard and pointer hold the same semantic weapon flags. OR-combining
+    // sources means holding LMB+Z (or RMB+X) still produces one weapon stream.
+    this.fire = this.desktopFire || this.touchFire || this.keys.has('KeyZ');
+    this.secondary = this.desktopSecondary || this.touchPlasma || this.keys.has('KeyX');
   }
 
   private fireElement?: HTMLElement;

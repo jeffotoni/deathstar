@@ -13,3 +13,14 @@ coverage/
 .vscode/
 !.vscode/extensions.json
 !.vscode/settings.json
+
+# Local backups and generated builds
+/backups/
+/artifacts/
+/dist-local/
+/dist-local.*/
+/dist-itch*/
+
+# Local documentation evidence
+/docs/evidence/
+/docs/aulas/
