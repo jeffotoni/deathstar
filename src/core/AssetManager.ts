@@ -1,5 +1,6 @@
 import { Color3, MeshBuilder, Scene, StandardMaterial, TransformNode, ImportMeshAsync } from '@babylonjs/core';
-import '@babylonjs/loaders/glTF';
+import { buildJoyModel } from '../player/JoyModel';
+import { buildFranModel } from '../player/FranModel';
 
 /** Model roots face +Z; a GLB can replace the visual without changing gameplay. */
 export class AssetManager {
@@ -20,14 +21,16 @@ export class AssetManager {
     mesh.parent = root; mesh.position.set(pos[0], pos[1], pos[2]); mesh.material = mat; mesh.isPickable = false;
     return mesh;
   }
-  ship(kind: 'player' | 'player-classic' | 'scout' | 'assault' | 'elite') {
+  ship(kind: 'player' | 'player-classic' | 'player-joy' | 'player-fran' | 'scout' | 'assault' | 'elite') {
     const root = new TransformNode(kind, this.scene);
     if (kind === 'player') return this.legoPlayerShip(root);
     if (kind === 'player-classic') return this.classicPlayerShip(root);
-    const hull = this.material('hostile alloy', '#765463');
-    const dark = this.material('carbon', '#182533');
-    const trim = this.material('hostile trim', '#ff8d66', 0.9);
-    const engine = this.material('hostile drive', '#ff7145', 4);
+    if (kind === 'player-joy') return this.joyPlayerShip(root);
+    if (kind === 'player-fran') return this.franPlayerShip(root);
+    const hull = this.material(`${kind} alloy`, kind === 'scout' ? '#9b5968' : kind === 'assault' ? '#a36b4a' : '#6f63a5');
+    const dark = this.material(`${kind} carbon`, '#101c2b');
+    const trim = this.material(`${kind} trim`, kind === 'scout' ? '#ff9a70' : kind === 'assault' ? '#ffc05e' : '#c99bff', 1.25);
+    const engine = this.material(`${kind} drive`, kind === 'elite' ? '#a989ff' : '#ff7145', 4.5);
     const body = MeshBuilder.CreateCylinder('tapered fuselage', { height: 5.8, diameterTop: 0.16, diameterBottom: 1.6, tessellation: 6 }, this.scene);
     body.rotation.x = Math.PI / 2; body.parent = root; body.material = hull; body.isPickable = false;
     this.box('keel', root, [0.9, 0.75, 3.2], [0, -0.25, -0.9], dark);
@@ -45,10 +48,24 @@ export class AssetManager {
       flame.parent = root; flame.rotation.x = Math.PI / 2; flame.position.set(side * 1.12, -0.1, -3.4); flame.material = engine; flame.isPickable = false;
       const fin = this.box('stabilizer', root, [0.13, 1.2, 1.3], [side * 1.05, 0.6, -1.8], hull); fin.rotation.z = side * -0.35;
     }
-    if (kind === 'assault') { root.scaling.setAll(1.5); this.box('armored spine', root, [1.6, 0.9, 2.6], [0, 0.4, -1], dark); }
-    if (kind === 'elite') { root.scaling.set(1.3, 0.8, 1.3); this.box('elite crest', root, [0.2, 1.8, 1.6], [0, 0.9, -1], trim); }
+    if (kind === 'scout') {
+      this.box('scout sensor blade', root, [.18, 1.15, 1.55], [0, .72, 1.05], trim);
+      this.box('scout dorsal rail', root, [.42, .16, 2.1], [0, .36, -.85], dark);
+    }
+    if (kind === 'assault') {
+      root.scaling.setAll(1.5);
+      this.box('armored spine', root, [1.6, 0.9, 2.6], [0, 0.4, -1], dark);
+      for (const side of [-1, 1]) this.box('assault shoulder plate', root, [1.2, .22, 1.55], [side * 1.72, .05, -.55], trim).rotation.y = side * .2;
+    }
+    if (kind === 'elite') {
+      root.scaling.set(1.3, 0.8, 1.3);
+      this.box('elite crest', root, [0.2, 1.8, 1.6], [0, 0.9, -1], trim);
+      for (const side of [-1, 1]) this.box('elite wing blade', root, [.22, .72, 2.4], [side * 2.12, .18, -.65], trim).rotation.z = side * .28;
+    }
     return root;
   }
+  private joyPlayerShip(root: TransformNode) { return buildJoyModel(this, root); }
+  private franPlayerShip(root: TransformNode) { return buildFranModel(this, root); }
   private classicPlayerShip(root: TransformNode) {
     const hull = this.material('ivory alloy', '#c3d9e7');
     const dark = this.material('carbon', '#182533');
@@ -123,6 +140,9 @@ export class AssetManager {
     return root;
   }
   async loadModel(url: string, parent: TransformNode) {
+    // GLTF is not needed by the procedural boot path. Load its Babylon
+    // registration only for callers that actually request an external model.
+    await import('@babylonjs/loaders/glTF');
     const result = await ImportMeshAsync(url, this.scene);
     for (const mesh of result.meshes) if (!mesh.parent) mesh.parent = parent;
     return result;

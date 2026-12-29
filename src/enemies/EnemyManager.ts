@@ -4,8 +4,12 @@ import { CONFIG } from '../config';
 import { ProjectileManager, Target } from '../weapons/ProjectileManager';
 import { PlayerShip } from '../player/PlayerShip';
 import { enemyName } from '../localization/i18n';
-type Kind = 'scout' | 'assault' | 'elite';
+export type Kind = 'scout' | 'assault' | 'elite';
 type State = 'PATROL' | 'CHASE' | 'ATTACK' | 'EVADE' | 'REPOSITION';
+
+export function projectedModelHeightPixels(modelDepth: number, distance: number, viewportHeight: number, fov: number) {
+  return modelDepth / (2 * Math.max(1, distance) * Math.tan(fov * 0.5)) * viewportHeight;
+}
 
 function flightRotation(direction: Vector3) {
   const forward = direction.normalizeToNew();
@@ -22,6 +26,7 @@ export class Enemy implements Target {
   root: TransformNode;
   private muzzleFlash: Mesh;
   private thrusters: Mesh[] = [];
+  private trails: Mesh[] = [];
   radius: number;
   health: number;
   maxHealth: number;
@@ -29,19 +34,30 @@ export class Enemy implements Target {
   chargeTime = 0;
   private shotFlashTime = 0;
   age = 0;
+  engagementTime = 0;
   state: State = 'PATROL';
   readonly maneuverPhase = this.id * 1.37;
   readonly maneuverSide = (this.id % 5 - 2) * 110;
   readonly maneuverHeight = (this.id % 3 - 1) * 75;
   readonly combatRange: number;
+  readonly visualScale: number;
   constructor(public kind: Kind, assets: AssetManager, position: Vector3, facing: Vector3) {
-    this.root = assets.ship(kind); this.root.position.copyFrom(position); this.root.rotationQuaternion = flightRotation(facing);
+    const profile = CONFIG.enemies.presentation[kind];
+    this.visualScale = profile.visualScale;
+    this.root = assets.ship(kind);
+    this.root.scaling.scaleInPlace(profile.visualScale);
+    this.root.position.copyFrom(position); this.root.rotationQuaternion = flightRotation(facing);
     this.thrusters = this.root.getChildMeshes().filter(mesh => mesh.name === 'thruster') as Mesh[];
+    const trailMaterial = assets.material(`${kind} engine trail`, kind === 'elite' ? '#b99cff' : kind === 'assault' ? '#ff9a52' : '#ff755c', 2.8);
+    for (const side of [-1, 1]) {
+      const trail = MeshBuilder.CreateCylinder(`${kind} engine trail`, { height: 1.35, diameter: .32, tessellation: 8 }, assets.scene);
+      trail.parent = this.root; trail.rotation.x = Math.PI / 2; trail.position.set(side * .92, -.1, -3.95); trail.material = trailMaterial; trail.isPickable = false; this.trails.push(trail);
+    }
     this.muzzleFlash = MeshBuilder.CreateSphere('enemy weapon charge', { diameter: 0.9, segments: 8 }, assets.scene);
     this.muzzleFlash.parent = this.root; this.muzzleFlash.position.z = 3.1; this.muzzleFlash.material = assets.material('enemy muzzle flash', '#fff0c4', 7); this.muzzleFlash.setEnabled(false); this.muzzleFlash.isPickable = false;
     this.health = this.maxHealth = kind === 'scout' ? 60 : kind === 'assault' ? 150 : 110;
-    this.radius = kind === 'assault' ? 6 : 4.5;
-    this.combatRange = kind === 'elite' ? 430 : kind === 'assault' ? 370 : 320;
+    this.radius = (kind === 'assault' ? 6 : 4.5) * profile.visualScale;
+    this.combatRange = profile.combatRange;
   }
   get name() { return enemyName(this.kind); }
   get position() { return this.root.position; }
@@ -60,7 +76,9 @@ export class Enemy implements Target {
   }
   updateVisual(maneuvering: boolean) {
     const pulse = Math.sin(this.age * 10 + this.maneuverPhase) * 0.16;
-    for (const mesh of this.thrusters) mesh.scaling.y = (maneuvering ? 1.55 : 0.95) + pulse;
+    const length = (maneuvering ? 1.55 : 0.95) + pulse;
+    for (const mesh of this.thrusters) mesh.scaling.y = length;
+    for (const trail of this.trails) { trail.scaling.y = Math.max(.35, length * .82); trail.visibility = maneuvering ? .8 : .52; }
   }
 }
 export class EnemyManager {
@@ -86,23 +104,26 @@ export class EnemyManager {
       e.age += dt; e.cooldown -= dt;
       e.updateCharge(dt);
       const distance = Vector3.Distance(e.position, player.position);
-      if (distance > 2400) { e.root.dispose(); this.enemies.splice(i, 1); continue; }
-      // Keep the encounter readable: enemies orbit a moving combat volume in
-      // front of the player instead of diving through the player and attacking
-      // from behind. The changing offsets preserve 360-degree movement while
-      // giving the player a reliable space in which to see the maneuvers.
+      const profile = CONFIG.enemies.presentation[e.kind];
+      if (distance > CONFIG.enemies.presentation.maxDistance) { e.root.dispose(); this.enemies.splice(i, 1); continue; }
+      // Keep the encounter readable: enemies approach a moving combat volume,
+      // then arc across it instead of diving through the player. The approach
+      // window and the pass distance are shared tuning values, so the flight
+      // remains dynamic without turning the enemy into a one-frame target.
       const maneuverTime = e.age * 0.55 + e.maneuverPhase;
       const combatPoint = player.position
-        .add(player.forward.scale(e.combatRange + Math.sin(maneuverTime * 0.73) * 55))
-        .add(player.right.scale(e.maneuverSide + Math.sin(maneuverTime) * 140))
-        .add(player.up.scale(e.maneuverHeight + Math.cos(maneuverTime * 0.81) * 90))
+        .add(player.forward.scale(e.combatRange + Math.sin(maneuverTime * 0.73) * CONFIG.enemies.presentation.orbitRange))
+        .add(player.right.scale(e.maneuverSide + Math.sin(maneuverTime) * profile.orbitSide))
+        .add(player.up.scale(e.maneuverHeight + Math.cos(maneuverTime * 0.81) * profile.orbitHeight))
         .add(player.velocity.scale(0.55));
       const relative = e.position.subtract(player.position);
       const forwardDistance = Vector3.Dot(relative, player.forward);
-      const tooClose = distance < 150;
-      const behindPlayer = forwardDistance < -50;
+      const tooClose = distance < CONFIG.enemies.presentation.minPassDistance;
+      const behindPlayer = forwardDistance < -120;
+      if (forwardDistance > 0 && distance <= e.combatRange + 250) e.engagementTime += dt;
       const maneuvering = tooClose || behindPlayer || e.state === 'EVADE';
-      let goal = distance > e.combatRange && !behindPlayer
+      const approachRange = e.combatRange + 70;
+      let goal = distance > approachRange && !behindPlayer
         ? player.position.add(player.forward.scale(e.combatRange)).add(player.velocity.scale(0.55))
         : combatPoint;
       if (tooClose || behindPlayer || (e.state === 'EVADE' && Math.sin(e.age * 1.5) > 0)) {
@@ -110,15 +131,14 @@ export class EnemyManager {
         goal = combatPoint;
       } else if (e.age < 2) { e.state = 'PATROL'; }
       else {
-        e.state = distance < 760 ? 'ATTACK' : 'CHASE';
+        e.state = distance < e.combatRange + 250 ? 'ATTACK' : 'CHASE';
       }
       const motionDirection = goal.subtract(e.position).normalize();
       const aimPoint = player.position.add(player.velocity.scale(Math.min(0.7, distance / 500)));
       const facingDirection = e.state === 'ATTACK' ? aimPoint.subtract(e.position).normalize() : motionDirection;
       const rotation = flightRotation(facingDirection);
       e.root.rotationQuaternion = Quaternion.Slerp(e.root.rotationQuaternion!, rotation, 1 - Math.exp(-dt * (e.kind === 'elite' ? 1.7 : 1.05)));
-      const speed = e.kind === 'scout' ? 75 : e.kind === 'assault' ? 58 : 94;
-      e.position.addInPlace(motionDirection.scale(speed * dt));
+      e.position.addInPlace(motionDirection.scale(profile.speed * dt));
       e.updateVisual(maneuvering || e.state === 'REPOSITION');
       if (e.state !== 'ATTACK' && e.chargeTime > 0) e.cancelCharge();
       if (e.state === 'ATTACK') {
@@ -137,6 +157,17 @@ export class EnemyManager {
         }
       }
     }
+  }
+  diagnostics(player: PlayerShip) {
+    if (this.enemies.length === 0) return 'ENCOUNTER none';
+    const distances = this.enemies.map(enemy => Vector3.Distance(enemy.position, player.position));
+    const front = this.enemies.filter(enemy => Vector3.Dot(enemy.position.subtract(player.position), player.forward) > 0).length;
+    const stateCounts = this.enemies.reduce<Record<string, number>>((counts, enemy) => {
+      counts[enemy.state] = (counts[enemy.state] ?? 0) + 1;
+      return counts;
+    }, {});
+    const longestWindow = Math.max(...this.enemies.map(enemy => enemy.engagementTime));
+    return `ENCOUNTER ${Math.min(...distances).toFixed(0)}-${Math.max(...distances).toFixed(0)}m | FRONT ${front}/${this.enemies.length} | WINDOW ${longestWindow.toFixed(1)}s | ${Object.entries(stateCounts).map(([state, count]) => `${state}:${count}`).join(' ')}`;
   }
   clear() { for (const e of this.enemies) e.root.dispose(); this.enemies = []; }
 }

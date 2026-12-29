@@ -1,10 +1,14 @@
-import { AbstractMesh, Color3, Constants, FresnelParameters, GlowLayer, Mesh, MeshBuilder, Quaternion, StandardMaterial, TransformNode, Vector3 } from '@babylonjs/core';
+import { AbstractMesh, GlowLayer, Mesh, MeshBuilder, Quaternion, TransformNode, Vector3 } from '@babylonjs/core';
+import { ShieldMaterial, SHIELD_VISUAL_PRESETS, type ShieldVisualSettings, type ShieldVisualPreset } from './ShieldMaterial';
+export type { ShieldVisualPreset } from './ShieldMaterial';
 import { AssetManager } from '../core/AssetManager';
-import { InputManager } from '../core/InputManager';
-import { CONFIG } from '../config';
+import { InputManager, normalizeFlightAxes, type FlightAxes } from '../core/InputManager';
+import { CONFIG, type WeaponHardpointDefinition } from '../config';
 import { PlayerHealth } from './PlayerHealth';
+import { shipCatalogEntry } from './ShipCatalog';
 
-export type PlayerShipVariant = 'lego' | 'classic';
+export type PlayerShipVariant = 'lego' | 'classic' | 'joy' | 'fran';
+export type ShieldDebugMode = 'normal' | 'solid';
 
 export function progressiveSteering(value: number, deadzone = CONFIG.player.steeringDeadzone, exponent = CONFIG.player.steeringResponseExponent) {
   const magnitude = Math.abs(value);
@@ -35,46 +39,42 @@ export class PlayerShip {
   private steeringYaw = 0;
   private steeringPitch = 0;
   private shield: Mesh;
-  private shieldMaterial: StandardMaterial;
+  private shieldMaterial: ShieldMaterial;
+  private shieldTime = 0;
   private thrusters: AbstractMesh[] = [];
   private muzzleFlashes: Mesh[] = [];
   private muzzleFlashTime = 0;
   private muzzleFlashStrength = 1;
-  private shieldAlpha = 0.008;
   private shieldFlash = 0;
+  private lastRoll = 0;
+  private shieldVisualSettings: ShieldVisualSettings = { ...SHIELD_VISUAL_PRESETS.SHIELD_BALANCED };
+  private shieldDebugMode: ShieldDebugMode = 'normal';
+  private lastFlightAxes: FlightAxes = normalizeFlightAxes({}, false);
   constructor(assets: AssetManager, public readonly variant: PlayerShipVariant = 'lego') {
     this.root = new TransformNode('player physics', assets.scene);
     this.root.rotationQuaternion = Quaternion.Identity();
-    this.visual = assets.ship(variant === 'lego' ? 'player' : 'player-classic'); this.visual.parent = this.root;
+    const visualKey = shipCatalogEntry(variant).modelKey;
+    this.visual = assets.ship(visualKey); this.visual.parent = this.root;
     this.thrusters = this.visual.getChildMeshes().filter(mesh => mesh.name === 'thruster');
-    const emitterX = variant === 'lego' ? 3.15 : 2.75;
-    const emitterY = variant === 'lego' ? 0.08 : -0.1;
-    const emitterZ = variant === 'lego' ? 2.68 : 2.15;
-    for (const side of [-1, 1]) {
+    for (const hardpoint of CONFIG.player.hardpoints[variant]) {
       const flash = MeshBuilder.CreateSphere('player muzzle flash', { diameter: 1, segments: 8 }, assets.scene);
-      flash.parent = this.visual; flash.position.set(side * emitterX, emitterY, emitterZ);
+      flash.parent = this.visual; flash.position.set(hardpoint.localPosition[0], hardpoint.localPosition[1], hardpoint.localPosition[2]);
       flash.material = assets.material('player muzzle flash', '#f3ffff', 8); flash.isPickable = false; flash.setEnabled(false);
       this.muzzleFlashes.push(flash);
     }
     this.shield = MeshBuilder.CreateSphere('player shield bubble', { diameter: 7, segments: 24 }, assets.scene);
     this.shield.parent = this.root; this.shield.scaling.set(1.15, 0.8, 1.25);
-    const shieldMaterial = this.shieldMaterial = assets.material('player shield bubble', '#fff7dc', 4);
-    this.shield.material = shieldMaterial;
-    // Add light without darkening the ship. Fresnel follows the entire silhouette
-    // from any viewing angle; the center remains almost completely transparent.
-    shieldMaterial.disableLighting = true;
-    shieldMaterial.diffuseColor = Color3.Black(); shieldMaterial.specularColor = Color3.Black();
-    shieldMaterial.alphaMode = Constants.ALPHA_ADD;
-    shieldMaterial.alpha = this.shieldAlpha; shieldMaterial.backFaceCulling = true; shieldMaterial.forceDepthWrite = false;
-    shieldMaterial.opacityFresnelParameters = new FresnelParameters({
-      leftColor: new Color3(1, 1, 1), rightColor: Color3.Black(), power: 0.18,
-    });
+    this.shieldMaterial = new ShieldMaterial(assets.scene);
+    this.shield.material = this.shieldMaterial;
     this.shield.isPickable = false;
-    // Preserve the Fresnel silhouette in bloom instead of glowing as a solid disk.
-    for (const layer of assets.scene.effectLayers ?? []) if (layer instanceof GlowLayer) {
-      layer.referenceMeshToUseItsOwnMaterial(this.shield);
-      this.shield.onDisposeObservable.addOnce(() => layer.unReferenceMeshFromUsingItsOwnMaterial(this.shield));
-    }
+    this.shield.renderingGroupId = 1;
+    // The field carries its own luminous gradient. Do not let glow repaint a full disk.
+    const glowLayers = (assets.scene.effectLayers ?? []).filter(layer => layer instanceof GlowLayer) as GlowLayer[];
+    for (const layer of glowLayers) layer.addExcludedMesh(this.shield);
+    this.shield.onDisposeObservable.add(() => {
+      for (const layer of glowLayers) layer.removeExcludedMesh(this.shield);
+      this.shieldMaterial.dispose();
+    });
     this.shield.setEnabled(false);
   }
   get position() { return this.root.position; }
@@ -99,15 +99,72 @@ export class PlayerShip {
     this.health.hull = source.health.hull;
     this.health.shield = source.health.shield;
     this.health.sinceDamage = source.health.sinceDamage;
+    this.health.damageReceived = source.health.damageReceived;
+    this.health.repairedTotal = source.health.repairedTotal;
     this.shieldVisible = source.shieldVisible;
     this.shield.setEnabled(this.shieldVisible);
   }
   toggleShield() { this.shieldVisible = !this.shieldVisible; this.shield.setEnabled(this.shieldVisible); return this.shieldVisible; }
+  setShieldDebugPreset(preset: ShieldVisualPreset) {
+    this.shieldVisualSettings = { ...(SHIELD_VISUAL_PRESETS[preset] ?? SHIELD_VISUAL_PRESETS.SHIELD_BALANCED) };
+    this.applyShieldVisualSettings();
+    return this.shieldDebugSnapshot();
+  }
+  setShieldDebugParameters(parameters: Partial<ShieldVisualSettings>) {
+    this.shieldVisualSettings = { ...this.shieldVisualSettings, ...parameters };
+    this.applyShieldVisualSettings();
+    return this.shieldDebugSnapshot();
+  }
+  setShieldDebugMode(mode: ShieldDebugMode) {
+    this.shieldDebugMode = mode;
+    this.shieldMaterial.diagnostic(mode === 'solid');
+    return this.shieldDebugSnapshot();
+  }
+  shieldDebugSnapshot() {
+    return {
+      visible: this.shieldVisible,
+      debugMode: this.shieldDebugMode,
+      energy: this.health.shield,
+      material: this.shieldMaterial.name,
+      shader: 'ShieldMaterial / pearl Fresnel field',
+      ready: this.shieldMaterial.isReady(this.shield),
+      alpha: this.shieldMaterial.alpha,
+      colorWriteDisabled: this.shieldMaterial.disableColorWrite,
+      outlineEnabled: this.shield.renderOutline ?? false,
+      alphaMode: this.shieldMaterial.alphaMode,
+      transparencyMode: this.shieldMaterial.transparencyMode,
+      ...this.shieldVisualSettings,
+      impactFlash: this.shieldFlash,
+      depthWrite: !this.shieldMaterial.disableDepthWrite,
+      backFaceCulling: this.shieldMaterial.backFaceCulling,
+      renderingGroupId: this.shield.renderingGroupId,
+      // Retain the diagnostic key: it now describes the only existing 3D shell.
+      shellEnabled: this.shield.isEnabled(),
+      surfaceCount: 1,
+      vertices: this.shield.getTotalVertices(),
+    };
+  }
+  get weaponHardpoints(): readonly WeaponHardpointDefinition[] { return CONFIG.player.hardpoints[this.variant]; }
+  worldHardpointPosition(hardpoint: WeaponHardpointDefinition) {
+    return this.position.add(this.right.scale(hardpoint.localPosition[0])).add(this.up.scale(hardpoint.localPosition[1])).add(this.forward.scale(hardpoint.localPosition[2]));
+  }
   shieldImpact() { this.shieldFlash = Math.max(this.shieldFlash, 0.28); }
   weaponFlash(strength = 1) { this.muzzleFlashTime = 0.1; this.muzzleFlashStrength = Math.max(this.muzzleFlashStrength, strength); }
+  steeringSnapshot() {
+    return {
+      ...this.lastFlightAxes,
+      pitchApplied: -this.steeringPitch,
+      yawApplied: this.steeringYaw,
+      rollApplied: this.lastRoll,
+    };
+  }
   update(dt: number, input: InputManager) {
-    const steeringX = input.joystickActive ? input.touchX : input.mouseX;
-    const steeringY = input.joystickActive ? input.touchY : input.mouseY;
+    const axes = typeof input.flightAxes === 'function'
+      ? input.flightAxes()
+      : normalizeFlightAxes(input as unknown as Parameters<typeof normalizeFlightAxes>[0], false);
+    this.lastFlightAxes = axes;
+    const steeringX = axes.horizontal;
+    const steeringY = axes.vertical;
     const mobileSteering = input.joystickActive === true || input.mobileModeActive === true;
     const yawSensitivity = mobileSteering ? CONFIG.player.mobileYawSensitivity : CONFIG.player.desktopYawSensitivity;
     const pitchSensitivity = mobileSteering ? CONFIG.player.mobilePitchSensitivity : CONFIG.player.desktopPitchSensitivity;
@@ -116,15 +173,14 @@ export class PlayerShip {
     const targetPitch = progressiveSteering(steeringY) * pitchSensitivity;
     this.steeringYaw = smoothSteering(this.steeringYaw, targetYaw, dt, smoothing);
     this.steeringPitch = smoothSteering(this.steeringPitch, targetPitch, dt, smoothing);
-    // Arrow directions are intentionally mapped to the visible direction of
-    // travel: left turns left, right turns right, up pitches up, down pitches
-    // down. The mouse keeps the original center-relative steering behavior.
-    const keyboardYaw = Number(input.down('ArrowLeft')) - Number(input.down('ArrowRight'));
-    const keyboardPitch = Number(input.down('ArrowUp')) - Number(input.down('ArrowDown'));
     const roll = Number(input.down('KeyA')) - Number(input.down('KeyD'));
+    this.lastRoll = roll;
     const turn = CONFIG.player.turnRate * (this.boosting ? 0.64 : 1);
-    const yaw = this.steeringYaw + keyboardYaw;
-    const pitch = this.steeringPitch + keyboardPitch;
+    const yaw = this.steeringYaw;
+    // Babylon's positive local pitch rotates the nose down in this flight
+    // convention. The normalized semantic axis is intentionally +Y = up, so
+    // this is the single coordinate-system conversion at the flight boundary.
+    const pitch = -this.steeringPitch;
     const delta = Quaternion.RotationYawPitchRoll(yaw * turn * dt, pitch * turn * dt, roll * dt * 1.8);
     this.root.rotationQuaternion = this.root.rotationQuaternion!.multiply(delta).normalize();
     if (input.mobileModeActive) this.throttle = CONFIG.player.cruiseSpeed;
@@ -159,7 +215,12 @@ export class PlayerShip {
     }
     if (this.muzzleFlashTime === 0) this.muzzleFlashStrength = 1;
     this.shieldFlash = Math.max(0, this.shieldFlash - dt);
-    if (this.shieldVisible) this.shieldMaterial.alpha = this.shieldAlpha + this.shieldFlash * 0.24;
+    this.shieldTime += dt;
+    if (this.shieldVisible) this.shieldMaterial.animate(this.shieldTime, Math.min(1, this.shieldFlash / .28));
     this.health.update(dt, this.shieldVisible);
+  }
+
+  private applyShieldVisualSettings() {
+    this.shieldMaterial.configure(this.shieldVisualSettings);
   }
 }
