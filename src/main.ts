@@ -16,6 +16,7 @@ if (perfOptions.enabled) {
   });
   window.addEventListener('unhandledrejection', event => window.__STELLAR_PERF_ERRORS__?.push(String(event.reason)));
   canvas.addEventListener('webglcontextlost', () => window.__STELLAR_PERF_ERRORS__?.push('webglcontextlost'));
+  canvas.addEventListener('webglcontextrestored', () => window.__STELLAR_PERF_ERRORS__?.push('webglcontextrestored'));
   const originalConsoleError = console.error.bind(console);
   console.error = (...args: unknown[]) => {
     window.__STELLAR_PERF_ERRORS__?.push(args.map(value => value instanceof Error ? value.message : String(value)).join(' '));

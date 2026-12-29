@@ -6216,3 +6216,49 @@ body.cinematic-menu-background #game { background: transparent; }
 @media (orientation:landscape) {
   #ui.touch-enabled.in-flight .radar-panel { top:calc(12px + env(safe-area-inset-top)); left:calc(50% - 35px); right:auto; }
 }
+
+/* Compact mobile telemetry: informational only, never a touch target. It is
+   deliberately separate from the approved touch controls and desktop HUD. */
+#ui .mobile-readouts { display: none; pointer-events: none; }
+@media (max-width: 700px) {
+  #ui.touch-enabled.in-flight .mobile-readouts {
+    position: fixed;
+    left: max(12px, env(safe-area-inset-left));
+    bottom: calc(152px + env(safe-area-inset-bottom));
+    z-index: 6;
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    max-width: calc(100vw - 24px);
+    padding: 3px 5px;
+    border: 1px solid rgba(170, 221, 230, .3);
+    border-radius: 7px;
+    background: rgba(5, 17, 31, .54);
+    color: #eaf8fb;
+    font: 700 11px/1 var(--font-ui, Arial, sans-serif);
+    letter-spacing: .02em;
+    white-space: nowrap;
+  }
+  #ui.touch-enabled.in-flight .mobile-readout {
+    display: inline-flex;
+    align-items: center;
+    gap: 3px;
+    min-width: 0;
+  }
+  #ui.touch-enabled.in-flight .mobile-readout + .mobile-readout {
+    padding-left: 5px;
+    border-left: 1px solid rgba(190, 228, 234, .2);
+  }
+  #ui.touch-enabled.in-flight .mobile-readout i {
+    color: #cfeff3;
+    font-style: normal;
+    font-size: 10px;
+    line-height: 1;
+  }
+  #ui.touch-enabled.in-flight .mobile-readout b { font-variant-numeric: tabular-nums; }
+  #ui.touch-enabled.in-flight .mobile-readout small { color: #b8d9df; font-size: 8px; font-weight: 700; }
+}
+@media (max-width: 380px) and (orientation: portrait) {
+  #ui.touch-enabled.in-flight .mobile-readouts { gap: 2px; padding-inline: 4px; font-size: 10px; }
+  #ui.touch-enabled.in-flight .mobile-readout + .mobile-readout { padding-left: 3px; }
+}

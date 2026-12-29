@@ -35,6 +35,7 @@ export function percentile(values: readonly number[], fraction: number) {
 
 /** Only instantiated by ?perf; keeps a bounded frame-time ring and samples scene counters twice a second. */
 export class PerformanceDiagnostics {
+  private static readonly RECOVERY_KEY = 'stellar-perf-last-snapshot';
   private readonly frameTimes: number[] = [];
   private frameCursor = 0;
   private totalFrameSamples = 0;
@@ -49,6 +50,9 @@ export class PerformanceDiagnostics {
   private longTaskDuration = 0;
   private readonly longTaskObserver?: PerformanceObserver;
   private lastSceneSample: Record<string, unknown> = {};
+  private readonly history: Record<string, unknown>[] = [];
+  private historyElapsed = 0;
+  private lastSavedAt: number | null = null;
   private readonly startedAt = performance.now();
   private readonly marks: Record<string, number> = { diagnosticsStart: this.startedAt };
   constructor(private readonly engine: AbstractEngine, private readonly scene: Scene, readonly options: PerformanceTestOptions) {
@@ -76,6 +80,8 @@ export class PerformanceDiagnostics {
     this.sampleElapsed = 0;
     this.framesOver33 = 0; this.framesOver50 = 0; this.framesOver100 = 0; this.longestFrame = 0;
     this.measurementStartedAt = performance.now();
+    this.history.length = 0;
+    this.historyElapsed = 0;
   }
   frame(now: number, dt: number, extras: () => Record<string, unknown>) {
     if (this.lastFrame > 0) {
@@ -97,7 +103,26 @@ export class PerformanceDiagnostics {
       for (let i = 0; i < active.length; i++) triangles += (active.data[i]?.getTotalIndices?.() ?? 0) / 3;
       const engine = this.engine as AbstractEngine & { _drawCalls?: { current?: number } };
       this.lastSceneSample = { activeMeshes: active.length, totalMeshes: this.scene.meshes.length, triangles: Math.round(triangles), materials: this.scene.materials.length, textures: this.scene.textures.length, drawCalls: engine._drawCalls?.current ?? null, ...extras() };
+      this.history.push({ atMs: Math.round(performance.now() - this.startedAt), frameTimeP95: percentile(this.frameTimes, .95), ...this.lastSceneSample });
+      if (this.history.length > 180) this.history.shift();
+      this.historyElapsed += .5;
+      if (this.historyElapsed >= 5) {
+        this.historyElapsed = 0;
+        this.persistRecovery();
+      }
     }
+  }
+  private persistRecovery() {
+    try {
+      localStorage.setItem(PerformanceDiagnostics.RECOVERY_KEY, JSON.stringify({ savedAt: new Date().toISOString(), snapshot: this.snapshot() }));
+      this.lastSavedAt = Date.now();
+    } catch { /* Storage can be unavailable or quota-limited on mobile. */ }
+  }
+  recoverLast(): unknown {
+    try {
+      const raw = localStorage.getItem(PerformanceDiagnostics.RECOVERY_KEY);
+      return raw ? JSON.parse(raw) : null;
+    } catch { return null; }
   }
   snapshot() {
     const values = this.frameTimes;
@@ -119,6 +144,8 @@ export class PerformanceDiagnostics {
       longTasks: { count: this.longTaskCount, durationMs: this.longTaskDuration },
       render: { width: this.engine.getRenderWidth(), height: this.engine.getRenderHeight(), dpr: devicePixelRatio, scalingLevel: this.engine.getHardwareScalingLevel(), backend: this.engine.getClassName() },
       scene: this.lastSceneSample,
+      history: [...this.history],
+      recovery: { storageKey: PerformanceDiagnostics.RECOVERY_KEY, lastSavedAt: this.lastSavedAt },
       boot: {
         userMarks: performance.getEntriesByType('mark').filter(entry => entry.name.startsWith('stellar:')).map(entry => ({ name: entry.name, pageTimeMs: entry.startTime })),
         navigation: navigation ? {
