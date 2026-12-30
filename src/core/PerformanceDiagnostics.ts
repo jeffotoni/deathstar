@@ -53,9 +53,32 @@ export class PerformanceDiagnostics {
   private readonly history: Record<string, unknown>[] = [];
   private historyElapsed = 0;
   private lastSavedAt: number | null = null;
+  private readonly events: Record<string, unknown>[] = [];
+  runtime: () => Record<string, unknown> = () => ({});
+  private readonly antialiasInfo: { enabled: boolean | null; defaultFramebufferSamples: number | null };
+  private readonly previousSession = this.readArchive('stellar-perf-last-snapshot');
+  private completedSession: unknown = null;
+  event(name: string, context: Record<string, unknown> = {}) {
+    this.events.push({ name: name.slice(0, 2000), realMs: performance.now() - this.startedAt, ...context });
+    if (this.events.length > 200) this.events.shift();
+  }
+  private readArchive(key: string): unknown {
+    try { return JSON.parse(localStorage.getItem(key) ?? 'null'); } catch { return null; }
+  }
+  private archive(key: string) {
+    try { localStorage.setItem(key, JSON.stringify(this.snapshot())); } catch { /* Optional storage. */ }
+  }
+  archiveSession() { this.completedSession = this.snapshot(); this.archive('stellar-perf-session'); }
+  archiveFailure() { this.archive('stellar-perf-failure'); }
+  recoverFailure() { return this.readArchive('stellar-perf-failure'); }
+  recoverSession() { return this.completedSession ?? this.previousSession ?? this.readArchive('stellar-perf-session'); }
   private readonly startedAt = performance.now();
   private readonly marks: Record<string, number> = { diagnosticsStart: this.startedAt };
   constructor(private readonly engine: AbstractEngine, private readonly scene: Scene, readonly options: PerformanceTestOptions) {
+    const canvas = engine.getRenderingCanvas?.();
+    const gl = engine.isWebGPU ? null : canvas?.getContext('webgl2');
+    this.antialiasInfo = { enabled: gl?.getContextAttributes()?.antialias ?? null,
+      defaultFramebufferSamples: gl ? gl.getParameter(gl.SAMPLES) as number : null };
     if (typeof PerformanceObserver !== 'undefined') {
       try {
         this.longTaskObserver = new PerformanceObserver(list => {
@@ -66,6 +89,7 @@ export class PerformanceDiagnostics {
     }
   }
   get frameSampleCount() { return this.totalFrameSamples; }
+  dispose() { this.longTaskObserver?.disconnect(); }
   get startupMarks() { return { ...this.marks }; }
   mark(name: string) {
     const elapsed = performance.now() - this.startedAt;
@@ -143,7 +167,10 @@ export class PerformanceDiagnostics {
       frameBudget: { framesOver33ms: this.framesOver33, framesOver50ms: this.framesOver50, framesOver100ms: this.framesOver100, longestMs: this.longestFrame },
       longTasks: { count: this.longTaskCount, durationMs: this.longTaskDuration },
       render: { width: this.engine.getRenderWidth(), height: this.engine.getRenderHeight(), dpr: devicePixelRatio, scalingLevel: this.engine.getHardwareScalingLevel(), backend: this.engine.getClassName() },
+      antialias: this.antialiasInfo,
       scene: this.lastSceneSample,
+      events: [...this.events],
+      runtime: this.runtime(),
       history: [...this.history],
       recovery: { storageKey: PerformanceDiagnostics.RECOVERY_KEY, lastSavedAt: this.lastSavedAt },
       boot: {
