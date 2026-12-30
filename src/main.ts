@@ -1,12 +1,39 @@
 import './style.css';
 import './readability.css';
+import './interaction.css';
+import './menu-polish.css';
 import { createEngine } from './core/Engine';
-import { t } from './localization/i18n';
+import { getLocale, t } from './localization/i18n';
 import { readPerformanceTestOptions } from './core/PerformanceDiagnostics';
+import { preloadMenuMusic } from './audio/MenuMusic';
+
+// Fetch alongside boot; playback still requires the player's permitted gesture.
+void preloadMenuMusic(`${import.meta.env.BASE_URL}audio/stellar-menu.mp3`).catch(error => {
+  console.warn('[MenuMusic preload]', error);
+});
 
 const canvas = document.querySelector<HTMLCanvasElement>('#game')!;
 const ui = document.querySelector<HTMLDivElement>('#ui')!;
 const perfOptions = readPerformanceTestOptions(location.search);
+const splashStatus = ui.querySelector<HTMLElement>('[data-splash-status]');
+const splashLogo = ui.querySelector<HTMLImageElement>('[data-splash-logo]');
+const splashProgress = ui.querySelector<HTMLElement>('[data-splash-progress]');
+const splashTrack = splashProgress?.parentElement;
+const splashAsset = (path: string) => new URL(`${import.meta.env.BASE_URL}${path}`, document.baseURI).href;
+const setSplashPhase = (message: string) => {
+  if (splashStatus) splashStatus.textContent = message;
+  splashTrack?.setAttribute('aria-label', message);
+  if (splashProgress) splashProgress.setAttribute('aria-label', message);
+};
+if (splashLogo) {
+  const english = getLocale() === 'en-US';
+  splashLogo.src = splashAsset(`images/menu/stellar-logo-${english ? 'en' : 'ptbr'}.png`);
+  splashLogo.alt = t('brand.name');
+}
+if (splashStatus) splashStatus.textContent = t('boot.text');
+if (splashTrack) splashTrack.setAttribute('aria-label', t('boot.text'));
+const splash = ui.querySelector<HTMLElement>('.stellar-splash');
+if (splash) splash.style.backgroundImage = `linear-gradient(180deg, rgba(3, 10, 20, .22), rgba(3, 10, 20, .8)), url("${splashAsset('images/menu/stellar-menu-background.png')}")`;
 if (perfOptions.enabled) {
   performance.mark('stellar:jsEntry');
   window.__STELLAR_PERF_ERRORS__ = [];
@@ -87,14 +114,13 @@ function mountPerformancePanel() {
   };
   window.setInterval(updateStatus, 500);
 }
-ui.innerHTML = `<div class="centered"><div class="eyebrow">${t('brand.name')} / ${t('brand.sub')}</div><h2>${t('boot.title')}</h2><p>${t('boot.text')}</p></div>`;
+setSplashPhase(t('boot.text'));
 try {
   if (perfOptions.enabled) performance.mark('stellar:engineInitStart');
   await new Promise<void>(resolve => requestAnimationFrame(() => resolve()));
   const { engine, backend } = await createEngine(canvas);
   if (perfOptions.enabled) performance.mark('stellar:engineInitEnd');
-  const status = ui.querySelector('p');
-  if (status) status.textContent = `${t('boot.text')} · ${backend}`;
+  setSplashPhase(t('boot.text'));
   await new Promise<void>(resolve => requestAnimationFrame(() => resolve()));
   if (perfOptions.enabled) performance.mark('stellar:gameChunkLoadStart');
   const { Game } = await import('./core/Game');

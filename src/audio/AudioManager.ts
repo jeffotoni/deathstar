@@ -1,3 +1,4 @@
+import { MenuMusic } from './MenuMusic';
 import { CONFIG } from '../config';
 
 type AudioPosition = { x: number; y: number; z: number };
@@ -33,6 +34,7 @@ function saveAudioPreferences(preferences: AudioPreferences) {
 }
 
 export class AudioManager {
+  private readonly menuMusic = new MenuMusic();
   private context?: AudioContext;
   private resumePromise?: Promise<void>;
   private master?: GainNode;
@@ -126,6 +128,7 @@ export class AudioManager {
   }
 
   private discardContext() {
+    this.menuMusic.stop(0);
     const context = this.context;
     this.context = undefined;
     this.master = undefined; this.compressor = undefined; this.sfx = undefined; this.music = undefined;
@@ -206,7 +209,7 @@ export class AudioManager {
     const sfx = this.sfx?.gain.value ?? 0;
     const availability = typeof window !== 'undefined' && Boolean(window.AudioContext || (window as Window & { webkitAudioContext?: typeof AudioContext }).webkitAudioContext);
     const audioSession = typeof navigator !== 'undefined' ? (navigator as Navigator & { audioSession?: AudioSessionLike }).audioSession : undefined;
-    return `STATE ${context} | SESSION ${audioSession?.type ?? 'unavailable'}/${audioSession?.state ?? 'n/a'} | IOSMEDIA ${this.mediaUnlock?.paused === false ? 'PLAYING' : 'STOPPED'} | AVAILABLE ${availability ? 'YES' : 'NO'} | MUTED ${this.muted ? 'YES' : 'NO'} | MASTER ${master.toFixed(2)} | MUSIC ${music.toFixed(2)} | SFX ${sfx.toFixed(2)} | ACTIVATIONS ${this.activationAttempts} | LAST ${this.lastActivation} | ERROR ${this.lastAudioError}`;
+    return `STATE ${context} | SESSION ${audioSession?.type ?? 'unavailable'}/${audioSession?.state ?? 'n/a'} | IOSMEDIA ${this.mediaUnlock?.paused === false ? 'PLAYING' : 'STOPPED'} | AVAILABLE ${availability ? 'YES' : 'NO'} | MUTED ${this.muted ? 'YES' : 'NO'} | MASTER ${master.toFixed(2)} | MUSIC ${music.toFixed(2)} | SFX ${sfx.toFixed(2)} | MENU ${this.menuMusic.state} | ACTIVATIONS ${this.activationAttempts} | LAST ${this.lastActivation} | ERROR ${this.lastAudioError}`;
   }
 
   /** Call only from a player gesture that is allowed to unlock browser audio. */
@@ -261,6 +264,15 @@ export class AudioManager {
     this.musicDuck = 1; this.musicDuckHold = 0;
     this.radarTimer = 0;
   }
+  activateMenu(url: string) {
+    this.activate();
+    if (this.muted || !this.context || !this.music) return;
+    // Engine/flight ambience remains silent until the existing gameplay update.
+    this.engineGain?.gain.setValueAtTime(0, this.context.currentTime);
+    this.ambientGain?.gain.setValueAtTime(0, this.context.currentTime);
+    void this.menuMusic.play(this.context, this.music, url);
+  }
+  leaveMenu() { this.menuMusic.stop(); }
   start() { this.activate(); }
   setVolume(bus: 'master' | 'music' | 'sfx', value: number) {
     this.volume[bus] = clampVolume(value, this.volume[bus]); const node = this[bus];

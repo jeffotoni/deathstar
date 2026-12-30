@@ -86,10 +86,6 @@
   background: rgba(5, 20, 36, .72);
   transition: color .16s ease, background-color .16s ease, border-color .16s ease, box-shadow .16s ease;
 }
-#ui.in-flight .controls-help-heading > button:hover,
-#ui.in-flight .controls-help-heading > button:focus-visible,
-#ui.help-open .controls-help-heading > button:hover,
-#ui.help-open .controls-help-heading > button:focus-visible { color: #fff; background: rgba(83, 229, 239, .16); border-color: #9deaf1; box-shadow: 0 0 14px rgba(83, 229, 239, .25); }
 #ui.in-flight .controls-help-heading .controls-help-fullscreen .fullscreen-glyph,
 #ui.help-open .controls-help-heading .controls-help-fullscreen .fullscreen-glyph { width: 22px; height: 22px; }
 
@@ -612,19 +608,11 @@
 }
 
 @media (hover: hover) {
-  .ship-option:hover {
-    transform: translateY(-3px);
-    border-color: rgba(158, 242, 239, .72);
-    background: linear-gradient(135deg, rgba(17, 54, 73, .92), rgba(7, 25, 40, .95));
-    box-shadow: 0 12px 29px rgba(0, 0, 0, .36), 0 0 24px rgba(80, 215, 230, .12);
-  }
-  .ship-option:hover::before { opacity: .18; transform: scale(1.2); }
   .menu .launch-primary:hover { transform: translateY(-3px) scale(1.012); filter: saturate(1.2) brightness(1.08); box-shadow: 0 12px 32px rgba(0, 0, 0, .42), 0 0 44px rgba(94, 229, 225, .44); animation-play-state: paused; }
   .menu .launch-primary:hover::before { left: 120%; }
   .menu .launch-primary:hover .launch-arrow { transform: translate(4px, -4px); }
 }
 
-.ship-option:focus-visible,
 .menu .launch-primary:focus-visible,
 .mission-options summary:focus-visible { outline: 2px solid #e2ffff; outline-offset: 3px; }
 
@@ -753,8 +741,6 @@
   white-space: nowrap;
   transition: color .16s ease, background-color .16s ease, box-shadow .16s ease;
 }
-#ui .locale-toggle button:hover,
-#ui .locale-toggle button:focus-visible { color: #eefcff; background: rgba(83, 229, 239, .12); }
 #ui .locale-toggle button.active { color: #061521; background: #9deaf1; box-shadow: 0 0 12px rgba(83, 229, 239, .28); }
 #ui .locale-toggle .locale-divider { flex: 0 0 auto; color: rgba(174, 211, 219, .58); font-size: 10px; line-height: 1; }
 
@@ -1229,8 +1215,7 @@
   #ui.is-menu .ship-cycle { display: none; }
   #ui.is-menu .ship-options { width: 100%; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px; }
   #ui.is-menu .ship-option,
-  #ui.is-menu .ship-option:hover,
-  #ui.is-menu .ship-option.active {
+#ui.is-menu .ship-option.active {
     position: relative;
     min-width: 0;
     min-height: clamp(180px, 19vh, 250px);
@@ -1251,7 +1236,7 @@
   #ui.is-menu .ship-option::before,
   #ui.is-menu .ship-option::after { display: none; }
   #ui.is-menu .ship-option.active {
-    border: 3px solid #53e5ef;
+    border: 1px solid #53c8d4;
     opacity: 1;
     background: linear-gradient(155deg, rgba(12, 50, 70, .66), rgba(3, 16, 32, .46));
     box-shadow: 0 0 8px #53e5ef, 0 0 30px rgba(83, 229, 239, .4), inset 0 0 30px rgba(83, 229, 239, .12);
@@ -1294,8 +1279,7 @@
     #ui.is-menu .launch-console { min-height: 215px; }
     #ui.is-menu .launch-panel { min-height: 210px; }
     #ui.is-menu .ship-option,
-    #ui.is-menu .ship-option:hover,
-    #ui.is-menu .ship-option.active { min-height: 150px; }
+#ui.is-menu .ship-option.active { min-height: 150px; }
   }
 }
 
@@ -1429,7 +1413,6 @@
 }
 
 #ui.is-menu .ship-option,
-#ui.is-menu .ship-option:hover,
 #ui.is-menu .ship-option.active {
   min-height: 0;
   align-items: center;
@@ -2111,9 +2094,6 @@ body {
   pointer-events: auto;
 }
 
-#ui.in-flight .controls-help-heading button:hover,
-#ui.in-flight .controls-help-heading button:focus-visible { color: #ffffff; }
-
 #ui.in-flight .controls-help-grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -2156,8 +2136,8 @@ body {
   accent-color: #80e9df;
 }
 
-#ui.in-flight .controls-help-panel .help-invert-y span,
-#ui.help-open .controls-help-panel .help-invert-y span { display: flex; flex-direction: column; gap: 3px; }
+#ui.in-flight .controls-help-panel .help-invert-y .cinematic-switch__copy,
+#ui.help-open .controls-help-panel .help-invert-y .cinematic-switch__copy { display: flex; flex-direction: column; gap: 3px; }
 #ui.in-flight .controls-help-panel .help-invert-y b,
 #ui.help-open .controls-help-panel .help-invert-y b { color: #d7f5ed; font-size: 9px; letter-spacing: .8px; }
 #ui.in-flight .controls-help-panel .help-invert-y small,
@@ -2464,7 +2444,6 @@ body {
 #ui.is-menu .ship-options { gap: 10px; }
 
 #ui.is-menu .ship-option,
-#ui.is-menu .ship-option:hover,
 #ui.is-menu .ship-option.active {
   min-height: 104px;
   align-items: flex-start;
@@ -2540,8 +2519,7 @@ body {
   #ui.is-menu .ship-selector-row { grid-template-columns: 38px minmax(0, 1fr) 38px; gap: 5px; }
   #ui.is-menu .ship-cycle { width: 38px; min-width: 38px; }
   #ui.is-menu .ship-option,
-  #ui.is-menu .ship-option:hover,
-  #ui.is-menu .ship-option.active { width: 100%; min-width: 0; max-width: 100%; min-height: 92px; padding: 10px 8px; }
+#ui.is-menu .ship-option.active { width: 100%; min-width: 0; max-width: 100%; min-height: 92px; padding: 10px 8px; }
   #ui.is-menu .ship-option strong { font-size: clamp(14px, 4.3vw, 18px); }
   #ui.is-menu .ship-option:not(.active) strong { font-size: clamp(11px, 3.3vw, 14px); }
   #ui.is-menu .ship-option .ship-role { font-size: 10px; }
@@ -2674,8 +2652,6 @@ body {
 #ui.help-open .controls-help-heading > div { display: flex; flex-direction: column; gap: 5px; }
 #ui.help-open .controls-help-heading small { color: #8eadae; font-size: clamp(9px, .75vw, 10px); letter-spacing: 1px; }
 #ui.help-open .controls-help-heading button { width: 30px; height: 30px; padding: 0; border: 0; color: #b9d8d4; background: transparent; font-size: 24px; line-height: 1; pointer-events: auto; }
-#ui.help-open .controls-help-heading button:hover,
-#ui.help-open .controls-help-heading button:focus-visible { color: #ffffff; }
 #ui.help-open .controls-help-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 11px 22px; padding-top: 16px; color: #a9c3c2; font-size: clamp(10px, .78vw, 11px); line-height: 1.3; letter-spacing: .6px; }
 #ui.help-open .controls-help-grid span { display: flex; align-items: center; gap: 9px; min-width: 0; overflow-wrap: anywhere; }
 #ui.help-open .controls-help-grid kbd { flex: 0 0 auto; min-width: 52px; border-color: rgba(170, 203, 199, .35); padding: 5px 6px; font-size: clamp(7px, .62vw, 9px); white-space: nowrap; }
@@ -2955,8 +2931,7 @@ body {
   #ui.is-menu .ship-cycle { width: 38px; min-width: 38px; }
   #ui.is-menu .ship-options { width: 100%; min-width: 0; gap: 7px; }
   #ui.is-menu .ship-option,
-  #ui.is-menu .ship-option:hover,
-  #ui.is-menu .ship-option.active { width: 100%; min-width: 0; max-width: 100%; }
+#ui.is-menu .ship-option.active { width: 100%; min-width: 0; max-width: 100%; }
 }
 
 /* Hand lettering needs a little more horizontal breathing room than the
@@ -3305,8 +3280,6 @@ body { width: 100%; height: 100%; min-height: 100%; }
   transition: color .18s ease, background .18s ease, border-color .18s ease, box-shadow .18s ease, transform .18s ease;
 }
 
-#ui #restart-pause:hover,
-#ui #restart-pause:focus-visible,
 #ui #restart:hover,
 #ui #restart:focus-visible {
   color: #fff1ed;
@@ -3370,15 +3343,6 @@ body { width: 100%; height: 100%; min-height: 100%; }
   text-decoration: underline;
   text-decoration-color: rgba(231, 154, 146, .45);
   text-underline-offset: 3px;
-}
-
-#ui.in-flight.pause-open #pause #restart-pause:hover,
-#ui.in-flight.pause-open #pause #restart-pause:focus-visible {
-  color: #ffcbc4;
-  background: rgba(137, 35, 40, .16);
-  border-color: transparent;
-  box-shadow: none;
-  transform: none;
 }
 
 /* The three compact flight actions share one circular hit target and one
@@ -3679,8 +3643,9 @@ body { width: 100%; height: 100%; min-height: 100%; }
 #ui.in-flight.pause-open #pause .pause-ship-options .ship-option .ship-role { font-size: 8px; }
 
 #ui.in-flight.pause-open #pause .pause-invert-y {
-  display: flex;
-  align-items: flex-start;
+  z-index: 2;
+  display: grid;
+  align-items: center;
   gap: 8px;
   margin-top: 8px;
   padding: 8px 9px;
@@ -3695,7 +3660,7 @@ body { width: 100%; height: 100%; min-height: 100%; }
   accent-color: #80e9df;
 }
 
-#ui.in-flight.pause-open #pause .pause-invert-y span { display: flex; flex-direction: column; gap: 2px; }
+#ui.in-flight.pause-open #pause .pause-invert-y .cinematic-switch__copy { display: flex; flex-direction: column; gap: 2px; }
 #ui.in-flight.pause-open #pause .pause-invert-y b { color: #b7d2d0; font-size: 8px; letter-spacing: .7px; }
 #ui.in-flight.pause-open #pause .pause-invert-y small { color: #78999f; font-size: 7px; line-height: 1.35; }
 
@@ -4022,15 +3987,15 @@ body { width: 100%; height: 100%; min-height: 100%; }
 #ui > .cinematic-menu .cinematic-menu__ship-preview-region { position: relative; min-height: 0; pointer-events: none; }
 #ui > .cinematic-menu .cinematic-menu__selected-name, #ui > .cinematic-menu .cinematic-menu__selected-role { display: none; }
 #ui > .cinematic-menu .cinematic-menu__ship-selector { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: clamp(12px,1.4vw,24px); }
-#ui > .cinematic-menu .cinematic-menu__ship-selector .ship-option { min-width: 0; min-height: clamp(142px,18vh,194px); position: relative; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; padding: 15px; overflow: hidden; border: 2px solid rgba(83,229,239,.5); color: #e5eff8; background: rgba(3,17,33,.46); clip-path: polygon(7% 0,100% 0,96% 100%,0 100%,2% 17%); }
+#ui > .cinematic-menu .cinematic-menu__ship-selector .ship-option { min-width: 0; min-height: clamp(142px,18vh,194px); position: relative; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; padding: 15px; overflow: hidden; border: 1px solid rgba(83,229,239,.32); color: #e5eff8; background: rgba(3,17,33,.46); clip-path: polygon(7% 0,100% 0,96% 100%,0 100%,2% 17%); }
 #ui > .cinematic-menu .cinematic-menu__ship-selector .ship-option-head, #ui > .cinematic-menu .cinematic-menu__ship-selector .ship-role, #ui > .cinematic-menu .cinematic-menu__ship-selector .ship-option small { display: none; }
 #ui > .cinematic-menu .cinematic-menu__ship-selector .ship-option strong { margin-top: auto; font-size: clamp(18px,1.35vw,26px); letter-spacing: .09em; }
 #ui > .cinematic-menu .cinematic-menu__ship-thumbnail { position: absolute; inset: 12px 8px 38px; display: grid; place-items: center; }
 #ui > .cinematic-menu .cinematic-menu__ship-thumbnail img { width: auto; max-width: 96%; height: min(156px, 16vh); object-fit: contain; filter: drop-shadow(0 5px 9px rgba(0,0,0,.45)); }
 #ui > .cinematic-menu .cinematic-menu__ship-selector .ship-option strong { position: relative; z-index: 1; margin-top: 0; padding: 5px 9px; background: rgba(3,13,27,.68); }
-#ui > .cinematic-menu .cinematic-menu__ship-selector .ship-option.active { border: 3px solid #53e5ef; background: rgba(8,44,63,.62); box-shadow: 0 0 22px rgba(83,229,239,.38),inset 0 0 22px rgba(83,229,239,.1); }
+#ui > .cinematic-menu .cinematic-menu__ship-selector .ship-option.active { border: 1px solid #53c8d4; background: rgba(8,44,63,.62); box-shadow: 0 0 22px rgba(83,229,239,.38),inset 0 0 22px rgba(83,229,239,.1); }
 @media (max-width: 1100px) {
-  #ui > .cinematic-menu { overflow-x: hidden; overflow-y: auto; }
+  #ui > .cinematic-menu { --menu-card-height: 100px; overflow-x: hidden; overflow-y: auto; }
   #ui > .cinematic-menu .cinematic-menu__top-controls { top: max(10px,env(safe-area-inset-top)); right: max(12px,env(safe-area-inset-right)); gap: 6px; }
   #ui > .cinematic-menu .cinematic-menu__top-controls .locale-toggle { font-size: 10px; gap: 5px; }
   #ui > .cinematic-menu .cinematic-menu__top-controls .locale-toggle button { font-size: 10px; }
@@ -4047,7 +4012,7 @@ body { width: 100%; height: 100%; min-height: 100%; }
   #ui > .cinematic-menu .cinematic-menu__settings, #ui > .cinematic-menu .cinematic-menu__help { min-height: 42px; padding: 0 16px; font-size: 11px; }
   #ui > .cinematic-menu .cinematic-menu__settings summary { min-height: 38px; }
   #ui > .cinematic-menu .cinematic-menu__settings-body { width: calc(100% - 35px); }
-  #ui > .cinematic-menu .cinematic-menu__hero-right { min-height: 360px; grid-template-rows: minmax(140px,1fr) auto auto; gap: 8px; padding-top: 0; }
+  #ui > .cinematic-menu .cinematic-menu__hero-right { min-height: 360px; grid-template-rows: minmax(140px,1fr) auto; gap: 8px; padding-top: 0; }
   #ui > .cinematic-menu .cinematic-menu__ship-selector { gap: 8px; }
   #ui > .cinematic-menu .cinematic-menu__ship-selector .ship-option { min-height: 100px; padding: 8px; }
   #ui > .cinematic-menu .cinematic-menu__ship-selector .ship-option strong { font-size: clamp(12px,3.6vw,17px); }
@@ -4099,9 +4064,10 @@ body { width: 100%; height: 100%; min-height: 100%; }
   #ui.is-menu .ship-picker-heading, #ui.is-menu .ship-cycle { display: none; }
   #ui.is-menu .ship-selector-row { width: 100%; gap: 18px; }
   #ui.is-menu .ship-options { display: grid; width: 100%; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 22px; }
-  #ui.is-menu .ship-option, #ui.is-menu .ship-option:hover, #ui.is-menu .ship-option.active { position: relative; display: flex; min-width: 0; min-height: 174px; padding: 16px; flex-direction: column; align-items: center; justify-content: flex-end; border: 2px solid rgba(83,229,239,.48); color: #f4f9fc; background: linear-gradient(150deg,rgba(5,21,38,.54),rgba(4,13,27,.3)); clip-path: polygon(8% 0,100% 0,96% 100%,0 100%,2% 16%); box-shadow: none; opacity: .8; transform: none; }
+  #ui.is-menu .ship-option,
+#ui.is-menu .ship-option.active { position: relative; display: flex; min-width: 0; min-height: 174px; padding: 16px; flex-direction: column; align-items: center; justify-content: flex-end; border: 2px solid rgba(83,229,239,.48); color: #f4f9fc; background: linear-gradient(150deg,rgba(5,21,38,.54),rgba(4,13,27,.3)); clip-path: polygon(8% 0,100% 0,96% 100%,0 100%,2% 16%); box-shadow: none; opacity: .8; transform: none; }
   #ui.is-menu .ship-option::before, #ui.is-menu .ship-option::after { display: none; }
-  #ui.is-menu .ship-option.active { border: 3px solid #53e5ef; opacity: 1; background: linear-gradient(155deg,rgba(12,50,70,.66),rgba(3,16,32,.46)); box-shadow: 0 0 8px #53e5ef,0 0 30px rgba(83,229,239,.4),inset 0 0 30px rgba(83,229,239,.12); }
+  #ui.is-menu .ship-option.active { border: 1px solid #53c8d4; opacity: 1; background: linear-gradient(155deg,rgba(12,50,70,.66),rgba(3,16,32,.46)); box-shadow: 0 0 8px #53e5ef,0 0 30px rgba(83,229,239,.4),inset 0 0 30px rgba(83,229,239,.12); }
   #ui.is-menu .ship-option.active > i { display: grid; position: absolute; top: 0; right: 0; width: 45px; height: 35px; place-items: center; clip-path: polygon(30% 0,100% 0,100% 100%,0 100%); color: #05202a; background: #53e5ef; font-size: 20px; }
   #ui.is-menu .ship-option-head, #ui.is-menu .ship-option .ship-role, #ui.is-menu .ship-option small { display: none; }
   #ui.is-menu .ship-option strong, #ui.is-menu .ship-option:not(.active) strong { margin-top: auto; color: #f2f7fc; font-size: clamp(21px,1.5vw,28px); letter-spacing: .1em; }
@@ -4770,12 +4736,6 @@ body { width: 100%; height: 100%; min-height: 100%; }
   stroke-linecap: round;
   stroke-linejoin: round;
 }
-#ui > .cinematic-menu .cinematic-menu__icon-button:hover,
-#ui > .cinematic-menu .cinematic-menu__icon-button:focus-visible {
-  border-color: #b8fbff;
-  color: #fff;
-  box-shadow: inset 0 0 0 1px rgba(229, 239, 248, .18), 0 0 20px rgba(83, 229, 239, .32);
-}
 
 #ui > .cinematic-menu .cinematic-menu__settings,
 #ui > .cinematic-menu .cinematic-menu__help {
@@ -4803,26 +4763,15 @@ body { width: 100%; height: 100%; min-height: 100%; }
   height: 1.5em;
   color: var(--cin-cyan);
 }
-#ui > .cinematic-menu .cinematic-menu__settings:hover,
-#ui > .cinematic-menu .cinematic-menu__settings:focus-within,
-#ui > .cinematic-menu .cinematic-menu__help:hover,
-#ui > .cinematic-menu .cinematic-menu__help:focus-visible {
-  border-color: #b8fbff;
-  color: #fff;
-  background: linear-gradient(110deg, rgba(12, 48, 66, .85), rgba(5, 21, 35, .58));
-  box-shadow: inset 0 0 0 1px rgba(229, 239, 248, .12), 0 0 24px rgba(83, 229, 239, .18);
-}
 #ui > .cinematic-menu .cinematic-menu__help > .cinematic-menu__button-icon { font-size: 1em; }
 
 #ui > .cinematic-menu .cinematic-menu__ship-selector .ship-option,
-#ui > .cinematic-menu .cinematic-menu__ship-selector .ship-option:hover,
-#ui > .cinematic-menu .cinematic-menu__ship-selector .ship-option:focus-visible,
 #ui > .cinematic-menu .cinematic-menu__ship-selector .ship-option.active {
   box-sizing: border-box;
-  min-height: clamp(174px, 18vh, 194px);
+  min-height: var(--menu-card-height, clamp(174px, 18vh, 194px));
   transform: none;
   clip-path: none;
-  border: 2px solid rgba(83, 229, 239, .48);
+  border: 1px solid rgba(83, 229, 239, .32);
   border-radius: 14px 4px;
   opacity: 1;
   transition: border-color .16s ease, background-color .16s ease, box-shadow .16s ease;
@@ -4833,26 +4782,12 @@ body { width: 100%; height: 100%; min-height: 100%; }
   opacity: .045;
   transition: opacity .16s ease;
 }
-#ui > .cinematic-menu .cinematic-menu__ship-selector .ship-option:hover::before,
 #ui > .cinematic-menu .cinematic-menu__ship-selector .ship-option.active::before { transform: none; opacity: .1; }
 #ui > .cinematic-menu .cinematic-menu__ship-selector .ship-option::after { display: none; }
-#ui > .cinematic-menu .cinematic-menu__ship-selector .ship-option:hover,
-#ui > .cinematic-menu .cinematic-menu__ship-selector .ship-option:focus-visible {
-  border-color: #8af5ff;
-  background-color: rgba(8, 37, 54, .72);
-  box-shadow: inset 0 0 0 2px rgba(83, 229, 239, .56), 0 0 22px rgba(83, 229, 239, .24);
-}
 #ui > .cinematic-menu .cinematic-menu__ship-selector .ship-option.active {
   border-color: #53e5ef;
   background-color: rgba(8, 44, 63, .66);
   box-shadow: inset 0 0 0 1px rgba(83, 229, 239, .5), 0 0 20px rgba(83, 229, 239, .28);
-}
-#ui > .cinematic-menu .cinematic-menu__ship-selector .ship-option.active:hover {
-  box-shadow: inset 0 0 0 2px rgba(83, 229, 239, .62), 0 0 24px rgba(83, 229, 239, .34);
-}
-#ui > .cinematic-menu .cinematic-menu__ship-selector .ship-option:focus-visible {
-  outline: 3px solid #ffcb70;
-  outline-offset: 3px;
 }
 #ui > .cinematic-menu .cinematic-menu__ship-selector .ship-option strong {
   font-size: var(--cin-menu-ship);
@@ -4939,9 +4874,7 @@ body { width: 100%; height: 100%; min-height: 100%; }
   #ui > .cinematic-menu .cinematic-menu__settings,
   #ui > .cinematic-menu .cinematic-menu__help { min-height: 48px; }
   #ui > .cinematic-menu .cinematic-menu__ship-selector .ship-option,
-  #ui > .cinematic-menu .cinematic-menu__ship-selector .ship-option:hover,
-  #ui > .cinematic-menu .cinematic-menu__ship-selector .ship-option:focus-visible,
-  #ui > .cinematic-menu .cinematic-menu__ship-selector .ship-option.active { min-height: 100px; }
+#ui > .cinematic-menu .cinematic-menu__ship-selector .ship-option.active { min-height: 100px; }
   #ui > .cinematic-menu .cinematic-menu__settings summary { min-height: 48px; }
   #ui.help-open .controls-help {
     align-items: center;
@@ -4963,7 +4896,7 @@ body { width: 100%; height: 100%; min-height: 100%; }
 }
 
 @media (max-width: 1100px) and (orientation: landscape) {
-  #ui > .cinematic-menu { overflow: hidden; }
+  #ui > .cinematic-menu { --menu-card-height: clamp(74px, 22vh, 96px); overflow: hidden; }
   #ui > .cinematic-menu .cinematic-menu__grid {
     position: absolute;
     inset: 0;
@@ -4971,13 +4904,13 @@ body { width: 100%; height: 100%; min-height: 100%; }
     grid-template-columns: minmax(0, .8fr) minmax(0, 1.2fr);
     grid-template-rows: minmax(0, 1fr);
     gap: 14px;
-    padding: calc(42px + env(safe-area-inset-top)) max(14px, env(safe-area-inset-right)) calc(8px + env(safe-area-inset-bottom)) max(14px, env(safe-area-inset-left));
+    padding: calc(64px + env(safe-area-inset-top)) max(14px, env(safe-area-inset-right)) calc(8px + env(safe-area-inset-bottom)) max(14px, env(safe-area-inset-left));
   }
   #ui > .cinematic-menu .cinematic-menu__hero-left {
     align-self: center;
     padding: 0;
   }
-  #ui > .cinematic-menu .cinematic-menu__brand-logo { width: min(100%, clamp(180px, 35vw, 300px)); }
+  #ui > .cinematic-menu .cinematic-menu__brand-logo { width: min(100%, clamp(180px, 35vw, 300px)); max-height: clamp(90px, calc(100dvh - 226px), 230px); object-fit: contain; }
   #ui > .cinematic-menu .cinematic-menu__mission-actions {
     width: min(100%, 360px);
     margin-top: 9px;
@@ -4995,6 +4928,15 @@ body { width: 100%; height: 100%; min-height: 100%; }
     font-size: clamp(11px, 2vw, 14px);
   }
   #ui > .cinematic-menu .cinematic-menu__settings summary { padding-inline: 12px; gap: 8px; }
+  #ui > .cinematic-menu .cinematic-menu__settings-body {
+    top: auto;
+    bottom: calc(100% + 8px);
+    width: min(420px, calc(100vw - env(safe-area-inset-left) - env(safe-area-inset-right) - 28px));
+    max-height: calc(100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom) - 148px);
+    overflow-y: auto;
+    scrollbar-width: thin;
+    scrollbar-color: #376879 #102638;
+  }
   #ui > .cinematic-menu .cinematic-menu__help { gap: 8px; padding-inline: 12px; }
   #ui > .cinematic-menu .cinematic-menu__hero-right {
     min-height: 0;
@@ -5004,9 +4946,7 @@ body { width: 100%; height: 100%; min-height: 100%; }
   }
   #ui > .cinematic-menu .cinematic-menu__ship-selector { gap: 8px; }
   #ui > .cinematic-menu .cinematic-menu__ship-selector .ship-option,
-  #ui > .cinematic-menu .cinematic-menu__ship-selector .ship-option:hover,
-  #ui > .cinematic-menu .cinematic-menu__ship-selector .ship-option:focus-visible,
-  #ui > .cinematic-menu .cinematic-menu__ship-selector .ship-option.active { min-height: clamp(74px, 22vh, 96px); padding: 5px; }
+#ui > .cinematic-menu .cinematic-menu__ship-selector .ship-option.active { min-height: clamp(74px, 22vh, 96px); padding: 5px; }
   #ui > .cinematic-menu .cinematic-menu__ship-thumbnail { inset: 3px 4px 23px; }
   #ui > .cinematic-menu .cinematic-menu__ship-thumbnail img { height: min(68px, 17vh); }
   #ui > .cinematic-menu .cinematic-menu__ship-selector .ship-option strong { font-size: clamp(10px, 2.2vw, 14px); }
@@ -5038,11 +4978,6 @@ body { width: 100%; height: 100%; min-height: 100%; }
   border: 1px solid #ffe7a2;
   box-shadow: inset 0 1px 0 rgba(255,255,255,.75), inset 0 -4px 0 rgba(126,62,2,.28), 0 8px 24px rgba(4,8,14,.36), 0 0 22px rgba(255,184,77,.2);
   transition: filter .16s ease, box-shadow .16s ease;
-}
-#ui > .cinematic-menu .cinematic-menu__start:hover,
-#ui > .cinematic-menu .cinematic-menu__start:focus-visible {
-  filter: brightness(1.08);
-  box-shadow: inset 0 1px 0 rgba(255,255,255,.82), inset 0 -4px 0 rgba(126,62,2,.25), 0 8px 26px rgba(4,8,14,.4), 0 0 28px rgba(255,184,77,.32);
 }
 #ui > .cinematic-menu .cinematic-menu__start b { flex: 0 0 auto; margin-left: 24px; }
 
@@ -5109,6 +5044,7 @@ body { width: 100%; height: 100%; min-height: 100%; }
 #ui.help-open .controls-help-panel .help-invert-y > input { position: absolute; }
 
 #ui.in-flight.pause-open #pause.centered {
+  z-index: 35;
   justify-content: center;
   overflow: hidden;
   padding: max(18px, env(safe-area-inset-top)) max(18px, env(safe-area-inset-right)) max(18px, env(safe-area-inset-bottom)) max(18px, env(safe-area-inset-left));
@@ -5166,7 +5102,8 @@ body { width: 100%; height: 100%; min-height: 100%; }
   letter-spacing: .06em;
   text-align: left;
 }
-.cinematic-primary:hover, .cinematic-primary:focus-visible { filter: brightness(1.08); box-shadow: inset 0 1px 0 rgba(255,255,255,.75), inset 0 -3px 0 rgba(126,62,2,.18), 0 10px 28px rgba(0,0,0,.28), 0 0 18px rgba(255,184,77,.2); }
+.cinematic-primary:where(:not(#resume)):hover,
+.cinematic-primary:where(:not(#resume)):focus-visible { filter: brightness(1.08); box-shadow: inset 0 1px 0 rgba(255,255,255,.75), inset 0 -3px 0 rgba(126,62,2,.18), 0 10px 28px rgba(0,0,0,.28), 0 0 18px rgba(255,184,77,.2); }
 .cinematic-primary span { font-size: 1.35em; line-height: 1; }
 .pause-customization { margin: 0; padding: 0; border: 0; background: transparent; }
 .pause-customization-heading { margin: 0 0 9px; color: #b4c7d5; font-size: clamp(12px, .82vw, 15px); font-weight: 700; letter-spacing: .12em; text-transform: uppercase; }
@@ -5207,7 +5144,8 @@ body { width: 100%; height: 100%; min-height: 100%; }
 .pause-locale button { color: #b4c7d5; font-size: 13px; }
 .pause-locale button.active { color: #53e5ef; }
 .restart-link { border: 0; padding: 8px 2px; color: #e48b7d; background: transparent; font-size: 12px; text-decoration: underline; text-decoration-color: rgba(228,139,125,.46); text-underline-offset: 4px; }
-.restart-link:hover, .restart-link:focus-visible { color: #ffb3a3; text-decoration-color: currentColor; }
+.restart-link:where(:not(#restart-pause)):hover,
+.restart-link:where(:not(#restart-pause)):focus-visible { color: #ffb3a3; text-decoration-color: currentColor; }
 
 .cinematic-result { background: linear-gradient(90deg, rgba(4,10,20,.58), rgba(3,9,18,.18) 72%, rgba(3,9,18,.3)); }
 .cinematic-result__panel {
@@ -5227,11 +5165,6 @@ body { width: 100%; height: 100%; min-height: 100%; }
 .cinematic-result #result-stats { margin: 0; color: #f0dfc4; font-size: clamp(16px, 1.35vw, 23px); letter-spacing: .1em; }
 .cinematic-result .cinematic-primary { width: min(440px, 100%); margin-top: 26px; }
 .cinematic-result:not(:has(#result-label)) { color: white; }
-#ui.in-flight #intro.centered { background: linear-gradient(90deg, rgba(3,10,20,.82), rgba(3,10,20,.2) 78%, rgba(3,10,20,.24)); }
-#intro .eyebrow { color: #53e5ef; font-size: clamp(13px, 1.15vw, 19px); letter-spacing: .2em; }
-#intro h2 { max-width: min(1000px, 90vw); margin: 18px 0; color: #f4f7fa; font: 700 clamp(46px, 6vw, 96px)/.98 'Barlow Condensed', sans-serif; letter-spacing: .015em; text-shadow: 0 0 28px rgba(83,229,239,.14), 0 6px 24px rgba(0,0,0,.56); }
-#intro p { max-width: min(720px, 86vw); margin-bottom: 24px; color: #d6e2eb; font-size: clamp(15px, 1.2vw, 21px); line-height: 1.7; text-shadow: 0 2px 12px rgba(0,0,0,.65); }
-#intro #countdown { margin: 0 0 8px; color: #ffcf72; font: 800 clamp(88px, 10vw, 160px)/.86 'Barlow Condensed', sans-serif; text-shadow: 0 0 24px rgba(255,184,77,.46), 0 6px 24px rgba(0,0,0,.58); animation: cinematic-countdown .88s ease-out both; }
 @keyframes cinematic-countdown { from { opacity: .4; transform: scale(1.16); } to { opacity: 1; transform: scale(1); } }
 
 @media (max-width: 700px) {
@@ -5259,8 +5192,6 @@ body { width: 100%; height: 100%; min-height: 100%; }
   .cinematic-result__panel { width: calc(100vw - 28px); padding: 22px 18px; }
   .cinematic-result #result-title { font-size: clamp(40px, 12vw, 58px); }
   .cinematic-result .cinematic-primary { margin-top: 18px; }
-  #intro h2 { font-size: clamp(40px, 11vw, 62px); }
-  #intro p { font-size: 14px; }
 }
 
 @media (max-height: 700px) and (pointer: coarse) {
@@ -5425,29 +5356,6 @@ body { width: 100%; height: 100%; min-height: 100%; }
   font-size: clamp(28px, 2.5vw, 42px);
   line-height: 1;
 }
-#ui > .cinematic-menu .cinematic-menu__start:hover::after,
-#ui > .cinematic-menu .cinematic-menu__start:focus-visible::after {
-  background: linear-gradient(180deg, #fff1bf 0%, #ffd56f 34%, #ffb52b 68%, #ed8709 100%);
-  filter: saturate(1.12) brightness(1.08);
-}
-#ui > .cinematic-menu .cinematic-menu__start:hover,
-#ui > .cinematic-menu .cinematic-menu__start:focus-visible {
-  filter: drop-shadow(0 0 5px rgba(255,214,112,.85)) drop-shadow(0 0 18px rgba(255,155,24,.72)) drop-shadow(0 8px 13px rgba(0,0,0,.35));
-}
-#ui > .cinematic-menu .cinematic-menu__start:hover::before,
-#ui > .cinematic-menu .cinematic-menu__start:focus-visible::before {
-  background: linear-gradient(145deg, #fff9dc 0%, #e89a34 14%, #fff0b2 25%, #fff0c2 50%, #cf7d20 82%, #fff5ce 100%);
-}
-#ui > .cinematic-menu .cinematic-menu__start:active {
-  filter: drop-shadow(0 0 8px rgba(255,194,62,.82)) drop-shadow(0 3px 6px rgba(0,0,0,.3));
-}
-#ui > .cinematic-menu .cinematic-menu__start:active::after {
-  background: linear-gradient(180deg, #ffd778 0%, #f6a51f 50%, #da7105 100%);
-}
-#ui > .cinematic-menu .cinematic-menu__start:focus-visible {
-  outline: 3px solid #fff2c2;
-  outline-offset: 5px;
-}
 
 /* V5.3: the paper menu receives its own illustrated space composition. The
    Babylon canvas stays transparent, so the selected ship remains live and
@@ -5546,14 +5454,6 @@ body.cinematic-menu-background #game { background: transparent; }
 
 /* A clipped drop-shadow follows every bevel and gives the hover state a
    visible external gold keyline without affecting layout or hit dimensions. */
-#ui > .cinematic-menu .cinematic-menu__start:hover,
-#ui > .cinematic-menu .cinematic-menu__start:focus-visible {
-  filter:
-    drop-shadow(0 0 1px #fff0b0)
-    drop-shadow(0 0 7px rgba(255, 218, 123, .95))
-    drop-shadow(0 0 25px rgba(255, 156, 23, .88))
-    drop-shadow(0 8px 13px rgba(0, 0, 0, .35));
-}
 
 /* Final V5.3 cascade guard for legacy details/summary rules. */
 #ui > .cinematic-menu .cinematic-menu__settings > summary {
@@ -5619,8 +5519,6 @@ body.cinematic-menu-background #game { background: transparent; }
   transition: color .16s ease, background-color .16s ease, border-color .16s ease, box-shadow .16s ease;
 }
 #ui .locale-toggle button[data-locale="pt-BR"] { min-width: 68px; }
-#ui .locale-toggle button:hover,
-#ui .locale-toggle button:focus-visible { color: #eefcff; background: rgba(83, 229, 239, .12); border-color: rgba(157, 234, 241, .82); }
 #ui .locale-toggle button.active { color: #061521; background: #9deaf1; border-color: #d9fbff; box-shadow: 0 0 12px rgba(83, 229, 239, .28); }
 
 #ui.in-flight .controls-help-heading,
@@ -5702,16 +5600,6 @@ body.cinematic-menu-background #game { background: transparent; }
 #ui.is-menu:not(.draft-visual) > .cinematic-menu .cinematic-menu__help .cinematic-menu__button-label {
   color: #f2f7fc !important;
 }
-#ui.is-menu:not(.draft-visual) > .cinematic-menu .cinematic-menu__settings:hover,
-#ui.is-menu:not(.draft-visual) > .cinematic-menu .cinematic-menu__settings:focus-within,
-#ui.is-menu:not(.draft-visual) > .cinematic-menu .cinematic-menu__help:hover,
-#ui.is-menu:not(.draft-visual) > .cinematic-menu .cinematic-menu__help:focus-visible,
-#ui.is-menu:not(.draft-visual) > .cinematic-menu .cinematic-menu__settings:hover .cinematic-menu__button-label,
-#ui.is-menu:not(.draft-visual) > .cinematic-menu .cinematic-menu__help:hover .cinematic-menu__button-label,
-#ui.is-menu:not(.draft-visual) > .cinematic-menu .cinematic-menu__settings:focus-within .cinematic-menu__button-label,
-#ui.is-menu:not(.draft-visual) > .cinematic-menu .cinematic-menu__help:focus-visible .cinematic-menu__button-label {
-  color: #ffffff !important;
-}
 
 #ui.is-menu:not(.draft-visual) .locale-toggle button.active {
   color: #061521 !important;
@@ -5728,18 +5616,8 @@ body.cinematic-menu-background #game { background: transparent; }
   line-height: 1.2;
   letter-spacing: .075em;
 }
-#ui > .cinematic-menu .cinematic-menu__settings:hover,
-#ui > .cinematic-menu .cinematic-menu__settings:focus-visible,
-#ui > .cinematic-menu .cinematic-menu__help:hover,
-#ui > .cinematic-menu .cinematic-menu__help:focus-visible,
-#ui .restart-link:hover,
-#ui .restart-link:focus-visible,
-#ui .cinematic-icon-action:hover,
-#ui .cinematic-icon-action:focus-visible,
-#ui .controls-help-heading > button:hover,
-#ui .controls-help-heading > button:focus-visible,
-#ui .cinematic-menu__icon-button:hover,
-#ui .cinematic-menu__icon-button:focus-visible {
+#ui .restart-link:where(:not(#restart-pause)):hover,
+#ui .restart-link:where(:not(#restart-pause)):focus-visible {
   transform: none;
 }
 #ui .restart-link {
@@ -5771,9 +5649,9 @@ body.cinematic-menu-background #game { background: transparent; }
   text-decoration: none !important;
 }
 #ui .restart-link > span { color: #ffc18b; font-size: 20px; line-height: 1; }
-#ui .restart-link:hover,
-#ui .restart-link:focus-visible { border-color: #ffd0a5; background: rgba(127, 57, 40, .82); box-shadow: 0 0 18px rgba(227, 131, 83, .18); }
-#ui .restart-link:active { background: rgba(76, 34, 30, .9); box-shadow: inset 0 2px 7px rgba(0, 0, 0, .28); }
+#ui .restart-link:where(:not(#restart-pause)):hover,
+#ui .restart-link:where(:not(#restart-pause)):focus-visible { border-color: #ffd0a5; background: rgba(127, 57, 40, .82); box-shadow: 0 0 18px rgba(227, 131, 83, .18); }
+#ui .restart-link:where(:not(#restart-pause)):active { background: rgba(76, 34, 30, .9); box-shadow: inset 0 2px 7px rgba(0, 0, 0, .28); }
 #ui .cinematic-menu__icon-button,
 #ui .cinematic-icon-action,
 #ui .controls-help-heading > button.controls-help-fullscreen,
@@ -5794,32 +5672,21 @@ body.cinematic-menu-background #game { background: transparent; }
   padding: 0;
   transition: color .16s ease, border-color .16s ease, background .16s ease, box-shadow .16s ease;
 }
-#ui .cinematic-menu__icon-button:hover,
-#ui .cinematic-menu__icon-button:focus-visible,
-#ui .cinematic-icon-action:hover,
-#ui .cinematic-icon-action:focus-visible,
-#ui .controls-help-heading > button:hover,
-#ui .controls-help-heading > button:focus-visible,
 #ui #fullscreen-hint-close:hover,
 #ui #fullscreen-hint-close:focus-visible { color: #fff; background: rgba(20, 54, 73, .96); border-color: #d3f8ff; box-shadow: 0 0 16px rgba(83, 229, 239, .2); }
-#ui .cinematic-menu__icon-button:active,
-#ui .cinematic-icon-action:active,
-#ui .controls-help-heading > button:active { background: rgba(4, 13, 24, .98); }
 #ui .cinematic-menu__icon-button svg,
 #ui .cinematic-icon-action svg,
 #ui .controls-help-heading > button svg { width: 20px; height: 20px; }
 #ui .locale-toggle { gap: 5px; }
 #ui .locale-toggle button { min-height: 32px; min-width: 42px; font-size: 10px; font-weight: 600; line-height: 1; letter-spacing: .07em; }
-#ui .locale-toggle button:hover,
-#ui .locale-toggle button:focus-visible,
 #ui .locale-toggle button.active { transform: none; }
 #ui > .cinematic-menu .cinematic-menu__settings,
 #ui > .cinematic-menu .cinematic-menu__help,
 #ui > .cinematic-menu .cinematic-menu__settings .cinematic-menu__button-label,
 #ui > .cinematic-menu .cinematic-menu__help .cinematic-menu__button-label { font-size: calc(var(--cin-menu-control) * 1.08); }
 #ui #controls-help-fullscreen .fullscreen-glyph,
-#ui #controls-help-fullscreen .fullscreen-glyph svg { color: #fff !important; }
-#ui #controls-help-fullscreen .fullscreen-glyph svg { fill: none !important; stroke: #fff !important; stroke-width: 2.2; }
+#ui #controls-help-fullscreen .fullscreen-glyph svg { color: inherit !important; }
+#ui #controls-help-fullscreen .fullscreen-glyph svg { fill: none !important; stroke: currentColor !important; stroke-width: 2.2; }
 @media (max-width: 700px) {
   #ui .cinematic-menu__icon-button,
   #ui .cinematic-icon-action,
@@ -5898,7 +5765,7 @@ body.cinematic-menu-background #game { background: transparent; }
   box-shadow: 0 0 18px rgba(238, 174, 108, .13), inset 0 0 0 5px rgba(255, 237, 204, .09);
   display: grid; align-content: center; justify-items: center; gap: 1px;
 }
-#ui.touch-enabled.in-flight .touch-fire > span { font-size: 24px; line-height: 1; }
+#ui.touch-enabled.in-flight .touch-fire > .touch-weapon-glyph { font-size: 24px; line-height: 1; }
 #ui.touch-enabled.in-flight .touch-fire small,
 #ui.touch-enabled.in-flight .touch-special-weapons small,
 #ui.touch-enabled.in-flight .touch-actions small { display: block; font: 700 9px/1.1 var(--font-ui, Arial, sans-serif); letter-spacing: .035em; white-space: nowrap; }
@@ -5915,7 +5782,7 @@ body.cinematic-menu-background #game { background: transparent; }
   color: #e2f6ff; background: linear-gradient(145deg, rgba(30, 72, 96, .92), rgba(7, 20, 37, .94));
   pointer-events: auto;
 }
-#ui.touch-enabled.in-flight .touch-special-weapons .touch-action > span { font-size: 21px; line-height: 1; }
+#ui.touch-enabled.in-flight .touch-special-weapons .touch-action > .touch-weapon-glyph { font-size: 21px; line-height: 1; }
 #ui.touch-enabled.in-flight .touch-special-weapons .touch-action.locked { color: #aab7c2; border-color: rgba(155, 167, 179, .38); background: rgba(21, 29, 39, .9); }
 #ui.touch-enabled.in-flight .touch-special-weapons .touch-action.recharging { border-color: rgba(170, 221, 238, .9); box-shadow: 0 0 12px rgba(128, 215, 238, .2); }
 #ui.touch-enabled.in-flight .touch-special-weapons .touch-action.ready { border-color: rgba(153, 235, 212, .8); }
@@ -6171,18 +6038,31 @@ body.cinematic-menu-background #game { background: transparent; }
 #ui.touch-enabled.in-flight .touch-joystick { left: max(18px, env(safe-area-inset-left)); bottom: calc(20px + env(safe-area-inset-bottom)); width: clamp(104px, 21vw, 132px); height: clamp(104px, 21vw, 132px); border: 1px solid rgba(185,231,236,.52); border-radius: 50%; background: radial-gradient(circle,rgba(127,206,219,.12),rgba(5,17,31,.5)); box-shadow: inset 0 0 0 9px rgba(205,238,242,.035),0 5px 20px rgba(0,0,0,.24); }
 #ui.touch-enabled.in-flight .touch-joystick > span { position:absolute; top:50%; left:50%; width:44px; height:44px; margin:-22px; border:1px solid rgba(228,247,250,.88); border-radius:50%; background:rgba(172,222,232,.32); pointer-events:none; }
 #ui.touch-enabled.in-flight .touch-fire { right:max(18px,env(safe-area-inset-right)); bottom:calc(18px + env(safe-area-inset-bottom)); width:82px; height:82px; padding:0; border:1px solid rgba(255,218,170,.76); border-radius:50%; color:#fff4df; background:radial-gradient(circle,rgba(221,154,87,.58),rgba(49,26,24,.88)); display:grid; align-content:center; justify-items:center; gap:1px; }
-#ui.touch-enabled.in-flight .touch-fire > span { font-size:24px; line-height:1; }
+#ui.touch-enabled.in-flight .touch-fire > .touch-weapon-glyph { grid-row: 1; font-size: 24px; line-height: 24px; }
+#ui.touch-enabled.in-flight .touch-fire small { grid-row: 2; margin: 0; }
 #ui.touch-enabled.in-flight .touch-fire small,
 #ui.touch-enabled.in-flight .touch-special-weapons small,
 #ui.touch-enabled.in-flight .touch-actions small { display:block; font:700 9px/1.1 var(--font-ui,Arial,sans-serif); letter-spacing:.035em; white-space:nowrap; }
 #ui.touch-enabled.in-flight .touch-weapon-state { max-width:100%; overflow:hidden; color:#c9eee5; font:700 7px/1.1 var(--font-ui,Arial,sans-serif); font-style:normal; text-overflow:ellipsis; white-space:nowrap; }
 #ui.touch-enabled.in-flight .touch-special-weapons { position:absolute; right:max(110px,calc(env(safe-area-inset-right) + 110px)); bottom:calc(20px + env(safe-area-inset-bottom)); display:flex; gap:8px; pointer-events:none; }
-#ui.touch-enabled.in-flight .touch-special-weapons .touch-action { position:relative; width:68px; height:68px; padding:5px 3px 7px; display:grid; align-content:center; justify-items:center; gap:2px; border:1px solid rgba(137,203,230,.58); border-radius:18px; color:#e2f6ff; background:linear-gradient(145deg,rgba(30,72,96,.92),rgba(7,20,37,.94)); pointer-events:auto; }
-#ui.touch-enabled.in-flight .touch-special-weapons .touch-action > span { font-size:21px; line-height:1; }
+#ui.touch-enabled.in-flight .touch-special-weapons .touch-action {
+  position: relative; box-sizing: border-box; width: 65.6px; height: 65.6px;
+  padding: 7px 4px; display: grid; grid-template-rows: 20px 10px 12px;
+  align-content: center; justify-items: center; gap: 1px;
+  border: 1px solid var(--touch-weapon-color); border-radius: 50%;
+  color: #eef6fa; background: radial-gradient(circle, rgba(28, 101, 119, .64), rgba(7, 23, 37, .9));
+  pointer-events: auto; transition: border-color 140ms ease, box-shadow 140ms ease;
+}
+#ui.touch-enabled.in-flight .touch-special-weapons .touch-burst {
+  background: radial-gradient(circle, rgba(104, 66, 145, .64), rgba(24, 16, 42, .9));
+}
+#ui.touch-enabled.in-flight .touch-special-weapons .touch-action > .touch-weapon-glyph { grid-row: 1; font-size: 20px; line-height: 20px; color: var(--touch-weapon-color); }
+#ui.touch-enabled.in-flight .touch-special-weapons small { grid-row: 2; margin: 0; font: 700 8px/10px var(--font-ui, Arial, sans-serif); letter-spacing: .02em; }
 #ui.touch-enabled.in-flight .touch-special-weapons .touch-action.locked { color:#aab7c2; border-color:rgba(155,167,179,.38); background:rgba(21,29,39,.9); }
-#ui.touch-enabled.in-flight .touch-special-weapons .touch-lock { position:absolute; top:4px; right:5px; z-index:1; font-size:8px; line-height:1; }
-#ui.touch-enabled.in-flight .touch-special-weapons .touch-action.recharging { border-color:rgba(170,221,238,.9); box-shadow:0 0 12px rgba(128,215,238,.2); }
-#ui.touch-enabled.in-flight .touch-special-weapons .touch-action.ready { border-color:rgba(153,235,212,.8); }
+#ui.touch-enabled.in-flight .touch-special-weapons .touch-lock { position: absolute; top: 7px; right: 9px; z-index: 1; width: 10px; height: 10px; line-height: 10px; }
+#ui.touch-enabled.in-flight .touch-special-weapons .touch-lock svg { width: 10px; height: 10px; }
+#ui.touch-enabled.in-flight .touch-special-weapons .touch-action.recharging { border-color: var(--touch-weapon-color); }
+#ui.touch-enabled.in-flight .touch-special-weapons .touch-action.ready { border-color: var(--touch-weapon-color); }
 #ui.touch-enabled.in-flight .touch-cooldown { position:absolute; height:3px; left:7px; right:7px; bottom:4px; overflow:hidden; border-radius:2px; background:rgba(225,240,245,.2); }
 #ui.touch-enabled.in-flight .touch-cooldown b { display:block; height:100%; width:0; background:#c9f6eb; }
 #ui.touch-enabled.in-flight .touch-actions { position:absolute; left:auto !important; right:max(18px,env(safe-area-inset-right)) !important; bottom:calc(122px + env(safe-area-inset-bottom)); width:148px; display:grid; grid-template-columns:repeat(3,46px); gap:6px; pointer-events:none; }
@@ -6199,11 +6079,473 @@ body.cinematic-menu-background #game { background: transparent; }
 #ui.touch-enabled.in-flight .mission-block p,
 #ui.touch-enabled.in-flight .navigation-status,
 #ui.touch-enabled.in-flight #target-info { display:none !important; }
+
+/* Minimal weapon states: status words remain available to assistive
+   technology, while the gameplay surface communicates state visually. */
+#ui.in-flight .weapon { position: relative; }
+#ui.in-flight .weapon-status,
+#ui.in-flight .touch-weapon-state {
+  position: absolute !important;
+  width: 1px !important;
+  height: 1px !important;
+  padding: 0 !important;
+  margin: -1px !important;
+  overflow: hidden !important;
+  clip: rect(0 0 0 0) !important;
+  clip-path: inset(50%) !important;
+  white-space: nowrap !important;
+  border: 0 !important;
+}
+#ui.in-flight .weapon-line {
+  grid-template-columns: auto minmax(0, 1fr) auto auto;
+  grid-template-areas: 'key name lock countdown';
+  padding-right: 22px;
+}
+#ui.in-flight .weapon-countdown {
+  grid-area: countdown;
+  min-width: 26px;
+  color: #d7f7f3;
+  font: 700 8px/1 var(--font-ui, Arial, sans-serif);
+  letter-spacing: .02em;
+  text-align: right;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+#ui.in-flight .weapon-progress {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  width: 14px;
+  height: 14px;
+  padding: 2px;
+  overflow: visible;
+  border: 1px solid rgba(184, 224, 229, .24);
+  border-radius: 50%;
+  box-sizing: border-box;
+  background: conic-gradient(#9cebdc 0 var(--weapon-progress, 100%), rgba(149, 178, 188, .18) var(--weapon-progress, 100%) 100%);
+}
+#ui.in-flight .weapon-progress::after {
+  content: '';
+  display: block;
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  background: rgba(5, 16, 28, .88);
+}
+#ui.in-flight .weapon-progress > i { display: none; }
+#ui.in-flight .weapon.locked { opacity: .58; filter: saturate(.25); }
+#ui.in-flight .weapon.locked .weapon-progress {
+  background: conic-gradient(#a7b5c2 0 var(--weapon-progress, 100%), rgba(149, 163, 174, .14) var(--weapon-progress, 100%) 100%);
+}
+#ui.in-flight .weapon.recharging .weapon-progress {
+  background: conic-gradient(#82d5e8 0 var(--weapon-progress, 100%), rgba(149, 178, 188, .18) var(--weapon-progress, 100%) 100%);
+}
+#ui.in-flight .weapon.ready .weapon-progress {
+  background: conic-gradient(#a9f1d8 0 100%, rgba(149, 178, 188, .18) 100% 100%);
+}
+#ui.in-flight .weapon.ready .weapon-name { color: #d7fff2; }
+#ui.in-flight .weapon.locked .weapon-name { color: #b8c2ca; }
+#ui.in-flight .weapon.recharging .weapon-name { color: #c7f2ff; }
+
+/* Touch-only weapon surfaces: the input targets and layout anchors stay intact. */
+#ui.touch-enabled.in-flight .touch-weapon {
+  --touch-weapon-color: #e4bd78;
+  position: relative; isolation: isolate;
+}
+#ui.touch-enabled.in-flight .touch-plasma { --touch-weapon-color: #72dce8; }
+#ui.touch-enabled.in-flight .touch-burst { --touch-weapon-color: #c6a2f2; }
+#ui.touch-enabled.in-flight .touch-weapon > .touch-weapon-countdown {
+  position: static; grid-row: 3; z-index: 1;
+  display: block; min-height: 12px; color: #eef6fa;
+  font: 700 10px/12px var(--font-ui, Arial, sans-serif);
+  font-variant-numeric: tabular-nums; text-align: center;
+  white-space: nowrap; pointer-events: none;
+}
+#ui.touch-enabled.in-flight .touch-state-ring {
+  position: absolute; inset: 2px; width: auto; height: auto;
+  padding: 0; border: 0; border-radius: 50%; pointer-events: none;
+  background: conic-gradient(var(--touch-weapon-color) 0 var(--weapon-progress, 100%), rgba(225, 240, 245, .12) 0);
+  mask: radial-gradient(farthest-side, transparent calc(100% - 2px), #000 0);
+  -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - 2px), #000 0);
+}
+#ui.touch-enabled.in-flight .touch-state-ring::after,
+#ui.touch-enabled.in-flight .touch-state-ring b { display: none; }
+#ui.touch-enabled.in-flight .touch-weapon.locked {
+  --touch-weapon-color: #8e9eaf; opacity: .82; filter: saturate(.25);
+}
+#ui.touch-enabled.in-flight .touch-weapon:not(.locked):active {
+  box-shadow: inset 0 0 14px var(--touch-weapon-color);
+  border-color: var(--touch-weapon-color);
+}
+
+@media (max-width: 700px) {
+  #ui.in-flight .weapons .weapon-line {
+    grid-template-columns: auto minmax(0, 1fr) auto auto;
+    grid-template-areas: 'key name lock countdown';
+    padding-right: 19px;
+  }
+  #ui.in-flight .weapons .weapon-countdown { min-width: 22px; font-size: 7px; }
+  #ui.in-flight .weapons .weapon-progress { top: 5px; right: 5px; width: 12px; height: 12px; }
+}
+
+/* Cinematic boot surface. It remains HTML/CSS only until the 3D engine is
+   ready, so the loading view cannot compete with scene construction. */
+.stellar-splash {
+  isolation: isolate;
+  background-position: center;
+  background-size: cover;
+  background-repeat: no-repeat;
+}
+.stellar-splash::before,
+.stellar-splash::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.stellar-splash::before {
+  z-index: -1;
+  background:
+    radial-gradient(ellipse at 50% 46%, rgba(90, 189, 211, .11), transparent 28%),
+    radial-gradient(ellipse at 72% 82%, rgba(4, 12, 25, .08), rgba(3, 8, 18, .68) 72%);
+}
+.stellar-splash::after {
+  z-index: 0;
+  border: 1px solid rgba(141, 215, 226, .08);
+  box-shadow: inset 0 0 110px rgba(1, 6, 15, .52);
+}
+.stellar-splash__content { gap: 16px; padding: max(28px, env(safe-area-inset-top)) max(28px, env(safe-area-inset-right)) max(28px, env(safe-area-inset-bottom)) max(28px, env(safe-area-inset-left)); }
+.stellar-splash__logo { display: block; filter: drop-shadow(0 14px 32px rgba(0, 0, 0, .35)); }
+.stellar-splash__status { text-transform: none; }
+.stellar-splash__track { box-shadow: 0 0 14px rgba(83, 229, 239, .12); }
+.stellar-splash__bar { will-change: transform; }
+@media (max-width: 700px) {
+  .stellar-splash__content { width: min(94vw, 540px); gap: 13px; padding-inline: 20px; }
+  .stellar-splash__logo { width: min(78vw, 420px); max-height: 34vh; }
+  .stellar-splash__status { font-size: 13px; letter-spacing: .04em; }
+  .stellar-splash__track { width: min(290px, 72vw); }
+}
+@media (orientation: landscape) and (max-height: 500px) {
+  .stellar-splash__content { gap: 9px; }
+  .stellar-splash__logo { width: min(42vw, 340px); max-height: 29vh; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .stellar-splash__bar { animation: none; width: 62%; }
+}
+
+/* Shared orbital panel material. Static gradients and borders keep the
+   treatment readable over the 3D scene without backdrop-filter cost. */
+:root {
+  --panel-petroleum: rgba(8, 26, 42, .94);
+  --panel-petroleum-deep: rgba(5, 17, 31, .97);
+  --panel-line: rgba(114, 220, 232, .46);
+  --panel-line-soft: rgba(159, 222, 229, .2);
+  --panel-highlight: rgba(225, 246, 247, .08);
+  --panel-shadow: 0 18px 48px rgba(0, 0, 0, .42), 0 0 28px rgba(49, 176, 196, .08);
+}
+#ui .controls-help-panel,
+#ui .cinematic-overlay-panel,
+#ui .cinematic-result__panel,
+#ui .mission-config-body,
+#ui > .cinematic-menu .cinematic-menu__settings-body,
+#ui > .cinematic-menu .launch-panel,
+#ui > .cinematic-menu .ship-picker,
+#ui #toast,
+#ui #boss-info,
+#ui .runtime-recovery,
+#ui .session-diagnostics,
+#ui .renderer-diagnostics,
+#ui .fullscreen-hint,
+#ui .orientation-hint {
+  border: 1px solid var(--panel-line);
+  border-radius: 14px 5px;
+  background: linear-gradient(145deg, var(--panel-petroleum), var(--panel-petroleum-deep));
+  box-shadow: var(--panel-shadow), inset 0 1px 0 var(--panel-highlight);
+  backdrop-filter: none;
+}
+#ui .controls-help-panel::before,
+#ui .cinematic-overlay-panel::before,
+#ui .cinematic-result__panel::before,
+#ui > .cinematic-menu .launch-panel::before,
+#ui > .cinematic-menu .ship-picker::before {
+  content: '';
+  position: absolute;
+  inset: 7px;
+  border: 1px solid var(--panel-line-soft);
+  border-radius: 9px 3px;
+  pointer-events: none;
+  opacity: .48;
+}
+#ui .controls-help-panel,
+#ui .cinematic-overlay-panel,
+#ui .cinematic-result__panel,
+#ui > .cinematic-menu .launch-panel,
+#ui > .cinematic-menu .ship-picker { position: relative; }
+#ui .controls-help-panel > *,
+#ui .cinematic-overlay-panel > *,
+#ui .cinematic-result__panel > *,
+#ui > .cinematic-menu .launch-panel > *,
+#ui > .cinematic-menu .ship-picker > * { position: relative; z-index: 1; }
+#ui .mission-config-body,
+#ui > .cinematic-menu .cinematic-menu__settings-body { border-radius: 10px 3px; }
+#ui #toast,
+#ui #boss-info { border-color: var(--panel-line-soft); border-radius: 10px 3px; }
+#ui #toast { background: linear-gradient(90deg, rgba(5, 17, 31, .12), rgba(8, 26, 42, .94), rgba(5, 17, 31, .12)); }
+#ui .runtime-recovery,
+#ui .session-diagnostics,
+#ui .renderer-diagnostics,
+#ui .fullscreen-hint,
+#ui .orientation-hint { border-radius: 10px 3px; }
+#ui.in-flight.pause-open #pause.centered,
+#ui.help-open .controls-help { backdrop-filter: none; }
+
+/* Menu secondary actions inherit the approved START MISSION geometry and
+   metallic layering. Their cooler face keeps them subordinate without making
+   them look like unrelated utility links. */
+#ui > .cinematic-menu .cinematic-menu__settings,
+#ui > .cinematic-menu .cinematic-menu__help {
+  min-height: 56px;
+  width: min(100%, 360px);
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  color: var(--ui-silver);
+  background: transparent;
+  box-shadow: none;
+  font: 700 clamp(14px, 1vw, 17px)/1 var(--ui-font);
+  letter-spacing: .09em;
+  text-transform: uppercase;
+}
+#ui > .cinematic-menu .cinematic-menu__settings > summary,
+#ui > .cinematic-menu .cinematic-menu__help {
+  position: relative;
+  isolation: isolate;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: flex-start;
+  gap: 12px;
+  width: 100%;
+  min-height: 56px;
+  padding: 0 clamp(28px, 2.4vw, 42px);
+  border: 0;
+  border-radius: 0;
+  color: var(--ui-silver);
+  background: transparent;
+  clip-path: polygon(3.2% 0, 94% 0, 100% 18%, 100% 82%, 94% 100%, 3.2% 100%, 0 82%, 0 18%);
+  box-shadow: none;
+  font: inherit;
+  line-height: 1;
+  text-transform: inherit;
+  overflow: visible;
+}
+#ui > .cinematic-menu .cinematic-menu__settings > summary::before,
+#ui > .cinematic-menu .cinematic-menu__settings > summary::after,
+#ui > .cinematic-menu .cinematic-menu__help::before,
+#ui > .cinematic-menu .cinematic-menu__help::after {
+  content: '';
+  position: absolute;
+  pointer-events: none;
+  z-index: -1;
+  clip-path: polygon(3.2% 0, 94% 0, 100% 18%, 100% 82%, 94% 100%, 3.2% 100%, 0 82%, 0 18%);
+}
+#ui > .cinematic-menu .cinematic-menu__settings > summary::before,
+#ui > .cinematic-menu .cinematic-menu__help::before {
+  inset: 0;
+  background: linear-gradient(145deg, rgba(226, 238, 243, .38), rgba(35, 107, 128, .76) 22%, rgba(16, 38, 56, .98) 82%);
+  box-shadow: inset 0 0 0 1px rgba(226, 238, 243, .2);
+}
+#ui > .cinematic-menu .cinematic-menu__settings > summary::after,
+#ui > .cinematic-menu .cinematic-menu__help::after {
+  inset: 4px;
+  background: linear-gradient(180deg, rgba(35, 107, 128, .92), rgba(10, 29, 46, .98));
+  box-shadow: inset 0 1px 0 rgba(226, 238, 243, .18), inset 0 -4px 0 rgba(3, 10, 18, .3);
+  transition: background .18s ease, filter .18s ease;
+}
+#ui > .cinematic-menu .cinematic-menu__settings > summary > *,
+#ui > .cinematic-menu .cinematic-menu__help > * { position: relative; z-index: 1; }
+#ui > .cinematic-menu .cinematic-menu__settings .cinematic-menu__button-icon,
+#ui > .cinematic-menu .cinematic-menu__help .cinematic-menu__button-icon {
+  flex: 0 0 24px;
+  width: 24px;
+  height: 24px;
+  color: var(--ui-cyan);
+}
+#ui > .cinematic-menu .cinematic-menu__settings .cinematic-menu__button-icon svg,
+#ui > .cinematic-menu .cinematic-menu__help .cinematic-menu__button-icon svg { width: 100%; height: 100%; stroke-width: 1.8; }
+#ui > .cinematic-menu .cinematic-menu__settings .cinematic-menu__button-label,
+#ui > .cinematic-menu .cinematic-menu__help .cinematic-menu__button-label {
+  color: var(--ui-silver);
+  font: inherit;
+  line-height: 1;
+  letter-spacing: .09em;
+  white-space: nowrap;
+}
+
+/* Desktop flight HUD: compact orbital instruments. This block is explicitly
+   separated from touch HUD rules so the approved mobile layout is unchanged. */
+#ui.in-flight:not(.touch-enabled) .weapons {
+  top: calc(158px + env(safe-area-inset-top)) !important;
+  right: max(28px, env(safe-area-inset-right)) !important;
+  width: min(360px, 29vw) !important;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 7px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+}
+#ui.in-flight:not(.touch-enabled) .weapon-panel-heading { display: none !important; }
+#ui.in-flight:not(.touch-enabled) .weapons .weapon {
+  position: relative;
+  display: block !important;
+  min-width: 0;
+  min-height: 64px;
+  margin: 0;
+  padding: 8px 7px 7px;
+  overflow: hidden;
+  border: 1px solid rgba(159, 222, 229, .28);
+  border-radius: 12px 4px;
+  background: linear-gradient(145deg, rgba(8, 29, 45, .9), rgba(5, 16, 29, .94));
+  box-shadow: inset 0 1px 0 rgba(225, 246, 247, .08), 0 8px 20px rgba(0, 0, 0, .25);
+  color: #dbecef;
+}
+#ui.in-flight:not(.touch-enabled) .weapons .weapon::before {
+  position: absolute;
+  top: 7px;
+  left: 7px;
+  display: grid;
+  place-items: center;
+  width: 16px;
+  height: 16px;
+  color: #f2c36f;
+  content: '◎';
+  font-size: 14px;
+  line-height: 1;
+}
+#ui.in-flight:not(.touch-enabled) #plasma-weapon::before { color: #77dce8; content: '✦'; }
+#ui.in-flight:not(.touch-enabled) #burst-weapon::before { color: #c59af2; content: '✧'; }
+#ui.in-flight:not(.touch-enabled) .weapons .weapon-line {
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-areas: 'name countdown' 'key key';
+  display: grid;
+  align-items: center;
+  min-height: 48px;
+  padding: 0 20px 0 22px;
+  column-gap: 3px;
+  row-gap: 5px;
+}
+#ui.in-flight:not(.touch-enabled) .weapons .weapon-name {
+  grid-area: name;
+  min-width: 0;
+  overflow: hidden;
+  color: #e1f0f1;
+  font-size: clamp(8px, .62vw, 10px);
+  line-height: 1.1;
+  letter-spacing: .025em;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+#ui.in-flight:not(.touch-enabled) .weapons .weapon-line kbd {
+  grid-area: key;
+  justify-self: start;
+  min-width: 0;
+  padding: 2px 4px;
+  border-color: rgba(174, 220, 225, .24);
+  color: #a9c5ca;
+  font-size: 7px;
+  letter-spacing: .02em;
+}
+#ui.in-flight:not(.touch-enabled) .weapons .weapon-lock {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  z-index: 2;
+  font-size: 9px;
+}
+#ui.in-flight:not(.touch-enabled) .weapons .weapon-countdown {
+  grid-area: countdown;
+  min-width: 24px;
+  color: #e7faf7;
+  font-size: 8px;
+}
+#ui.in-flight:not(.touch-enabled) .weapons .weapon-progress {
+  top: 8px;
+  right: 8px;
+  width: 16px;
+  height: 16px;
+}
+#ui.in-flight:not(.touch-enabled) .weapons #laser-weapon.ready { border-color: rgba(242, 195, 111, .65); }
+#ui.in-flight:not(.touch-enabled) .weapons #laser-weapon.ready .weapon-progress { background: conic-gradient(#f2c36f 0 100%, rgba(149, 178, 188, .18) 100% 100%); }
+#ui.in-flight:not(.touch-enabled) .weapons #laser-weapon.ready .weapon-name { color: #fff0c7; }
+#ui.in-flight:not(.touch-enabled) .weapons #plasma-weapon.ready { border-color: rgba(119, 220, 232, .65); }
+#ui.in-flight:not(.touch-enabled) .weapons #plasma-weapon.ready .weapon-progress { background: conic-gradient(#77dce8 0 100%, rgba(149, 178, 188, .18) 100% 100%); }
+#ui.in-flight:not(.touch-enabled) .weapons #plasma-weapon.ready .weapon-name { color: #d6fbff; }
+#ui.in-flight:not(.touch-enabled) .weapons #burst-weapon.ready { border-color: rgba(197, 154, 242, .65); }
+#ui.in-flight:not(.touch-enabled) .weapons #burst-weapon.ready .weapon-progress { background: conic-gradient(#c59af2 0 100%, rgba(149, 178, 188, .18) 100% 100%); }
+#ui.in-flight:not(.touch-enabled) .weapons #burst-weapon.ready .weapon-name { color: #f0ddff; }
+
+#ui.in-flight:not(.touch-enabled) .bottom-hud {
+  left: max(30px, env(safe-area-inset-left));
+  right: max(30px, env(safe-area-inset-right));
+  bottom: 76px;
+  grid-template-columns: minmax(190px, 230px) minmax(130px, 190px) 122px;
+  justify-content: space-between;
+  align-items: end;
+  gap: 28px;
+}
+#ui.in-flight:not(.touch-enabled) .ship-status {
+  display: grid;
+  gap: 7px;
+  padding: 9px 11px;
+  border: 1px solid rgba(159, 222, 229, .2);
+  border-radius: 10px 3px;
+  background: linear-gradient(145deg, rgba(8, 26, 42, .72), rgba(5, 16, 29, .76));
+  box-shadow: inset 0 1px 0 rgba(225, 246, 247, .06), 0 8px 22px rgba(0, 0, 0, .2);
+}
+#ui.in-flight:not(.touch-enabled) .ship-status .panel-heading { margin: 0 0 2px; gap: 8px; }
+#ui.in-flight:not(.touch-enabled) .ship-status .ship-symbol { font-size: 22px; }
+#ui.in-flight:not(.touch-enabled) .ship-status .panel-heading strong { font-size: 9px; letter-spacing: .12em; }
+#ui.in-flight:not(.touch-enabled) .ship-status .panel-heading div span { font-size: 6px; letter-spacing: .1em; }
+#ui.in-flight:not(.touch-enabled) .ship-status .meter-row { gap: 7px; margin-top: 2px; }
+#ui.in-flight:not(.touch-enabled) .ship-status .meter-row label { width: 58px; font-size: 7px; }
+#ui.in-flight:not(.touch-enabled) .ship-status .meter-row b { font-size: 8px; }
+#ui.in-flight:not(.touch-enabled) .ship-status .shield-toggle { justify-self: start; margin-top: 1px; font-size: 7px; }
+#ui.in-flight:not(.touch-enabled) .flight-status {
+  max-width: 190px;
+  min-width: 130px;
+  padding: 0 0 3px;
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+}
+#ui.in-flight:not(.touch-enabled) .flight-status strong { color: #e1f0f1; font-size: 46px; text-shadow: 0 3px 16px rgba(0, 0, 0, .4); }
+#ui.in-flight:not(.touch-enabled) .flight-status .tiny-label { color: #82d6df; }
+#ui.in-flight:not(.touch-enabled) .flight-status .boost-track { margin-top: 8px; }
+#ui.in-flight:not(.touch-enabled) .flight-status .flight-caption { margin-top: 7px; }
+#ui.in-flight:not(.touch-enabled) .radar-panel {
+  width: 122px;
+  aspect-ratio: 1;
+  justify-content: center;
+  gap: 3px;
+  padding: 8px;
+  border: 1px solid rgba(114, 220, 232, .35);
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(14, 57, 70, .35), rgba(5, 16, 29, .76) 68%);
+  box-shadow: inset 0 0 0 1px rgba(225, 246, 247, .06), 0 8px 22px rgba(0, 0, 0, .24);
+}
+#ui.in-flight:not(.touch-enabled) .radar-panel canvas { width: 94px; height: 94px; }
+#ui.in-flight:not(.touch-enabled) .radar-panel > span { color: #a8dce0; font-size: 6px; letter-spacing: .1em; }
 @media (orientation:portrait) {
   #ui.touch-enabled.in-flight .touch-special-weapons { right:max(110px,calc(env(safe-area-inset-right) + 110px)); bottom:calc(19px + env(safe-area-inset-bottom)); gap:6px; }
-  #ui.touch-enabled.in-flight .touch-special-weapons .touch-action { width:60px; height:60px; border-radius:16px; }
+  #ui.touch-enabled.in-flight .touch-special-weapons .touch-action { width:60.8px; height:60.8px; }
   #ui.touch-enabled.in-flight .touch-fire { width:76px; height:76px; }
-  #ui.touch-enabled.in-flight .touch-actions { top:calc(300px + env(safe-area-inset-top)); bottom:auto; width:142px; grid-template-columns:repeat(3,44px); gap:5px; }
+  /* Radar ends at 181px plus the top safe area; keep an 8px separation.
+     Only portrait changes: landscape retains its original 3-by-2 grid. */
+  #ui.touch-enabled.in-flight .touch-actions {
+    top: calc(189px + env(safe-area-inset-top)); bottom: auto;
+    width: 44px; grid-template-columns: 44px; gap: clamp(3px, .5dvh, 6px);
+  }
   #ui.touch-enabled.in-flight .touch-actions .touch-action { width:44px; min-width:44px; height:44px; min-height:44px; }
   #ui.touch-enabled.in-flight .touch-joystick { width:106px; height:106px; }
   #ui.touch-enabled.in-flight .radar-panel { top:calc(104px + env(safe-area-inset-top)); }
@@ -6211,7 +6553,7 @@ body.cinematic-menu-background #game { background: transparent; }
 @media (orientation:landscape) and (max-height:520px) {
   #ui.touch-enabled.in-flight .touch-joystick { width:104px; height:104px; }
   #ui.touch-enabled.in-flight .touch-actions { bottom:calc(130px + env(safe-area-inset-bottom)); }
-  #ui.touch-enabled.in-flight .touch-special-weapons .touch-action { width:62px; height:62px; }
+  #ui.touch-enabled.in-flight .touch-special-weapons .touch-action { width:65.6px; height:65.6px; }
 }
 @media (orientation:landscape) {
   #ui.touch-enabled.in-flight .radar-panel { top:calc(12px + env(safe-area-inset-top)); left:calc(50% - 35px); right:auto; }
@@ -6276,4 +6618,993 @@ body.cinematic-menu-background #game { background: transparent; }
 body:has(#ui.touch-enabled) > .perf-diagnostics-panel { display: none; }
 @media (orientation: portrait) {
   #ui.touch-enabled.in-flight .mobile-readouts { bottom: calc(280px + env(safe-area-inset-bottom)); }
+}
+
+/* Stellar Cinematic UI — consolidated visual tokens and final component
+   contract. This block intentionally comes last so the existing responsive
+   layout remains the source of geometry while the design system owns finish,
+   states and typography. */
+:root {
+  --ui-abyss: #07121f;
+  --ui-orbital: #102638;
+  --ui-deep-blue: #236b80;
+  --ui-cyan: #72dce8;
+  --ui-silver: #e2eef3;
+  --ui-amber: #d9ad65;
+  --ui-danger: #d98778;
+  --ui-success: #91d8b7;
+  --ui-muted: #9bb2bd;
+  --ui-line: rgba(114, 220, 232, .34);
+  --ui-panel: rgba(7, 18, 31, .94);
+  --ui-panel-soft: rgba(16, 38, 56, .76);
+  --ui-radius: 8px;
+  --ui-shadow: 0 18px 48px rgba(0, 0, 0, .34);
+  --ui-font: 'DM Sans', Arial, sans-serif;
+  --ui-display: 'Barlow Condensed', 'DM Sans', Arial, sans-serif;
+}
+
+#ui,
+#ui button,
+#ui input,
+#ui summary {
+  font-family: var(--ui-font);
+}
+#ui :where(button, summary) { transition: color .16s ease, background-color .16s ease, border-color .16s ease, box-shadow .16s ease, opacity .16s ease; }
+#ui :where(button, summary):hover,
+#ui :where(button, summary):focus-visible { transform: none; }
+#ui :where(button, summary):active { filter: brightness(.96); }
+#ui :where(svg) { fill: none; stroke: currentColor; stroke-linecap: round; stroke-linejoin: round; }
+#ui .action-glyph,
+#ui .action-glyph svg,
+#ui .customize-glyph,
+#ui .customize-glyph svg,
+#ui .restart-glyph,
+#ui .restart-glyph svg,
+#ui .inline-glyph,
+#ui .inline-glyph svg { display: inline-grid; place-items: center; flex: 0 0 auto; width: 1.2em; height: 1.2em; }
+#ui .action-glyph svg,
+#ui .customize-glyph svg,
+#ui .restart-glyph svg,
+#ui .inline-glyph svg { width: 100%; height: 100%; stroke-width: 1.8; }
+
+/* Main menu: a restrained command-panel hierarchy. */
+#ui > .cinematic-menu .cinematic-menu__top-controls { z-index: 4; gap: 10px; }
+#ui > .cinematic-menu .cinematic-menu__start,
+#ui .cinematic-primary {
+  min-height: 56px;
+  border: 1px solid rgba(114, 220, 232, .72);
+  border-radius: var(--ui-radius);
+  color: var(--ui-silver);
+  background: linear-gradient(135deg, rgba(35, 107, 128, .96), rgba(16, 38, 56, .98));
+  box-shadow: inset 0 1px 0 rgba(226, 238, 243, .24), 0 10px 26px rgba(0, 0, 0, .28);
+  font: 700 clamp(14px, 1vw, 17px)/1 var(--ui-font);
+  letter-spacing: .09em;
+  text-transform: uppercase;
+}
+#ui > .cinematic-menu .cinematic-menu__start { width: min(100%, 360px); justify-content: space-between; gap: 18px; }
+#ui > .cinematic-menu .cinematic-menu__start b { display: inline-grid; place-items: center; width: 24px; height: 24px; margin-left: 0; color: var(--ui-cyan); }
+#ui > .cinematic-menu .cinematic-menu__start::before {
+  background: linear-gradient(145deg, rgba(226, 238, 243, .52), rgba(35, 107, 128, .9) 22%, rgba(16, 38, 56, .98) 82%);
+  box-shadow: inset 0 0 0 1px rgba(226, 238, 243, .24);
+}
+#ui > .cinematic-menu .cinematic-menu__start::after {
+  background: linear-gradient(180deg, rgba(35, 107, 128, .98), rgba(16, 38, 56, .98));
+  box-shadow: inset 0 1px 0 rgba(226, 238, 243, .2), inset 0 -4px 0 rgba(3, 10, 18, .28);
+}
+#ui > .cinematic-menu .cinematic-menu__start > span { font-style: normal; color: var(--ui-silver); text-shadow: none; }
+#ui > .cinematic-menu .cinematic-menu__start > b { color: var(--ui-cyan); font-size: inherit; }
+#ui .cinematic-primary:where(:not(#resume)):hover,
+#ui .cinematic-primary:where(:not(#resume)):focus-visible { border-color: #baf5fa; background: linear-gradient(135deg, #2f8297, #183d55); box-shadow: inset 0 1px 0 rgba(255,255,255,.35), 0 12px 30px rgba(0, 0, 0, .34), 0 0 18px rgba(114, 220, 232, .16); }
+#ui > .cinematic-menu .cinematic-menu__settings,
+#ui > .cinematic-menu .cinematic-menu__help {
+  min-height: 48px;
+  border: 0;
+  border-radius: 0;
+  color: var(--ui-silver);
+  background: transparent;
+  font: 600 clamp(13px, .9vw, 15px)/1.2 var(--ui-font);
+  letter-spacing: .06em;
+  text-transform: uppercase;
+}
+#ui > .cinematic-menu .cinematic-menu__button-icon { width: 20px; height: 20px; color: var(--ui-cyan); }
+#ui > .cinematic-menu .cinematic-menu__button-icon svg { width: 100%; height: 100%; stroke-width: 1.7; }
+
+/* Locale selector: two stable buttons, never a moving pill or wrapping label. */
+#ui .locale-toggle { display: inline-flex; align-items: center; gap: 8px; margin: 0; white-space: nowrap; }
+#ui .locale-toggle button {
+  flex: 0 0 auto;
+  min-width: 46px;
+  min-height: 36px;
+  padding: 0 11px;
+  border: 1px solid rgba(114, 220, 232, .36);
+  border-radius: 6px;
+  color: var(--ui-silver);
+  background: rgba(7, 18, 31, .72);
+  font: 700 12px/1 var(--ui-font);
+  letter-spacing: .05em;
+  white-space: nowrap;
+}
+#ui .locale-toggle button[data-locale="pt-BR"] { min-width: 64px; }
+#ui .locale-toggle button.active { color: #061521; border-color: var(--ui-cyan); background: var(--ui-cyan); box-shadow: none; }
+
+/* Shared icon actions, close and fullscreen. */
+#ui .cinematic-menu__icon-button,
+#ui .cinematic-icon-action,
+#ui .controls-help-heading > button.controls-help-fullscreen,
+#ui .controls-help-heading > button#controls-help-close,
+#ui #fullscreen-hint-close {
+  width: 44px;
+  min-width: 44px;
+  height: 44px;
+  min-height: 44px;
+  padding: 0;
+  border: 1px solid rgba(114, 220, 232, .56);
+  border-radius: 7px;
+  color: #fff;
+  background: rgba(7, 18, 31, .9);
+}
+#ui #fullscreen-hint-close:hover,
+#ui #fullscreen-hint-close:focus-visible { border-color: #d8fbff; color: #fff; background: rgba(35, 107, 128, .7); box-shadow: 0 0 16px rgba(114, 220, 232, .18); }
+#ui .cinematic-menu__icon-button svg,
+#ui .cinematic-icon-action svg,
+#ui .controls-help-heading > button svg { width: 20px; height: 20px; stroke-width: 1.8; }
+
+/* Cards and pause share the same surface language. */
+#ui .ship-option { border-radius: var(--ui-radius); clip-path: none; background: linear-gradient(145deg, rgba(16, 38, 56, .88), rgba(7, 18, 31, .94)); }
+#ui .ship-option.active { transform: none; border-color: var(--ui-cyan); box-shadow: inset 3px 0 var(--ui-cyan), 0 10px 28px rgba(0,0,0,.32); }
+#ui .ship-option strong { font-family: var(--ui-display); }
+#ui .ship-option .ship-role,
+#ui .ship-option small { color: var(--ui-muted); }
+
+/* HELP is a compact modal with two-column content on wide screens and a
+   scrollable single column on narrow screens. */
+#ui.help-open .controls-help-panel { width: min(1040px, calc(100vw - 48px)); max-height: min(88dvh, 900px); padding: clamp(20px, 2.2vw, 34px); border: 1px solid var(--ui-line); border-radius: 12px; background: linear-gradient(145deg, rgba(7, 18, 31, .98), rgba(16, 38, 56, .96)); box-shadow: var(--ui-shadow); }
+#ui.help-open .controls-help-heading { z-index: 2; display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(210px, 300px) 44px 44px; grid-template-areas: "title locale switch fullscreen close"; gap: 12px; align-items: center; padding-bottom: 18px; border-bottom: 1px solid rgba(114, 220, 232, .2); }
+#ui.help-open .controls-help-title-block { grid-area: title; min-width: 0; }
+#ui.help-open .controls-help-title-block > span { display: block; color: var(--ui-silver); font: 700 clamp(21px, 1.8vw, 30px)/1.05 var(--ui-display); letter-spacing: .07em; text-transform: uppercase; }
+#ui.help-open .controls-help-title-block small { display: block; margin-top: 6px; color: var(--ui-muted); font-size: 11px; line-height: 1.35; }
+#ui.help-open .controls-help-locale { grid-area: locale; justify-self: end; }
+#ui.help-open .controls-help-heading .help-invert-y { grid-area: switch; min-width: 0; margin: 0; padding: 8px 10px; }
+#ui.help-open .controls-help-heading .controls-help-fullscreen { grid-area: fullscreen; }
+#ui.help-open .controls-help-heading > button#controls-help-close { grid-area: close; }
+#ui.help-open .controls-help-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px 24px; padding-top: 20px; font-size: 14px; line-height: 1.35; }
+#ui.help-open .controls-help-grid > span { min-width: 0; display: flex; align-items: center; gap: 10px; }
+#ui.help-open .controls-help-grid kbd { flex: 0 0 auto; min-width: 58px; padding: 7px 8px; border: 1px solid rgba(114, 220, 232, .34); border-radius: 5px; color: var(--ui-silver); background: rgba(16, 38, 56, .78); font-size: 10px; }
+#ui.help-open .help-orientation-note { display: flex; align-items: center; gap: 8px; color: var(--ui-muted); font-size: 12px; }
+#ui.help-open .inline-glyph { width: 16px; height: 16px; color: var(--ui-cyan); }
+
+/* Touch HELP keeps the desktop reference intact, with a separately scrollable
+   compact list so its heading/close action never scroll out of reach. */
+#ui.touch-enabled.help-open .controls-help-panel { display: flex; flex-direction: column; overflow: hidden; }
+#ui.touch-enabled.help-open .controls-help-heading { flex-shrink: 0; padding-bottom: 10px; }
+#ui.touch-enabled.help-open .help-orientation-note,
+#ui.touch-enabled.help-open .help-binding-copy small { display: none; }
+#ui.touch-enabled.help-open .controls-help-grid {
+  min-height: 0; overflow-y: auto; padding-top: 10px; gap: 6px 12px;
+  font-size: 12px; line-height: 1.25;
+  scrollbar-width: thin; scrollbar-color: #376879 #102638;
+}
+#ui.touch-enabled.help-open .controls-help-grid > span { gap: 8px; min-height: 30px; }
+#ui.touch-enabled.help-open .controls-help-grid > .help-weapon-binding { order: -1; grid-column: 1 / -1; }
+#ui.touch-enabled.help-open .controls-help-grid .help-binding-copy { display: block; }
+#ui.touch-enabled.help-open .controls-help-grid kbd {
+  box-sizing: border-box; width: 78px; min-width: 78px; padding: 5px 4px;
+  font-size: 10px; line-height: 16px; text-align: center;
+}
+@media (orientation: landscape) and (max-height: 520px) {
+  #ui.touch-enabled.help-open .controls-help-panel { padding: 12px; }
+  #ui.touch-enabled.help-open .controls-help-heading {
+    grid-template-columns: minmax(0, 1fr) auto 44px 44px;
+    grid-template-areas: "title locale fullscreen close" "switch switch switch switch";
+    gap: 6px 8px; padding-bottom: 6px;
+  }
+  #ui.touch-enabled.help-open .controls-help-title-block > span { font-size: 20px; }
+  #ui.touch-enabled.help-open .help-invert-y { min-height: 44px; padding: 4px 8px; }
+  #ui.touch-enabled.help-open .controls-help-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+/* Pause and result screens use the same primary/secondary hierarchy. */
+#ui.in-flight.pause-open #pause.centered { background: rgba(2, 8, 17, .7); backdrop-filter: none; }
+#ui .cinematic-overlay-panel { width: min(760px, calc(100vw - 40px)); max-height: min(90dvh, 900px); border-radius: 12px; border-color: var(--ui-line); background: linear-gradient(145deg, rgba(7, 18, 31, .98), rgba(16, 38, 56, .95)); box-shadow: var(--ui-shadow); }
+#ui .cinematic-panel-heading h2 { color: var(--ui-silver); font-family: var(--ui-display); font-size: clamp(24px, 2.5vw, 38px); letter-spacing: .06em; }
+#ui .cinematic-primary { min-height: 52px; color: var(--ui-silver); background: linear-gradient(135deg, rgba(35, 107, 128, .96), rgba(16, 38, 56, .98)); }
+#ui .cinematic-primary .action-glyph { width: 20px; height: 20px; color: var(--ui-cyan); }
+#ui .pause-utilities .cinematic-utility { min-height: 46px; border-radius: 7px; border-color: rgba(114, 220, 232, .28); color: var(--ui-silver); background: rgba(16, 38, 56, .6); }
+#ui #restart-pause.restart-link { color: #ffd2c4; border-color: rgba(217, 135, 120, .66) !important; background: rgba(112, 52, 45, .48) !important; border-radius: 7px; text-decoration: none !important; }
+#ui .restart-glyph { width: 18px; height: 18px; color: #ffc0ad; }
+#ui .pause-footer { align-items: center; }
+
+/* Weapon and mobile controls use the same measured interaction states. */
+#ui .weapon-lock svg,
+#ui .touch-lock svg { width: 13px; height: 13px; stroke-width: 1.8; vertical-align: middle; }
+#ui .touch-weapon-glyph { display: inline-grid; place-items: center; line-height: 1; }
+#ui.touch-enabled.in-flight .touch-special-weapons .touch-action,
+#ui.touch-enabled.in-flight .touch-actions .touch-action,
+#ui.touch-enabled.in-flight .touch-fire { box-shadow: 0 6px 18px rgba(0, 0, 0, .24); }
+
+@media (max-width: 700px) {
+  #ui.help-open .controls-help { padding: max(10px, env(safe-area-inset-top)) max(10px, env(safe-area-inset-right)) max(10px, env(safe-area-inset-bottom)) max(10px, env(safe-area-inset-left)); background: rgba(2, 8, 17, .86); backdrop-filter: none; }
+  #ui.help-open .controls-help-panel { width: 100%; max-height: calc(100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom) - 20px); padding: 16px; }
+  #ui.help-open .controls-help-heading { grid-template-columns: minmax(0, 1fr) 44px 44px; grid-template-areas: "title fullscreen close" "locale locale locale" "switch switch switch"; gap: 9px 8px; }
+  #ui.help-open .controls-help-locale { justify-self: start; }
+  #ui.help-open .controls-help-grid { grid-template-columns: 1fr; gap: 9px; padding-top: 16px; font-size: 13px; }
+  #ui.help-open .controls-help-grid kbd { min-width: 54px; }
+  #ui .cinematic-overlay-panel { width: calc(100vw - env(safe-area-inset-left) - env(safe-area-inset-right) - 20px); max-height: calc(100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom) - 16px); padding: 16px; }
+  #ui .pause-ship-options { gap: 8px; }
+  #ui .pause-ship-options .ship-option { min-height: 88px; padding: 7px; }
+  #ui .pause-ship-options .ship-role,
+  #ui .pause-ship-options small { display: none; }
+  #ui .pause-footer { flex-wrap: wrap; }
+}
+
+@media (max-width: 380px) and (orientation: portrait) {
+  #ui > .cinematic-menu .cinematic-menu__grid { padding-inline: 12px; }
+  #ui > .cinematic-menu .cinematic-menu__brand-logo { max-width: min(78vw, 270px); }
+  #ui .locale-toggle button { min-height: 34px; padding-inline: 9px; font-size: 11px; }
+  #ui.help-open .controls-help-panel { padding: 12px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #ui *, #ui *::before, #ui *::after { animation-duration: .001ms !important; transition-duration: .001ms !important; }
+}
+
+/* Targeted visual corrections: preserve the approved START MISSION surface
+   while bringing the related actions and selection cards into one geometry. */
+#ui > .cinematic-menu .cinematic-menu__settings,
+#ui > .cinematic-menu .cinematic-menu__help,
+#ui > .cinematic-menu .cinematic-menu__settings > summary,
+#ui > .cinematic-menu .cinematic-menu__help {
+  box-sizing: border-box;
+  width: min(100%, 360px);
+  min-height: var(--menu-action-height, 44px);
+  height: var(--menu-action-height, 44px);
+  border-radius: 0 !important;
+}
+#ui > .cinematic-menu .cinematic-menu__settings > summary {
+  overflow: visible;
+  clip-path: polygon(3.2% 0, 94% 0, 100% 18%, 100% 82%, 94% 100%, 3.2% 100%, 0 82%, 0 18%);
+}
+#ui > .cinematic-menu .cinematic-menu__settings-body { margin-top: 0; }
+
+/* Pause actions reuse the metallic family, with semantic color variants. */
+#ui.in-flight.pause-open #pause #resume,
+#ui.in-flight.pause-open #pause #pause-help,
+#ui.in-flight.pause-open #pause #restart-pause {
+  position: relative;
+  isolation: isolate;
+  display: inline-flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 52px;
+  height: 52px;
+  padding: 0 20px;
+  overflow: visible;
+  border: 0 !important;
+  border-radius: 0 !important;
+  clip-path: polygon(3.2% 0, 94% 0, 100% 18%, 100% 82%, 94% 100%, 3.2% 100%, 0 82%, 0 18%);
+  background: transparent !important;
+  box-shadow: none !important;
+  text-decoration: none !important;
+  font: 700 clamp(13px, 1vw, 16px)/1 var(--ui-font);
+  letter-spacing: .075em;
+  text-transform: uppercase;
+}
+#ui.in-flight.pause-open #pause #resume::before,
+#ui.in-flight.pause-open #pause #resume::after,
+#ui.in-flight.pause-open #pause #pause-help::before,
+#ui.in-flight.pause-open #pause #pause-help::after,
+#ui.in-flight.pause-open #pause #restart-pause::before,
+#ui.in-flight.pause-open #pause #restart-pause::after {
+  content: '';
+  position: absolute;
+  pointer-events: none;
+  z-index: -1;
+  clip-path: polygon(3.2% 0, 94% 0, 100% 18%, 100% 82%, 94% 100%, 3.2% 100%, 0 82%, 0 18%);
+}
+#ui.in-flight.pause-open #pause #resume::before,
+#ui.in-flight.pause-open #pause #pause-help::before {
+  inset: 0;
+  background: linear-gradient(145deg, rgba(226, 238, 243, .42), rgba(35, 107, 128, .82) 22%, rgba(16, 38, 56, .98) 82%);
+  box-shadow: inset 0 0 0 1px rgba(226, 238, 243, .2);
+}
+#ui.in-flight.pause-open #pause #resume::after,
+#ui.in-flight.pause-open #pause #pause-help::after {
+  inset: 4px;
+  background: linear-gradient(180deg, rgba(35, 107, 128, .96), rgba(10, 29, 46, .98));
+  box-shadow: inset 0 1px 0 rgba(226, 238, 243, .18), inset 0 -4px 0 rgba(3, 10, 18, .3);
+}
+#ui.in-flight.pause-open #pause #restart-pause::before {
+  inset: 0;
+  background: linear-gradient(145deg, rgba(255, 224, 203, .4), rgba(160, 82, 66, .76) 22%, rgba(72, 34, 33, .98) 82%);
+  box-shadow: inset 0 0 0 1px rgba(255, 224, 203, .2);
+}
+#ui.in-flight.pause-open #pause #restart-pause::after {
+  inset: 2px;
+  background: linear-gradient(180deg, rgba(133, 61, 52, .96), rgba(61, 29, 31, .98));
+  box-shadow: inset 0 1px 0 rgba(255, 224, 203, .18), inset 0 -4px 0 rgba(25, 10, 15, .3);
+}
+#ui.in-flight.pause-open #pause #resume > *,
+#ui.in-flight.pause-open #pause #pause-help > *,
+#ui.in-flight.pause-open #pause #restart-pause > * { position: relative; z-index: 1; }
+#ui.in-flight.pause-open #pause #resume .action-glyph,
+#ui.in-flight.pause-open #pause #pause-help .pause-utility-icon,
+#ui.in-flight.pause-open #pause #restart-pause .restart-glyph { color: #c9f6f2; }
+#ui.in-flight.pause-open #pause #restart-pause { color: #ffd2c4; }
+
+/* Ship cards: keep complete silhouettes inside the card and remove only the
+   redundant availability/index microcopy from the visual surface. */
+#ui.is-menu .cinematic-menu__ship-selector,
+#ui.in-flight.pause-open .pause-ship-options {
+  width: 100%;
+  max-width: 100%;
+  align-self: center;
+}
+#ui.is-menu .cinematic-menu__ship-selector .ship-option,
+#ui.in-flight.pause-open .pause-ship-options .ship-option {
+  position: relative;
+  min-width: 0;
+  overflow: hidden;
+  isolation: isolate;
+}
+#ui.is-menu .cinematic-menu__ship-selector .ship-option-head,
+#ui.in-flight.pause-open .pause-ship-options .ship-option-head {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+#ui.is-menu .cinematic-menu__ship-selector .cinematic-menu__ship-thumbnail {
+  position: absolute;
+  inset: 8px 8px 48px;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+}
+#ui.is-menu .cinematic-menu__ship-selector .cinematic-menu__ship-thumbnail img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  max-width: 100%;
+  max-height: 100%;
+  object-fit: contain;
+  object-position: center;
+}
+#ui.is-menu .cinematic-menu__ship-selector .ship-option > strong,
+#ui.is-menu .cinematic-menu__ship-selector .ship-option > .ship-role,
+#ui.is-menu .cinematic-menu__ship-selector .ship-option > small,
+#ui.is-menu .cinematic-menu__ship-selector .cinematic-menu__ship-check { position: relative; z-index: 2; }
+#ui.in-flight.pause-open #pause .pause-ship-options .cinematic-menu__ship-thumbnail {
+  inset: 5px 6px 28px;
+  overflow: hidden;
+}
+#ui.in-flight.pause-open #pause .pause-ship-options .cinematic-menu__ship-thumbnail img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  max-width: 100%;
+  max-height: 100%;
+  object-fit: contain;
+  object-position: center;
+}
+#ui.in-flight.pause-open #pause .pause-ship-options .ship-option > strong,
+#ui.in-flight.pause-open #pause .pause-ship-options .cinematic-menu__ship-check { position: relative; z-index: 2; }
+
+@media (max-width: 700px) {
+  #ui.in-flight.pause-open #pause #resume,
+  #ui.in-flight.pause-open #pause #pause-help,
+  #ui.in-flight.pause-open #pause #restart-pause { min-height: 48px; height: 48px; padding-inline: 15px; font-size: 12px; }
+}
+
+/* Final regression correction: desktop flight instruments use the approved
+   compact circular weapon language. Touch rules remain isolated above. */
+@media (min-width: 701px) {
+  #ui.in-flight:not(.touch-enabled) .combat-stats {
+    top: calc(28px + env(safe-area-inset-top)) !important;
+    right: max(28px, env(safe-area-inset-right)) !important;
+    z-index: 12;
+    display: grid;
+    grid-template-columns: auto auto;
+    align-items: baseline;
+    column-gap: 10px;
+    text-align: right;
+  }
+  #ui.in-flight:not(.touch-enabled) .combat-stats .tiny-label { font-size: 7px; letter-spacing: .12em; }
+  #ui.in-flight:not(.touch-enabled) .combat-stats strong { font-size: 27px; line-height: .9; }
+  #ui.in-flight:not(.touch-enabled) .combat-stats .tiny-label:last-child { grid-column: 1 / -1; }
+
+  #ui.in-flight:not(.touch-enabled) .weapons {
+    top: calc(102px + env(safe-area-inset-top)) !important;
+    right: max(24px, env(safe-area-inset-right)) !important;
+    width: min(306px, 24vw) !important;
+    grid-template-columns: repeat(3, 88px);
+    justify-content: end;
+    gap: 10px;
+    z-index: 11;
+  }
+  #ui.in-flight:not(.touch-enabled) .weapons .weapon {
+    position: relative;
+    display: block !important;
+    width: 88px;
+    min-width: 88px;
+    height: 88px;
+    min-height: 88px;
+    margin: 0;
+    padding: 0;
+    overflow: visible;
+    border: 0;
+    border-radius: 50%;
+    background: transparent;
+    box-shadow: none;
+    filter: none;
+  }
+  #ui.in-flight:not(.touch-enabled) .weapons .weapon::before {
+    position: absolute;
+    top: 13px;
+    left: 50%;
+    z-index: 3;
+    display: grid;
+    place-items: center;
+    width: 18px;
+    height: 18px;
+    transform: translateX(-50%);
+    color: #f2c36f;
+    content: '◎';
+    font-size: 14px;
+    line-height: 1;
+  }
+  #ui.in-flight:not(.touch-enabled) .weapons #plasma-weapon::before { color: #77dce8; content: '✦'; }
+  #ui.in-flight:not(.touch-enabled) .weapons #burst-weapon::before { color: #c59af2; content: '✧'; }
+  #ui.in-flight:not(.touch-enabled) .weapons .weapon-line {
+    position: absolute;
+    inset: 0;
+    z-index: 3;
+    display: block;
+    min-height: 0;
+    padding: 0;
+  }
+  #ui.in-flight:not(.touch-enabled) .weapons .weapon-name {
+    position: absolute;
+    top: 38px;
+    left: 2px;
+    right: 2px;
+    z-index: 3;
+    display: block;
+    min-width: 0;
+    overflow: visible;
+    color: #e1f0f1;
+    font-size: 8px;
+    line-height: 1;
+    letter-spacing: .025em;
+    text-align: center;
+    text-overflow: clip;
+    white-space: nowrap;
+  }
+  #ui.in-flight:not(.touch-enabled) .weapons .weapon-line kbd {
+    position: absolute;
+    bottom: 8px;
+    left: 50%;
+    z-index: 3;
+    display: inline-flex;
+    min-width: 0;
+    padding: 2px 4px;
+    transform: translateX(-50%);
+    border-color: rgba(174, 220, 225, .24);
+    color: #a9c5ca;
+    font-size: 7px;
+    line-height: 1;
+    white-space: nowrap;
+  }
+  #ui.in-flight:not(.touch-enabled) .weapons .weapon-lock {
+    position: absolute;
+    top: 10px;
+    left: 10px;
+    z-index: 4;
+    font-size: 9px;
+    line-height: 1;
+  }
+  #ui.in-flight:not(.touch-enabled) .weapons .weapon-status { display: none !important; }
+  #ui.in-flight:not(.touch-enabled) .weapons .weapon-countdown {
+    position: absolute;
+    top: 10px;
+    right: 10px;
+    z-index: 4;
+    min-width: 0;
+    color: #f1fbfc;
+    font-size: 7px;
+    line-height: 1;
+    text-align: right;
+  }
+  #ui.in-flight:not(.touch-enabled) .weapons .weapon-progress {
+    position: absolute;
+    inset: 1px;
+    z-index: 1;
+    display: grid;
+    place-items: center;
+    width: auto;
+    height: auto;
+    padding: 6px;
+    border: 1px solid rgba(188, 228, 232, .3);
+    border-radius: 50%;
+    background: conic-gradient(var(--weapon-ring, #c8e8ed) 0 var(--weapon-progress, 100%), rgba(149, 178, 188, .16) var(--weapon-progress, 100%) 100%) !important;
+    box-shadow: inset 0 0 0 1px rgba(225, 246, 247, .08), 0 5px 14px rgba(0, 0, 0, .2);
+  }
+  #ui.in-flight:not(.touch-enabled) .weapons .weapon-progress::after {
+    content: '';
+    display: block;
+    width: 100%;
+    height: 100%;
+    border-radius: 50%;
+    background: rgba(5, 16, 29, .86);
+  }
+  #ui.in-flight:not(.touch-enabled) #laser-weapon { --weapon-ring: #f2c36f; --weapon-ink: #fff0c7; }
+  #ui.in-flight:not(.touch-enabled) #plasma-weapon { --weapon-ring: #77dce8; --weapon-ink: #d6fbff; }
+  #ui.in-flight:not(.touch-enabled) #burst-weapon { --weapon-ring: #c59af2; --weapon-ink: #f0ddff; }
+  #ui.in-flight:not(.touch-enabled) .weapons .weapon-name { color: var(--weapon-ink); }
+  #ui.in-flight:not(.touch-enabled) .weapons .weapon.locked {
+    opacity: .58;
+    filter: saturate(.25);
+  }
+  #ui.in-flight:not(.touch-enabled) .weapons .weapon.locked .weapon-name { color: #b8c2ca; }
+
+  #ui.in-flight:not(.touch-enabled) .bottom-hud {
+    position: static;
+    display: block;
+    width: 0;
+    height: 0;
+    margin: 0;
+    pointer-events: none;
+  }
+  #ui.in-flight:not(.touch-enabled) .ship-status {
+    position: fixed;
+    top: calc(202px + env(safe-area-inset-top));
+    right: max(24px, env(safe-area-inset-right));
+    z-index: 10;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(76px, 1fr));
+    grid-template-areas: 'heading heading' 'shield hull' 'toggle toggle';
+    gap: 5px;
+    width: min(306px, 24vw);
+    padding: 0;
+    border: 0;
+    background: transparent;
+    box-shadow: none;
+  }
+  #ui.in-flight:not(.touch-enabled) .ship-status .panel-heading { grid-area: heading; margin: 0 0 1px; gap: 7px; }
+  #ui.in-flight:not(.touch-enabled) .ship-status .ship-symbol { font-size: 18px; }
+  #ui.in-flight:not(.touch-enabled) .ship-status .panel-heading strong { font-size: 8px; letter-spacing: .1em; }
+  #ui.in-flight:not(.touch-enabled) .ship-status .panel-heading div span { display: block; font-size: 6px; letter-spacing: .08em; }
+  #ui.in-flight:not(.touch-enabled) .ship-status .meter-row {
+    min-width: 0;
+    margin: 0;
+    padding: 5px 6px;
+    border: 1px solid rgba(159, 222, 229, .22);
+    border-radius: 6px 2px;
+    background: rgba(8, 26, 42, .62);
+  }
+  #ui.in-flight:not(.touch-enabled) .ship-status .meter-row:not(.hull) { grid-area: shield; }
+  #ui.in-flight:not(.touch-enabled) .ship-status .meter-row.hull { grid-area: hull; }
+  #ui.in-flight:not(.touch-enabled) .ship-status .meter-row label { width: auto; font-size: 6px; letter-spacing: .08em; }
+  #ui.in-flight:not(.touch-enabled) .ship-status .meter-row b { font-size: 8px; }
+  #ui.in-flight:not(.touch-enabled) .ship-status .shield-toggle { grid-area: toggle; justify-self: end; margin: 0; font-size: 6px; }
+
+  #ui.in-flight:not(.touch-enabled) .flight-status {
+    position: fixed;
+    left: 50%;
+    bottom: calc(62px + env(safe-area-inset-bottom));
+    z-index: 8;
+    width: min(190px, 18vw);
+    min-width: 130px;
+    max-width: 190px;
+    padding: 0;
+    transform: translateX(-50%);
+    border: 0;
+    background: transparent;
+    box-shadow: none;
+  }
+  #ui.in-flight:not(.touch-enabled) .flight-status strong { color: #e1f0f1; font-size: 34px; text-shadow: 0 3px 16px rgba(0, 0, 0, .4); }
+  #ui.in-flight:not(.touch-enabled) .flight-status .tiny-label { color: #82d6df; }
+  #ui.in-flight:not(.touch-enabled) .flight-status .flight-caption { display: none; }
+  #ui.in-flight:not(.touch-enabled) .boost-track {
+    display: grid;
+    grid-template-columns: repeat(14, minmax(0, 1fr));
+    gap: 3px;
+    height: 6px;
+    margin-top: 7px;
+    background: transparent;
+  }
+  #ui.in-flight:not(.touch-enabled) .boost-track > i {
+    display: block;
+    width: auto;
+    height: 100%;
+    border-radius: 1px;
+    background: #1b3547;
+    box-shadow: none;
+    transition: background-color .12s ease, box-shadow .12s ease;
+  }
+  #ui.in-flight:not(.touch-enabled) .boost-track > i.active {
+    background: #72dce8;
+    box-shadow: 0 0 5px rgba(114, 220, 232, .45);
+  }
+  #ui.in-flight:not(.touch-enabled) .radar-panel {
+    position: fixed;
+    right: max(24px, env(safe-area-inset-right));
+    bottom: calc(48px + env(safe-area-inset-bottom));
+    z-index: 8;
+    width: 108px;
+    height: 108px;
+    padding: 6px;
+    border-radius: 50%;
+  }
+  #ui.in-flight:not(.touch-enabled) .radar-panel canvas { width: 84px; height: 84px; }
+}
+
+/* Final ship-card framing: restore the approved compact proportions without
+   changing the in-flight model scale. */
+#ui.is-menu .cinematic-menu__ship-selector .ship-option,
+#ui.in-flight.pause-open #pause .pause-ship-options .ship-option {
+  box-sizing: border-box;
+  min-width: 0;
+  overflow: hidden;
+}
+#ui.is-menu .cinematic-menu__ship-selector .cinematic-menu__ship-check,
+#ui.in-flight.pause-open #pause .pause-ship-options .cinematic-menu__ship-check {
+  position: absolute !important;
+  top: 6px !important;
+  right: 6px !important;
+  z-index: 5 !important;
+}
+#ui.is-menu .cinematic-menu__ship-selector .cinematic-menu__ship-thumbnail {
+  inset: 7px 8px 38px;
+}
+#ui.is-menu .cinematic-menu__ship-selector .cinematic-menu__ship-thumbnail img {
+  width: auto;
+  height: min(104px, 12vh);
+  max-width: 92%;
+  max-height: 100%;
+}
+#ui.in-flight.pause-open #pause .pause-ship-options .cinematic-menu__ship-thumbnail {
+  inset: 5px 7px 30px;
+}
+#ui.in-flight.pause-open #pause .pause-ship-options .cinematic-menu__ship-thumbnail img {
+  width: auto;
+  height: min(64px, 9vh);
+  max-width: 92%;
+  max-height: 100%;
+}
+#ui.in-flight.pause-open #pause .pause-ship-options .ship-option > strong {
+  position: absolute;
+  right: 5px;
+  bottom: 7px;
+  left: 5px;
+  z-index: 3;
+  overflow: visible;
+  text-align: center;
+  white-space: nowrap;
+}
+
+/* The pause Controls action keeps its icon and label as one left-aligned
+   semantic group, unlike the primary Continue action. */
+#ui.in-flight.pause-open #pause #pause-help {
+  justify-content: flex-start;
+  gap: 10px;
+}
+#ui.in-flight.pause-open #pause #pause-help .pause-utility-icon {
+  display: grid;
+  flex: 0 0 24px;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+}
+#ui.in-flight.pause-open #pause #pause-help .pause-utility-icon svg { width: 100%; height: 100%; }
+
+@media (max-width: 700px) {
+  #ui.is-menu .cinematic-menu__ship-selector .ship-option { min-height: 92px; }
+  #ui.is-menu .cinematic-menu__ship-selector .cinematic-menu__ship-thumbnail { inset: 5px 5px 29px; }
+  #ui.is-menu .cinematic-menu__ship-selector .cinematic-menu__ship-thumbnail img { height: min(58px, 12vh); max-width: 90%; }
+  #ui.in-flight.pause-open #pause .pause-ship-options .ship-option { min-height: 88px; }
+  #ui.in-flight.pause-open #pause .pause-ship-options .cinematic-menu__ship-thumbnail img { height: min(54px, 8vh); }
+}
+
+/* Pause/card regression correction: the thumbnail and ship name occupy
+   separate rows, so no dark label band can cover the silhouette. */
+#ui.is-menu .cinematic-menu__ship-selector .ship-option,
+#ui.in-flight.pause-open #pause .pause-ship-options .ship-option {
+  display: grid !important;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr) 20px;
+  height: var(--menu-card-height, 100px);
+  min-height: 0;
+  scroll-margin-block: 8px;
+  align-items: center;
+  justify-items: center;
+  gap: 2px;
+  padding: 7px 8px 6px !important;
+}
+#ui.is-menu .cinematic-menu__ship-selector .cinematic-menu__ship-thumbnail,
+#ui.in-flight.pause-open #pause .pause-ship-options .cinematic-menu__ship-thumbnail {
+  position: relative !important;
+  inset: auto !important;
+  grid-row: 1;
+  width: 100%;
+  min-height: 0;
+  height: 100%;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  pointer-events: none;
+}
+#ui.is-menu .cinematic-menu__ship-selector .cinematic-menu__ship-thumbnail img,
+#ui.in-flight.pause-open #pause .pause-ship-options .cinematic-menu__ship-thumbnail img {
+  position: absolute;
+  inset: 0;
+  margin: auto;
+  width: 100%;
+  height: 100%;
+  max-width: 92%;
+  max-height: 100%;
+  object-fit: contain;
+  object-position: center;
+}
+#ui.is-menu .cinematic-menu__ship-selector .ship-option > strong,
+#ui.in-flight.pause-open #pause .pause-ship-options .ship-option > strong {
+  position: static !important;
+  grid-row: 2;
+  width: 100%;
+  min-width: 0;
+  margin: 0 !important;
+  padding: 0 !important;
+  overflow: visible;
+  background: transparent !important;
+  text-align: center;
+  white-space: nowrap;
+  text-shadow: 0 2px 8px rgba(0, 0, 0, .55);
+}
+
+/* Desktop menu sizing owns its tracks explicitly. The shared two-row card
+   treatment above must not size this grid from intrinsic image dimensions. */
+@media (min-width: 1101px) {
+  #ui.is-menu:not(.touch-enabled) > .cinematic-menu {
+    /* Grow only when BOTH axes have room: unchanged through 1366×768,
+       capped at the approved proportions +10/20/25% from 1920×1080. */
+    --menu-size-step: clamp(0px, min(calc((100vw - 1366px) / 554), calc((100dvh - 768px) / 312)), 1px);
+    --menu-action-width: calc(360px + 72 * var(--menu-size-step));
+    --menu-action-height: calc(56px + 11.2 * var(--menu-size-step));
+  }
+  #ui.is-menu:not(.touch-enabled) > .cinematic-menu .cinematic-menu__grid {
+    align-items: center;
+    grid-template-rows: minmax(0, 1fr);
+    padding-block: max(52px, 5vh);
+  }
+  #ui.is-menu:not(.touch-enabled) > .cinematic-menu .cinematic-menu__hero-left {
+    align-self: center;
+    min-height: 0;
+    padding-block: 0;
+    align-items: center;
+  }
+  #ui.is-menu:not(.touch-enabled) > .cinematic-menu .cinematic-menu__mission-actions {
+    width: min(100%, var(--menu-action-width));
+    margin-top: clamp(16px, 2.2vh, 26px);
+  }
+  #ui.is-menu:not(.touch-enabled) > .cinematic-menu .cinematic-menu__brand-logo {
+    width: min(100%, calc(560px + 56 * var(--menu-size-step)));
+  }
+  #ui.is-menu:not(.touch-enabled) > .cinematic-menu .cinematic-menu__start,
+  #ui.is-menu:not(.touch-enabled) > .cinematic-menu .cinematic-menu__settings,
+  #ui.is-menu:not(.touch-enabled) > .cinematic-menu .cinematic-menu__settings > summary,
+  #ui.is-menu:not(.touch-enabled) > .cinematic-menu .cinematic-menu__help {
+    width: min(100%, var(--menu-action-width)) !important;
+    min-height: var(--menu-action-height) !important;
+    height: var(--menu-action-height);
+    font-size: calc(clamp(14px, 1vw, 17px) + 3.4 * var(--menu-size-step));
+  }
+  #ui.is-menu:not(.touch-enabled) > .cinematic-menu .cinematic-menu__button-icon,
+  #ui.is-menu:not(.touch-enabled) > .cinematic-menu .cinematic-menu__start b {
+    width: calc(24px + 4.8 * var(--menu-size-step));
+    height: calc(24px + 4.8 * var(--menu-size-step));
+    flex-basis: calc(24px + 4.8 * var(--menu-size-step));
+  }
+  #ui.is-menu:not(.touch-enabled) > .cinematic-menu .cinematic-menu__hero-right {
+    --menu-card-height: calc(clamp(100px, 13vh, 140px) + 28 * var(--menu-size-step));
+    --menu-name-height: calc(22px + 4 * var(--menu-size-step));
+    align-self: center;
+    justify-self: center;
+    width: min(100%, calc(562px + 140 * var(--menu-size-step)));
+    min-height: 0;
+    padding: 0;
+    grid-template-rows: calc(clamp(278px, 33vh, 358px) + 90 * var(--menu-size-step)) auto;
+    gap: 6px;
+  }
+  #ui.is-menu:not(.touch-enabled) > .cinematic-menu .cinematic-menu__ship-selector {
+    width: min(100%, calc(520px + 104 * var(--menu-size-step)));
+    max-width: 624px;
+    justify-self: center;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-rows: repeat(2, var(--menu-card-height));
+    gap: 10px;
+  }
+  #ui.is-menu:not(.touch-enabled) > .cinematic-menu .cinematic-menu__ship-selector .ship-option {
+    height: var(--menu-card-height);
+    min-height: 0;
+    max-height: var(--menu-card-height);
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: minmax(0, 1fr) var(--menu-name-height);
+    justify-content: stretch;
+    padding-block: 3px !important;
+  }
+  #ui.is-menu:not(.touch-enabled) > .cinematic-menu .ship-option > strong {
+    grid-column: 1;
+    font-size: calc(clamp(14px, 1vw, 18px) + 2 * var(--menu-size-step));
+    line-height: var(--menu-name-height);
+  }
+  #ui.is-menu:not(.touch-enabled) > .cinematic-menu .cinematic-menu__ship-thumbnail {
+    grid-column: 1;
+    min-width: 0;
+    overflow: hidden;
+  }
+  #ui.is-menu:not(.touch-enabled) > .cinematic-menu .cinematic-menu__ship-thumbnail img {
+    position: absolute;
+    inset: 0;
+    margin: auto;
+    width: 100%;
+    height: calc(100% - 8 * var(--menu-size-step));
+    max-width: 100%;
+    max-height: 100%;
+    object-fit: contain;
+  }
+}
+
+/* Pause owns its sizing independently of the main-menu cards. Fixed tracks
+   and an out-of-flow image prevent intrinsic asset sizes from growing rows. */
+#ui.in-flight.pause-open #pause .pause-panel {
+  --pause-card-height: 88px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  width: min(760px, calc(100vw - env(safe-area-inset-left) - env(safe-area-inset-right) - 24px));
+  max-height: calc(100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom) - 32px);
+  padding: 16px;
+  overflow: auto;
+  scrollbar-width: thin;
+  scrollbar-color: #376879 #102638;
+}
+#ui.in-flight.pause-open #pause .pause-panel::-webkit-scrollbar { width: 6px; height: 6px; }
+#ui.in-flight.pause-open #pause .pause-panel::-webkit-scrollbar-track { background: #102638; }
+#ui.in-flight.pause-open #pause .pause-panel::-webkit-scrollbar-thumb { background: #376879; border-radius: 6px; }
+#ui.in-flight.pause-open #pause .pause-panel > * { flex-shrink: 0; min-width: 0; }
+#ui.in-flight.pause-open #pause .pause-customization {
+  box-sizing: border-box;
+  width: 100%;
+  margin: 0;
+  padding: 8px;
+}
+#ui.in-flight.pause-open #pause .pause-ship-options {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-auto-rows: var(--pause-card-height);
+  gap: 8px;
+}
+#ui.in-flight.pause-open #pause .pause-ship-options .ship-option {
+  height: var(--pause-card-height);
+  min-height: 0;
+  max-height: var(--pause-card-height);
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr) 20px;
+  justify-content: stretch;
+}
+#ui.in-flight.pause-open #pause .pause-ship-options .cinematic-menu__ship-thumbnail {
+  min-width: 0;
+  overflow: hidden;
+}
+#ui.in-flight.pause-open #pause .pause-ship-options .cinematic-menu__ship-thumbnail img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  max-width: 100%;
+  max-height: 100%;
+  object-fit: contain;
+}
+#ui.in-flight.pause-open #pause .pause-ship-options .ship-option > strong { font-size: 14px; line-height: 20px; }
+#ui.in-flight.pause-open #pause .pause-invert-y,
+#ui.in-flight.pause-open #pause .pause-footer,
+#ui.in-flight.pause-open #pause #resume,
+#ui.in-flight.pause-open #pause #pause-help { margin: 0; }
+#ui.in-flight.pause-open #pause .pause-utilities { display: contents; }
+#ui.in-flight.pause-open #pause .pause-audio,
+#ui.in-flight.pause-open #pause #pause-help { flex-shrink: 0; }
+#ui.in-flight.pause-open #pause .pause-audio .audio-settings { margin: 0; }
+
+/* Restore the previous compact touch heights; desktop has its own tracks. */
+@media (max-height: 700px) and (pointer: coarse) {
+  #ui.in-flight.pause-open #pause .pause-panel { --pause-card-height: 74px; padding-block: 12px; }
+}
+
+/* Only non-touch desktops use a single ship row and paired actions. Touch
+   landscape keeps the same two-column cards/vertical actions as portrait. */
+@media (min-width: 701px) {
+  #ui.in-flight.pause-open:not(.touch-enabled) #pause .pause-panel {
+    --pause-card-height: clamp(100px, 15vh, 124px);
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    column-gap: 14px;
+    row-gap: 10px;
+    align-content: start;
+  }
+  #ui.in-flight.pause-open:not(.touch-enabled) #pause .pause-panel > .cinematic-panel-heading,
+  #ui.in-flight.pause-open:not(.touch-enabled) #pause .pause-customization,
+  #ui.in-flight.pause-open:not(.touch-enabled) #pause .pause-invert-y,
+  #ui.in-flight.pause-open:not(.touch-enabled) #pause .pause-audio,
+  #ui.in-flight.pause-open:not(.touch-enabled) #pause .pause-footer {
+    grid-column: 1 / -1;
+  }
+  #ui.in-flight.pause-open:not(.touch-enabled) #pause .pause-ship-options { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  #ui.in-flight.pause-open:not(.touch-enabled) #pause #resume,
+  #ui.in-flight.pause-open:not(.touch-enabled) #pause #pause-help {
+    grid-row: 2;
+    width: 100%;
+    min-width: 0;
+    margin: 0;
+    justify-content: center;
+    gap: 10px;
+  }
+  #ui.in-flight.pause-open:not(.touch-enabled) #pause #resume { grid-column: 1; }
+  #ui.in-flight.pause-open:not(.touch-enabled) #pause #pause-help { grid-column: 2; }
+}
+
+/* Final desktop speed placement: keep the same compact width as the
+   shield/hull indicators and remove the former bottom-center presentation.
+   Touch HUD remains governed by its dedicated mobile layout. */
+@media (min-width: 701px) {
+  #ui.in-flight:not(.touch-enabled) .flight-status {
+    position: fixed;
+    top: calc(292px + env(safe-area-inset-top));
+    right: max(24px, env(safe-area-inset-right));
+    bottom: auto;
+    left: auto;
+    z-index: 9;
+    display: block;
+    width: min(306px, 24vw);
+    min-width: 0;
+    max-width: none;
+    padding: 0;
+    transform: none;
+    text-align: center;
+    border: 0;
+    background: transparent;
+    box-shadow: none;
+  }
+  #ui.in-flight:not(.touch-enabled) .flight-status > div:first-child {
+    display: flex;
+    align-items: baseline;
+    justify-content: center;
+    gap: 6px;
+  }
+  #ui.in-flight:not(.touch-enabled) .flight-status .tiny-label {
+    display: block;
+    color: #82d6df;
+    font-size: 7px;
+    letter-spacing: .14em;
+    line-height: 1;
+  }
+  #ui.in-flight:not(.touch-enabled) .flight-status strong {
+    color: #e1f0f1;
+    font-size: 30px;
+    line-height: .92;
+    text-shadow: 0 3px 16px rgba(0, 0, 0, .4);
+    font-variant-numeric: tabular-nums;
+  }
+  #ui.in-flight:not(.touch-enabled) .flight-status .unit {
+    color: #b9d5da;
+    font-size: 8px;
+    letter-spacing: .08em;
+  }
+  #ui.in-flight:not(.touch-enabled) .flight-status .boost-track {
+    width: 100%;
+    margin: 8px 0 0;
+  }
+  #ui.in-flight:not(.touch-enabled) .flight-status .flight-caption { display: none; }
 }

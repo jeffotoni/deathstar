@@ -4,6 +4,13 @@ const STORAGE_KEY = 'veu-locale';
 
 const translations: Record<Locale, Record<string, string>> = {
   'en-US': {
+    'menu.lobby': 'Flight lobby',
+    'menu.demo': 'DEMO',
+    'menu.demo-online': 'Prototype: {count} simulated users online. Not live presence.',
+    'menu.demo-profile': 'Darian — simulated local pilot profile',
+    'menu.offline': 'Play offline',
+    'menu.coming-soon': 'Coming soon.',
+
     'locale.select': 'Language',
     'brand.name': 'STELLAR ABYSS',
     'brand.start': 'Stellar Abyss home',
@@ -233,6 +240,13 @@ const translations: Record<Locale, Record<string, string>> = {
     'boss.objective.4': 'Pull away. Chain reaction!',
   },
   'pt-BR': {
+    'menu.lobby': 'Central de voo',
+    'menu.demo': 'DEMO',
+    'menu.demo-online': 'Protótipo: {count} usuários online simulados. Não é presença real.',
+    'menu.demo-profile': 'Darian — perfil local simulado de piloto',
+    'menu.offline': 'Jogar sem internet',
+    'menu.coming-soon': 'Em breve.',
+
     'locale.select': 'Idioma',
     'brand.name': 'ABISMO ESTELAR',
     'brand.start': 'Início do Abismo Estelar',

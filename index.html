@@ -6,13 +6,35 @@
     <meta name="theme-color" content="#080e19" />
     <meta name="description" content="Abismo Estelar: Ecos do Exílio. Combate espacial 3D no navegador." />
     <title>Abismo Estelar</title>
+  <style>
+    html, body { background: #030a14; }
+    #ui { position: fixed; inset: 0; }
+    .stellar-splash { position: absolute; inset: 0; display: grid; place-items: center; overflow: hidden; color: #e9f5f3; background: #030a14; }
+    .stellar-splash__logo { width: min(56vw, 540px); height: auto; max-height: 42vh; object-fit: contain; }
+    .stellar-splash__content { position: relative; z-index: 1; display: grid; justify-items: center; gap: 18px; width: min(90vw, 720px); padding: 32px; text-align: center; }
+    .stellar-splash__status { margin: 0; color: #b6cdd0; font: 500 clamp(13px, 1.4vw, 17px)/1.5 "DM Sans", system-ui, sans-serif; letter-spacing: .06em; }
+    .stellar-splash__track { width: min(340px, 62vw); height: 2px; overflow: hidden; border-radius: 999px; background: rgba(130, 204, 216, .2); }
+    .stellar-splash__bar { display: block; width: 34%; height: 100%; border-radius: inherit; background: linear-gradient(90deg, #4db9ce, #d9f7f3); animation: stellar-splash-progress 1.35s ease-in-out infinite; }
+    @keyframes stellar-splash-progress { 0% { transform: translateX(-140%); } 100% { transform: translateX(390%); } }
+    @media (prefers-reduced-motion: reduce) { .stellar-splash__bar { animation: none; width: 62%; } }
+  </style>
     <link rel="manifest" href="./manifest.webmanifest" />
     <link rel="apple-touch-icon" href="./favicon.svg" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
   </head>
   <body>
     <canvas id="game" aria-label="Simulação de combate espacial 3D"></canvas>
-    <div id="ui"></div>
+    <div id="ui">
+      <section class="stellar-splash" aria-live="polite" aria-label="Preparando a travessia">
+        <div class="stellar-splash__content">
+          <img class="stellar-splash__logo" data-splash-logo src="./images/menu/stellar-logo-ptbr.png" alt="Abismo Estelar" />
+          <p class="stellar-splash__status" data-splash-status>Preparando a travessia</p>
+          <div class="stellar-splash__track" role="progressbar" aria-label="Preparando a travessia">
+            <span class="stellar-splash__bar" data-splash-progress></span>
+          </div>
+        </div>
+      </section>
+    </div>
     <script type="module" src="/src/main.ts"></script>
   </body>
 </html>
