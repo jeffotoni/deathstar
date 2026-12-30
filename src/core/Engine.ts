@@ -13,6 +13,10 @@ export function resizeEngine(engine: AbstractEngine, canvas: HTMLCanvasElement) 
   const cssHeight = Math.max(1, Math.round(canvas.clientHeight || bounds.height || window.innerHeight));
   const dpr = Math.max(1, window.devicePixelRatio || 1);
   const profile = resolveGraphicsQuality(location.search, engine);
+  const perfQuery = new URLSearchParams(location.search);
+  if (perfQuery.has('perf') && perfQuery.get('perfDpr') === '1') {
+    engine.setHardwareScalingLevel(1); engine.resize(); return;
+  }
   if (isTouchDevice()) {
     const pixelBudgetRatio = Math.sqrt(profile.pixelBudget / (cssWidth * cssHeight));
     const renderRatio = Math.max(profile.minRenderRatio, Math.min(profile.maxRenderRatio, dpr, pixelBudgetRatio));
@@ -58,6 +62,7 @@ export class AdaptiveRenderQuality {
 
 export async function createEngine(canvas: HTMLCanvasElement): Promise<{ engine: AbstractEngine; backend: string }> {
   const diagnostics = readPerformanceTestOptions(location.search).enabled;
+  const antialias = !(diagnostics && new URLSearchParams(location.search).get('perfAA') === 'off');
   const requestedRenderer = new URLSearchParams(location.search).get('renderer')?.toLowerCase() ?? 'auto';
   const forceWebGPU = requestedRenderer === 'webgpu';
   if (requestedRenderer !== 'webgl') {
@@ -70,7 +75,7 @@ export async function createEngine(canvas: HTMLCanvasElement): Promise<{ engine:
         if (forceWebGPU) throw new Error('WebGPU is not supported by this browser or graphics adapter.');
       } else {
         if (diagnostics) performance.mark('stellar:webgpuInitStart');
-        gpu = new WebGPUEngine(canvas, { antialias: true, adaptToDeviceRatio: false, premultipliedAlpha: true });
+        gpu = new WebGPUEngine(canvas, { antialias, adaptToDeviceRatio: false, premultipliedAlpha: true });
         await gpu.initAsync();
         resizeEngine(gpu, canvas);
         if (diagnostics) performance.mark('stellar:webgpuInitEnd');
@@ -86,7 +91,7 @@ export async function createEngine(canvas: HTMLCanvasElement): Promise<{ engine:
     }
   }
   if (diagnostics) performance.mark('stellar:webgl2InitStart');
-  const engine = new Engine(canvas, true, { stencil: true, alpha: true, premultipliedAlpha: true, disableWebGL2Support: false }, false);
+  const engine = new Engine(canvas, antialias, { stencil: true, alpha: true, premultipliedAlpha: true, disableWebGL2Support: false }, false);
   if (engine.webGLVersion < 2) {
     engine.dispose();
     throw new Error('Este jogo precisa de WebGL2 ou WebGPU. Ative a aceleração gráfica do navegador.');

@@ -7,6 +7,7 @@ import { getAudioPreferences } from '../audio/AudioManager';
 import { formatScore, getLocale, setLocale, stageObjective, stageTitle, t, type Locale } from '../localization/i18n';
 import type { OrbitalNavigationSnapshot } from '../world/SpaceEnvironment';
 import { PLAYER_SHIP_VARIANTS, SHIP_CATALOG, shipCatalogEntry } from '../player/ShipCatalog';
+import { mountSessionDiagnostics } from './SessionDiagnostics';
 
 export type Screen = 'menu' | 'intro' | 'playing' | 'pause' | 'victory' | 'defeat';
 type MarkerView = { root: HTMLDivElement; label: HTMLSpanElement };
@@ -213,6 +214,7 @@ export class HUD {
       `;
 
     this.elements = {};
+    mountSessionDiagnostics(this.root.querySelector('.pause-panel')!);
     for (const element of this.root.querySelectorAll<HTMLElement>('[id]')) this.elements[element.id] = element;
     this.stageElements = Array.from(this.root.querySelectorAll<HTMLElement>('[data-stage]'));
     this.markerViews = [];
@@ -394,6 +396,13 @@ export class HUD {
 
   countdown(value: string) { this.countdownValue = value; this.elements.countdown.textContent = value; }
   toast(message: string) { this.toastMessage = message; this.elements['toast-text'].textContent = message; this.toastTime = 6; }
+  resetSession() {
+    this.toastTime = this.hitTime = this.impactTime = this.threatTime = this.damageTime = this.repairTime = 0;
+    this.toastMessage = ''; this.criticalHullAnnounced = false;
+    this.elements.toast.classList.remove('visible');
+    this.elements['threat-warning'].classList.remove('visible');
+    this.elements['repair-locator'].classList.add('hidden');
+  }
   trainingHint(visible: boolean) {
     this.trainingVisible = visible;
     const hint = this.elements['training-hint'];

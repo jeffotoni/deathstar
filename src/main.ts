@@ -10,16 +10,21 @@ const perfOptions = readPerformanceTestOptions(location.search);
 if (perfOptions.enabled) {
   performance.mark('stellar:jsEntry');
   window.__STELLAR_PERF_ERRORS__ = [];
+  const recordError = (message: string) => {
+    const errors = window.__STELLAR_PERF_ERRORS__!;
+    errors.push(message.slice(0, 2000));
+    if (errors.length > 100) errors.splice(0, errors.length - 100);
+  };
   window.addEventListener('error', event => {
     const target = event.target as (EventTarget & { src?: string; href?: string }) | null;
-    window.__STELLAR_PERF_ERRORS__?.push(event.message || `resource error: ${target?.src ?? target?.href ?? 'unknown target'}`);
+    recordError(event.message || `resource error: ${target?.src ?? target?.href ?? 'unknown target'}`);
   });
-  window.addEventListener('unhandledrejection', event => window.__STELLAR_PERF_ERRORS__?.push(String(event.reason)));
-  canvas.addEventListener('webglcontextlost', () => window.__STELLAR_PERF_ERRORS__?.push('webglcontextlost'));
-  canvas.addEventListener('webglcontextrestored', () => window.__STELLAR_PERF_ERRORS__?.push('webglcontextrestored'));
+  window.addEventListener('unhandledrejection', event => recordError(String(event.reason)));
+  canvas.addEventListener('webglcontextlost', () => recordError('webglcontextlost'));
+  canvas.addEventListener('webglcontextrestored', () => recordError('webglcontextrestored'));
   const originalConsoleError = console.error.bind(console);
   console.error = (...args: unknown[]) => {
-    window.__STELLAR_PERF_ERRORS__?.push(args.map(value => value instanceof Error ? value.message : String(value)).join(' '));
+    recordError(args.map(value => value instanceof Error ? value.message : String(value)).join(' '));
     originalConsoleError(...args);
   };
 }

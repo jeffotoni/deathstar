@@ -6220,20 +6220,20 @@ body.cinematic-menu-background #game { background: transparent; }
 /* Compact mobile telemetry: informational only, never a touch target. It is
    deliberately separate from the approved touch controls and desktop HUD. */
 #ui .mobile-readouts { display: none; pointer-events: none; }
-@media (max-width: 700px) {
+@media (min-width: 0px) {
   #ui.touch-enabled.in-flight .mobile-readouts {
     position: fixed;
     left: max(12px, env(safe-area-inset-left));
     bottom: calc(152px + env(safe-area-inset-bottom));
     z-index: 6;
     display: flex;
-    align-items: center;
+    flex-direction: column;
+    align-items: stretch;
     gap: 4px;
     max-width: calc(100vw - 24px);
-    padding: 3px 5px;
-    border: 1px solid rgba(170, 221, 230, .3);
-    border-radius: 7px;
-    background: rgba(5, 17, 31, .54);
+    padding: 0;
+    border: 0;
+    background: none;
     color: #eaf8fb;
     font: 700 11px/1 var(--font-ui, Arial, sans-serif);
     letter-spacing: .02em;
@@ -6243,11 +6243,14 @@ body.cinematic-menu-background #game { background: transparent; }
     display: inline-flex;
     align-items: center;
     gap: 3px;
-    min-width: 0;
+    min-width: 68px;
+    padding: 5px 6px;
+    border: 1px solid rgba(170, 221, 230, .3);
+    border-radius: 5px;
+    background: rgba(5, 17, 31, .54);
   }
   #ui.touch-enabled.in-flight .mobile-readout + .mobile-readout {
-    padding-left: 5px;
-    border-left: 1px solid rgba(190, 228, 234, .2);
+    padding-left: 6px;
   }
   #ui.touch-enabled.in-flight .mobile-readout i {
     color: #cfeff3;
@@ -6259,6 +6262,18 @@ body.cinematic-menu-background #game { background: transparent; }
   #ui.touch-enabled.in-flight .mobile-readout small { color: #b8d9df; font-size: 8px; font-weight: 700; }
 }
 @media (max-width: 380px) and (orientation: portrait) {
-  #ui.touch-enabled.in-flight .mobile-readouts { gap: 2px; padding-inline: 4px; font-size: 10px; }
-  #ui.touch-enabled.in-flight .mobile-readout + .mobile-readout { padding-left: 3px; }
+  #ui.touch-enabled.in-flight .mobile-readouts { font-size: 10px; }
+}
+
+#ui.touch-enabled.in-flight .touch-special-weapons { right: max(102px, calc(env(safe-area-inset-right) + 102px)); gap: 4px; }
+#ui.touch-enabled.in-flight .combat-stats { right: calc(76px + env(safe-area-inset-right)); }
+#ui.touch-enabled.in-flight #threat-warning { top: calc(92px + env(safe-area-inset-top)); bottom: auto; pointer-events: none; }
+#ui.touch-enabled.in-flight #boss-info { top: calc(126px + env(safe-area-inset-top)); max-width: 50vw; pointer-events: none; }
+#ui.touch-enabled.in-flight #repair-locator { top: calc(172px + env(safe-area-inset-top)); bottom: auto; z-index: 31; pointer-events: none; }
+.runtime-recovery { position: fixed; inset: auto 12px 12px; z-index: 1000; background: #071524; color: white; border: 1px solid #aacddd; padding: 12px; }
+.runtime-recovery button, .session-diagnostics button { min-height: 44px; margin: 4px; color: white; background: #142f46; border: 1px solid #aacddd; }
+.session-diagnostics textarea { width: 100%; min-height: 120px; color: #fff; background: #071524; }
+body:has(#ui.touch-enabled) > .perf-diagnostics-panel { display: none; }
+@media (orientation: portrait) {
+  #ui.touch-enabled.in-flight .mobile-readouts { bottom: calc(280px + env(safe-area-inset-bottom)); }
 }

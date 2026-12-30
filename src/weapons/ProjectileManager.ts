@@ -1,4 +1,4 @@
-import { Mesh, MeshBuilder, Vector3 } from '@babylonjs/core';
+import { Mesh, InstancedMesh, MeshBuilder, Vector3 } from '@babylonjs/core';
 import { AssetManager } from '../core/AssetManager';
 import { CONFIG } from '../config';
 export type WeaponKind = 'laser' | 'plasma' | 'burst' | 'enemy';
@@ -10,7 +10,7 @@ export function cosmicSplashDamage(kind: CosmicDetonationKind, distance: number)
   if (distance < 0 || distance >= radius) return 0;
   return maximum * (1 - distance / radius);
 }
-type Projectile = { mesh: Mesh; velocity: Vector3; previous: Vector3; life: number; damage: number; kind: WeaponKind; active: boolean };
+type Projectile = { mesh: Mesh | InstancedMesh; velocity: Vector3; previous: Vector3; life: number; damage: number; kind: WeaponKind; active: boolean };
 type ProjectileSlot = 'laser' | 'enemy' | 'heavy';
 type ManagedProjectile = Projectile & { slot: ProjectileSlot };
 type PendingDetonation = { elapsed: number; duration: number; impacts: Array<{ target: Target; due: number; damage: number }> };
@@ -46,8 +46,13 @@ export class ProjectileManager {
       ...Array<ProjectileSlot>(CONFIG.projectilePools.enemy).fill('enemy'),
       ...Array<ProjectileSlot>(CONFIG.projectilePools.heavy).fill('heavy'),
     ];
+    const params = new URLSearchParams(typeof location === 'undefined' ? '' : location.search);
+    const source = params.has('perf') && params.get('perfLaserInstances') === '1'
+      ? MeshBuilder.CreateSphere('diagnostic laser instance source', { diameter: 1, segments: 4 }, assets.scene) : undefined;
+    if (source) { source.isVisible = false; source.isPickable = false; source.material = this.materials.laser; }
     for (let i = 0; i < slots.length; i++) {
-      const mesh = MeshBuilder.CreateSphere('pooled projectile', { diameter: 1, segments: 4 }, assets.scene);
+      const mesh = source && slots[i] === 'laser' ? source.createInstance('pooled laser instance')
+        : MeshBuilder.CreateSphere('pooled projectile', { diameter: 1, segments: 4 }, assets.scene);
       mesh.setEnabled(false); mesh.isPickable = false;
       this.pool.push({ mesh, velocity: Vector3.Zero(), previous: Vector3.Zero(), life: 0, damage: 0, kind: 'laser', active: false, slot: slots[i] });
     }
@@ -72,7 +77,7 @@ export class ProjectileManager {
     p.life = kind === 'enemy' ? 5 : kind === 'laser' ? CONFIG.weapons.laserLife : kind === 'plasma' ? CONFIG.weapons.plasmaLife : CONFIG.weapons.burstLife;
     p.active = true;
     this.activeTotal++; this.activeCounts[kind]++;
-    p.mesh.material = this.materials[kind];
+    if (!(p.mesh instanceof InstancedMesh)) p.mesh.material = this.materials[kind];
     // Fourteen parallel trails need a little optical separation at the chase
     // camera. The hit volume and direction remain unchanged; only the visible
     // cross-section is reduced so adjacent emitters do not merge into one beam.

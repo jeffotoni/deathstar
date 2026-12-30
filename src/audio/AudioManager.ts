@@ -249,6 +249,18 @@ export class AudioManager {
       });
     }
   }
+  private readonly sessionSources = new Map<AudioScheduledSourceNode, () => void>();
+  get activeSessionSources() { return this.sessionSources.size; }
+  resetSession() {
+    for (const [source, release] of this.sessionSources) {
+      source.onended = null;
+      try { source.stop(); } catch { /* A source may already have ended. */ }
+      release();
+    }
+    this.sessionSources.clear();
+    this.musicDuck = 1; this.musicDuckHold = 0;
+    this.radarTimer = 0;
+  }
   start() { this.activate(); }
   setVolume(bus: 'master' | 'music' | 'sfx', value: number) {
     this.volume[bus] = clampVolume(value, this.volume[bus]); const node = this[bus];
@@ -280,7 +292,9 @@ export class AudioManager {
     oscillator.connect(gain); const panner = position ? this.createPanner(position) : undefined;
     if (panner) { gain.connect(panner); panner.connect(bus); } else gain.connect(bus);
     oscillator.start(); oscillator.stop(ctx.currentTime + duration);
-    oscillator.onended = () => { oscillator.disconnect(); gain.disconnect(); panner?.disconnect(); };
+    const release = () => { oscillator.disconnect(); gain.disconnect(); panner?.disconnect(); this.sessionSources.delete(oscillator); };
+    this.sessionSources.set(oscillator, release);
+    oscillator.onended = release;
   }
   private noise(duration: number, volume: number, cutoff: number, music = false, position?: AudioPosition) {
     const ctx = this.context; const bus = music ? this.music : this.sfx; if (!ctx || !bus || !this.noiseBuffer) return;
@@ -291,7 +305,9 @@ export class AudioManager {
     source.connect(filter); filter.connect(gain); const panner = position ? this.createPanner(position) : undefined;
     if (panner) { gain.connect(panner); panner.connect(bus); } else gain.connect(bus);
     source.start(); source.stop(ctx.currentTime + duration);
-    source.onended = () => { source.disconnect(); filter.disconnect(); gain.disconnect(); panner?.disconnect(); };
+    const release = () => { source.disconnect(); filter.disconnect(); gain.disconnect(); panner?.disconnect(); this.sessionSources.delete(source); };
+    this.sessionSources.set(source, release);
+    source.onended = release;
   }
   laser(position?: AudioPosition) {
     const pitch = this.randomPitch(0.035);

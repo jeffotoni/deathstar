@@ -513,10 +513,12 @@ export class SpaceEnvironment {
     for (const root of resources.roots) if (!root.isDisposed()) root.dispose(false, false);
     for (const material of resources.materials) {
       const stillUsed = this.scene.meshes.some(mesh => mesh.material === material);
-      if (!stillUsed) material.dispose(false, true);
+      // Textures can be shared by another material; release them only after
+      // checking all remaining consumers below.
+      if (!stillUsed) material.dispose(false, false);
     }
     for (const texture of resources.textures) {
-      const stillUsed = this.scene.materials.some(material => material instanceof StandardMaterial && [material.diffuseTexture, material.opacityTexture, material.emissiveTexture].includes(texture));
+      const stillUsed = this.scene.materials.some(material => material.getActiveTextures().includes(texture));
       if (!stillUsed) texture.dispose();
     }
     this.regionResources.delete(regionId);
@@ -1063,6 +1065,11 @@ export class SpaceEnvironment {
       regions: SPACE_REGION_DEFINITIONS.map(region => ({ id: region.id, name: region.name, seed: region.seed, center: [...region.center], activationRadius: region.activationRadius, preloadRadius: region.preloadRadius, unloadRadius: region.unloadRadius, visualMeshes: this.regionVisuals.filter(entry => entry.regionId === region.id).length, loaded: this.regionResources.has(region.id) })),
       phenomena: COSMIC_PHENOMENA_CATALOG.map(item => ({ ...item, position: [...item.position] })),
     };
+  }
+  get runtimeResources() {
+    return { activeRegion: this.universeManager.activeRegionId,
+      loaded: [...this.regionResources.keys()],
+      regionalMeshes: [...this.regionResources.values()].reduce((n, r) => n + r.meshes.length, 0) };
   }
   /** Returns navigation telemetry for the persistent Náris body. */
   getOrbitalNavigation(position: Vector3, forward?: Vector3, right?: Vector3, up?: Vector3): OrbitalNavigationSnapshot {

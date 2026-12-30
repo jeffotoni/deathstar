@@ -42,6 +42,15 @@ export class Effects {
   shake = 0;
   private debugCategoryEnabled: Record<DebugEffectCategory, boolean> = { sparks: true, shield: true, shockwaves: true, fragments: true };
   private diagnosticParticleScale = 1;
+  private cosmicPeak = 0;
+  private cosmicDropped = 0;
+  get diagnostics() {
+    const count = (items: readonly { life: number }[]) => items.reduce((n, item) => n + Number(item.life > 0), 0);
+    return { sparks: count(this.pool), shield: count(this.shieldPool), fragments: count(this.fragments),
+      shockwaves: count(this.shockwaves), plasma: this.cosmicBlasts.filter(e => e.life > 0 && e.kind === 'plasma').length,
+      rupture: this.cosmicBlasts.filter(e => e.life > 0 && e.kind === 'burst').length,
+      cosmicCapacity: this.cosmicBlasts.length, cosmicPeak: this.cosmicPeak, cosmicDropped: this.cosmicDropped };
+  }
   private readonly step = Vector3.Zero();
   constructor(assets: AssetManager) {
     const explosionSource = MeshBuilder.CreateIcoSphere('spark source', { radius: 1, subdivisions: 1 }, assets.scene);
@@ -176,10 +185,11 @@ export class Effects {
   }
   cosmicDetonation(position: Vector3, kind: CosmicDetonationKind, radius: number) {
     const effect = this.cosmicBlasts.find(item => item.life <= 0);
-    if (!effect) return; // Cosmetic saturation never limits damage or target count.
+    if (!effect) { this.cosmicDropped++; return; } // Cosmetic saturation never limits damage or target count.
     effect.kind = kind; effect.radius = radius;
     effect.duration = kind === 'plasma' ? CONFIG.weapons.plasmaExpansionDuration : CONFIG.weapons.burstExpansionDuration + RUPTURE_RESIDUAL_SECONDS;
     effect.life = effect.duration;
+    this.cosmicPeak = Math.max(this.cosmicPeak, this.cosmicBlasts.reduce((n, e) => n + Number(e.life > 0), 0));
     effect.waveCount = 0;
     effect.plasmaShell.position.copyFrom(position); effect.core.position.copyFrom(position);
     effect.plasmaShell.material = kind === 'burst' ? this.ruptureMaterial : this.plasmaShellMaterial;
@@ -290,5 +300,16 @@ export class Effects {
   update(dt: number) {
     this.shake *= Math.exp(-dt * 8);
     this.updatePool(this.pool, dt); this.updatePool(this.shieldPool, dt); this.updateShockwaves(dt); this.updateFragments(dt); this.updateCosmicBlasts(dt);
+  }
+  /** Session-owned activity ends here; geometry/materials remain owned by the scene. */
+  clear() {
+    this.shake = 0;
+    for (const pool of [this.pool, this.shieldPool, this.shockwaves, this.fragments]) {
+      for (const item of pool) { item.life = 0; item.mesh.setEnabled(false); }
+    }
+    for (const effect of this.cosmicBlasts) {
+      effect.life = 0; effect.ruptureState.elapsed = 0;
+      effect.plasmaShell.setEnabled(false); effect.core.setEnabled(false);
+    }
   }
 }

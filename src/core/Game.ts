@@ -74,6 +74,14 @@ export class Game {
   private diagnosticsDrawCalls?: () => number;
   private firstFrameMarked = false;
   private gameplayMarked = false;
+  private restartInProgress = false;
+  private runtimeFault = false;
+  private rendererLost = false;
+  private sessionGeneration = 0;
+  private launchDeadline = 0;
+  private lastFrameAt = performance.now();
+  private frameIndex = 0;
+  private checkpoint = 'construction';
 
   constructor(private engine: AbstractEngine, private canvas: HTMLCanvasElement, private readonly backend: string) {
     this.graphicsQuality = resolveGraphicsQuality(location.search, engine);
@@ -82,6 +90,9 @@ export class Game {
     this.scene = new Scene(engine);
     if (this.performanceOptions.enabled) {
       this.diagnostics = new PerformanceDiagnostics(engine, this.scene, this.performanceOptions);
+      this.diagnostics.runtime = () => ({ state: this.state, rendererLost: this.rendererLost,
+        fault: this.runtimeFault, restartInProgress: this.restartInProgress, checkpoint: this.checkpoint,
+        frameIndex: this.frameIndex, sessionGeneration: this.sessionGeneration, lastFrameAt: this.lastFrameAt });
       this.diagnostics.mark('sceneCreated');
       (window as Window & { __STELLAR_PERF_DIAGNOSTICS__?: unknown }).__STELLAR_PERF_DIAGNOSTICS__ = {
         snapshot: () => this.diagnostics?.snapshot(),
@@ -89,9 +100,12 @@ export class Game {
         download: () => this.diagnostics?.download(),
         startMeasurement: () => this.diagnostics?.startMeasurement(),
         recoverLast: () => this.diagnostics?.recoverLast(),
+        recoverSession: () => this.diagnostics?.recoverSession(),
+        recoverFailure: () => this.diagnostics?.recoverFailure(),
       };
       void import('@babylonjs/core/Instrumentation/sceneInstrumentation').then(({ SceneInstrumentation }) => {
         const instrumentation = new SceneInstrumentation(this.scene);
+        this.scene.onDisposeObservable.addOnce(() => instrumentation.dispose());
         this.diagnosticsDrawCalls = () => instrumentation.drawCallsCounter.current;
         this.diagnostics?.mark('drawCallInstrumentationReady');
       }).catch(error => window.__STELLAR_PERF_ERRORS__?.push(`draw-call instrumentation: ${String(error)}`));
@@ -247,6 +261,7 @@ export class Game {
     this.enemies.onTelegraph = enemy => { this.audio.enemyCharge(enemy.position, enemy.kind); this.hud.threat(); };
     this.enemies.onFire = enemy => this.audio.enemyFire(enemy.position, enemy.kind);
     this.projectiles.onHit = (_target, position, kind) => {
+      if (kind === 'plasma' || kind === 'burst') this.runtimeEvent(`${kind} impact`);
       const asteroid = _target.name === 'ASTEROID';
       const destroyedAsteroid = asteroid && _target.health <= 0;
       const heavy = kind !== 'laser' || destroyedAsteroid;
@@ -265,7 +280,38 @@ export class Game {
     this.diagnostics?.mark('menuInteractive');
     this.diagnostics?.mark('sceneConstructionComplete');
     void new Promise<void>(resolve => this.scene.executeWhenReady(resolve)).then(() => this.diagnostics?.mark('sceneReadyTexturesShaders'));
-    engine.runRenderLoop(() => this.frame());
+    const contextLostObserver = engine.onContextLostObservable.add(() => {
+      this.rendererLost = true;
+      this.runtimeEvent('context lost');
+      this.runtimeFailure(new Error('Graphics context lost'));
+    });
+    const contextRestoredObserver = engine.onContextRestoredObservable.add(() => {
+      this.rendererLost = false;
+      this.runtimeEvent('context restored');
+    });
+    const renderFrame = () => {
+      if (this.runtimeFault || this.rendererLost) return;
+      try { this.lastFrameAt = performance.now(); this.frameIndex++; this.checkpoint = 'update'; this.frame(); this.checkpoint = 'complete'; }
+      catch (error) { this.runtimeFailure(error); }
+    };
+    engine.runRenderLoop(renderFrame);
+    // An HTML timer remains useful when the renderer stops scheduling frames.
+    // It never advances simulation or starts another render loop.
+    const watchdog = window.setInterval(() => {
+      if (document.hidden || this.runtimeFault) return;
+      const now = performance.now();
+      if ((this.state === 'intro' && this.launchDeadline > 0 && now > this.launchDeadline) ||
+          (this.state === 'playing' && now - this.lastFrameAt > 15000)) {
+        this.runtimeFailure(new Error(`Frame watchdog: ${this.checkpoint}`));
+      }
+    }, 2000);
+    this.scene.onDisposeObservable.addOnce(() => {
+      engine.stopRenderLoop(renderFrame);
+      window.clearInterval(watchdog);
+      engine.onContextLostObservable.remove(contextLostObserver);
+      engine.onContextRestoredObservable.remove(contextRestoredObserver);
+      this.diagnostics?.dispose();
+    });
     // Mobile browsers can settle the visual viewport a few frames after the
     // engine is created. The first resize used to happen before that change,
     // leaving the CSS canvas and the internal render buffer with different
@@ -282,10 +328,19 @@ export class Game {
     window.addEventListener('resize', resize);
     window.addEventListener('orientationchange', resize);
     window.visualViewport?.addEventListener('resize', resize);
-    if (typeof ResizeObserver !== 'undefined') new ResizeObserver(resize).observe(canvas);
+    const resizeObserver = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(resize) : undefined;
+    resizeObserver?.observe(canvas);
     // A delayed pass covers iOS address-bar/viewport settling when no resize
     // event is emitted after the initial layout.
-    window.setTimeout(resize, 120);
+    const resizeTimer = window.setTimeout(resize, 120);
+    this.scene.onDisposeObservable.addOnce(() => {
+      window.clearTimeout(resizeTimer);
+      if (resizeFrame) window.cancelAnimationFrame(resizeFrame);
+      window.removeEventListener('resize', resize);
+      window.removeEventListener('orientationchange', resize);
+      window.visualViewport?.removeEventListener('resize', resize);
+      resizeObserver?.disconnect();
+    });
   }
   private showFullscreenFallback(reason: FullscreenFailure) {
     if (this.fullscreen.standalone) return;
@@ -365,6 +420,20 @@ export class Game {
     this.hud.setTouchControlsEnabled(this.input.supportsTouch);
   }
   private start(fast: boolean) {
+    if (this.restartInProgress) return;
+    if (this.state === 'intro' && !this.runtimeFault) return;
+    if (this.rendererLost) { this.runtimeFailure(new Error('Renderer context unavailable')); return; }
+    this.restartInProgress = true;
+    // A failed recovery attempt must report its own error, not be suppressed
+    // by the fault flag belonging to the previous session.
+    this.runtimeFault = false;
+    if (this.state !== 'menu') this.diagnostics?.archiveSession();
+    this.runtimeEvent('restart requested');
+    try {
+    this.input.setEnabled(false);
+    this.effects.clear(); this.audio.resetSession(); this.hud.resetSession();
+    this.targetBuffer.length = 0;
+    this.runtimeEvent('teardown started');
     this.world.setMenuPresentation(false, this.camera);
     this.scene.imageProcessingConfiguration.exposure = 1.02;
     this.glowLayer.intensity = 0.55;
@@ -376,6 +445,7 @@ export class Game {
     this.clearTraining();
     this.enemies.clear(); this.projectiles.clear(); this.boss?.dispose(); this.boss = undefined; this.selected = undefined;
     this.player.root.dispose(); this.player = new PlayerShip(this.assets, this.selectedShip);
+    this.runtimeEvent('teardown completed');
     this.repairPickups.clear(this.player.position);
     this.progression = new ProgressionManager(this.weaponTestMode); this.progression.fast = fast;
     this.progression.onStage = stage => this.enterStage(stage);
@@ -384,15 +454,25 @@ export class Game {
     this.repairDropSequence = 0; this.laserSalvos = 0; this.laserShotsExpected = 0; this.laserShotsEmitted = 0; this.laserShotsDropped = 0;
     this.actualTime = 0; this.introTime = 0; this.lastSpaceRegion = 'limiar'; this.announcedSpaceRegions = new Set<SpaceRegionId>(['limiar']); this.state = 'intro'; this.hud.shieldVisibility(this.player.shieldVisible); this.hud.show('intro'); this.input.setEnabled(false); this.audio.start();
     this.camera.position.set(0, 7, -25); this.camera.upVector = Vector3.Up(); this.camera.setTarget(new Vector3(0, 0, 100));
+    this.sessionGeneration++;
+    this.launchDeadline = performance.now() + 30000;
+    this.runtimeFault = false;
+    document.getElementById('runtime-recovery')?.remove();
+    this.runtimeEvent('launch started');
+    } catch (error) { this.runtimeFailure(error); }
+    finally { this.restartInProgress = false; }
   }
   private launch() {
+    this.launchDeadline = 0;
     this.state = 'playing'; this.hud.show('playing'); this.input.setEnabled(true);
+    this.runtimeEvent('playing entered');
     if (!this.gameplayMarked) { this.gameplayMarked = true; this.diagnostics?.mark('gameplayPlayable'); }
     this.training = new TrainingDrone(this.assets, this.player);
     this.hud.trainingHint(true);
     this.hud.toast(t(this.input.supportsTouch ? 'toast.launch-touch' : 'toast.launch'));
   }
   private pause(showPauseScreen = true) {
+    this.runtimeEvent('pause');
     this.state = 'pause'; this.input.setEnabled(false);
     if (showPauseScreen) {
       this.hud.show('playing');
@@ -400,7 +480,7 @@ export class Game {
     }
     this.audio.pause();
   }
-  private resume() { this.bindTouchControls(); this.hud.setCustomizationOpen(false); this.state = 'playing'; this.hud.setPauseOverlay(false); this.hud.show('playing'); this.input.setEnabled(true); this.audio.start(); }
+  private resume() { if (this.runtimeFault || this.rendererLost) return; this.runtimeEvent('resume'); this.bindTouchControls(); this.hud.setCustomizationOpen(false); this.state = 'playing'; this.hud.setPauseOverlay(false); this.hud.show('playing'); this.input.setEnabled(true); this.audio.start(); }
   private toggleHelp() {
     if (this.hud.controlsHelpOpen) {
       const returnState = this.helpReturnState;
@@ -437,6 +517,7 @@ export class Game {
     this.hud.trainingHint(false);
   }
   private enterStage(stage: number) {
+    this.runtimeEvent(`stage ${stage}`);
     this.audio.alert();
     if (stage === 2) this.hud.toast(t('toast.plasma'));
     else if (stage === 3) this.hud.toast(t('toast.burst'));
@@ -473,6 +554,7 @@ export class Game {
     this.audio.lock();
   }
   private fire(kind: Exclude<WeaponKind, 'enemy'>) {
+    if (kind !== 'laser') this.runtimeEvent(`${kind} fire`);
     const forward = this.player.forward;
     const speed = kind === 'laser' ? CONFIG.weapons.laserSpeed : kind === 'plasma' ? CONFIG.weapons.plasmaSpeed : 430;
     const damage = kind === 'laser' ? CONFIG.weapons.laserDamage : kind === 'plasma' ? CONFIG.weapons.plasmaDamage : CONFIG.weapons.burstDamage;
@@ -543,7 +625,9 @@ export class Game {
       if (!this.selected) this.chooseTarget(false);
     }
     this.enemies.update(dt, this.player);
+    this.checkpoint = 'boss.update';
     this.boss?.update(dt, this.player, this.projectiles, this.effects);
+    this.checkpoint = 'projectiles.update';
     this.projectiles.update(dt, targets, this.player.position, this.world.targets, this.training);
     this.repairPickups.update(dt, this.player.position, (_kind, amount, position) => {
       const restored = this.player.health.repair(amount);
@@ -570,7 +654,10 @@ export class Game {
       this.player.position.addInPlace((rockNormal ?? this.player.forward.scale(-1)).scale(20));
       this.player.throttle = CONFIG.player.minSpeed; this.player.velocity.scaleInPlace(-0.25);
     }
-    this.world.update(dt, this.player.position); this.effects.update(dt); this.chaseCamera(dt);
+    this.checkpoint = 'world.update';
+    this.world.update(dt, this.player.position);
+    this.checkpoint = 'effects.update';
+    this.effects.update(dt); this.chaseCamera(dt);
     const spaceRegion = this.world.getSpaceRegion(this.player.position);
     if (spaceRegion.id !== this.lastSpaceRegion && !this.announcedSpaceRegions.has(spaceRegion.id)) {
       this.lastSpaceRegion = spaceRegion.id;
@@ -593,6 +680,7 @@ export class Game {
     }
     this.hud.repairLocator(repairLocator, this.player.health.hull, CONFIG.player.hull, repairDirection);
     this.hud.update(dt, this.player, this.progression, targets, this.selected, this.scene, this.laserCooldown, this.plasmaCooldown, this.burstCooldown, this.boss?.objective);
+    this.checkpoint = 'hud.complete';
     this.debugTimer -= dt;
     if (this.debugTimer < 0) {
       this.debugTimer = 0.3;
@@ -733,6 +821,7 @@ export class Game {
   private frame() {
     // Fixed simulation steps preserve collision/AI behavior when a frame stalls.
     const dt = Math.min(this.engine.getDeltaTime() / 1000, 0.1);
+    if (!Number.isFinite(dt) || dt < 0) throw new Error('Invalid engine delta time');
     this.adaptiveRenderQuality.update(dt, this.engine.getFps());
     this.visualTime += dt;
     if (this.state === 'menu') {
@@ -782,17 +871,51 @@ export class Game {
       let remaining = dt;
       while (remaining > 0 && this.state === 'playing') { const step = Math.min(remaining, 1 / 60); this.update(step); remaining -= step; }
     } else if (this.state === 'victory' || this.state === 'defeat') this.effects.update(dt);
+    this.checkpoint = 'scene.render';
     this.scene.render();
     if (!this.firstFrameMarked) { this.firstFrameMarked = true; this.diagnostics?.mark('firstFrame'); }
     this.diagnostics?.frame(performance.now(), dt, () => ({
       backend: this.backend,
       qualityProfile: this.performanceOptions.enabled ? `${this.graphicsQuality.profile}-diagnostic-fixed` : this.graphicsQuality.profile,
       particlesActive: this.effects.activeVisualEffects,
+      effects: this.effects.diagnostics, audioSources: this.audio.activeSessionSources,
+      gpuPolicy: { creation: { antialias: this.engine.getCreationOptions().antialias },
+        glowEnabled: this.glowLayer.isEnabled, glowRatio: this.graphicsQuality.glowRatio,
+        glowKernel: this.graphicsQuality.glowKernel },
+      transformNodes: this.scene.transformNodes.length, geometries: this.scene.geometries.length,
+      regions: this.world.runtimeResources,
+      hull: this.player.health.hull, shield: this.player.health.shield,
       projectilesActive: this.projectiles.count,
       projectilePools: this.projectiles.diagnostics,
       drawCalls: this.diagnosticsDrawCalls?.() ?? null,
       enemiesActive: this.enemies.enemies.length,
       state: this.state,
+      sessionGeneration: this.sessionGeneration, frameIndex: this.frameIndex,
+      missionSeconds: this.progression.elapsed, simulationSeconds: this.actualTime,
+      checkpoint: this.checkpoint, rendererLost: this.rendererLost, weaponTest: this.weaponTestMode,
     }));
+  }
+  private runtimeEvent(name: string) {
+    this.diagnostics?.event(name, { session: this.sessionGeneration, frame: this.frameIndex,
+      missionSeconds: this.progression.elapsed, simulationSeconds: this.actualTime, checkpoint: this.checkpoint });
+  }
+  private runtimeFailure(error: unknown) {
+    if (this.runtimeFault) return;
+    this.runtimeFault = true;
+    this.input?.setEnabled(false); this.audio.pause();
+    this.hud.show('playing'); this.hud.setPauseOverlay(true); this.state = 'pause';
+    console.error('Stellar runtime failure', error);
+    this.runtimeEvent(`runtime error: ${String(error)}`);
+    this.diagnostics?.archiveFailure();
+    document.getElementById('runtime-recovery')?.remove();
+    const panel = document.createElement('aside');
+    panel.id = 'runtime-recovery'; panel.className = 'runtime-recovery';
+    panel.setAttribute('role', 'alert');
+    const message = document.createElement('p'); message.textContent = t('runtime.failure');
+    const retry = document.createElement('button'); retry.textContent = t('runtime.retry');
+    retry.onclick = () => { if (!this.rendererLost) this.start(this.progression.fast); };
+    const reload = document.createElement('button'); reload.textContent = t('runtime.reload');
+    reload.onclick = () => location.reload();
+    panel.append(message, retry, reload); document.body.append(panel);
   }
 }

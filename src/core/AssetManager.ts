@@ -8,7 +8,7 @@ export class AssetManager {
   constructor(public scene: Scene) {}
   material(name: string, hex: string, emission = 0) {
     const cached = this.materials.get(name);
-    if (cached) return cached;
+    if (cached && this.scene.materials.includes(cached)) return cached;
     const mat = new StandardMaterial(name, this.scene);
     mat.diffuseColor = Color3.FromHexString(hex);
     mat.emissiveColor = mat.diffuseColor.scale(emission);
