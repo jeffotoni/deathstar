@@ -8,6 +8,7 @@ import { formatScore, getLocale, setLocale, stageObjective, stageTitle, t, type 
 import type { OrbitalNavigationSnapshot } from '../world/SpaceEnvironment';
 import { PLAYER_SHIP_VARIANTS, SHIP_CATALOG, shipCatalogEntry } from '../player/ShipCatalog';
 import { mountSessionDiagnostics } from './SessionDiagnostics';
+import { MENU_DEMO, discordInvite } from './MenuLobby';
 
 export type Screen = 'menu' | 'intro' | 'playing' | 'pause' | 'victory' | 'defeat';
 type MarkerView = { root: HTMLDivElement; label: HTMLSpanElement };
@@ -21,6 +22,9 @@ const CINEMATIC_ICONS = {
   controls: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5.5c3.4-.9 6.4-.4 9 1.5 2.6-1.9 5.6-2.4 9-1.5v13c-3.4-.9-6.4-.4-9 1.5-2.6-1.9-5.6-2.4-9-1.5v-13Z"/><path d="M12 7v13"/></svg>',
   cube: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 3 8 4.5v9L12 21l-8-4.5v-9L12 3Z"/><path d="m4 7.5 8 4.7 8-4.7M12 12.2V21"/></svg>',
   pen: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m14.5 4.5 5 5L8 21l-5 1 1-5L14.5 4.5Z"/><path d="m12.5 6.5 5 5M4 17l3 3"/></svg>',
+  arrow: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h15M13 6l6 6-6 6"/></svg>',
+  lock: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="10" width="14" height="10" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg>',
+  rotate: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12a8 8 0 1 0 3-6.2"/><path d="M4 4v5h5"/></svg>',
 } as const;
 
 function loadMenuSettings(): { ship?: PlayerShipVariant; invertYAxis?: boolean } {
@@ -104,13 +108,14 @@ export class HUD {
     const audioGesture = (event: Event) => {
       const target = event.target;
       if (!(target instanceof Element)) return;
-      if (target.closest('#start, #resume, #restart, #restart-pause, #audio-toggle, #touch-controls, #pause-toggle, #customize-toggle, #controls-help-toggle')) {
+      if (target.closest('#menu, #start, #resume, #restart, #restart-pause, #audio-toggle, #touch-controls, #pause-toggle, #customize-toggle, #controls-help-toggle')) {
         this.onAudioGesture(event);
       }
     };
     // Start the unlock at the beginning of the gesture. Some iOS versions
     // reject AudioContext.resume() when it is deferred until a later click or
     // pointerup, while pointerup/touchend remain useful fallbacks elsewhere.
+    this.root.addEventListener('click', audioGesture, true);
     this.root.addEventListener('pointerdown', audioGesture, true);
     this.root.addEventListener('touchstart', audioGesture, true);
     this.root.addEventListener('pointerup', audioGesture, true);
@@ -130,12 +135,20 @@ export class HUD {
     this.root.innerHTML = `
       <div class="vignette"></div><div id="impact-flash"></div><div id="threat-flash"></div><div id="damage-flash"></div>
       <section id="menu" class="screen cinematic-menu" aria-label="${t('brand.start')}">
-        <nav class="cinematic-menu__top-controls"><div class="locale-toggle" aria-label="${t('locale.select')}">${this.localeButtons()}</div><button id="menu-audio-toggle" class="cinematic-menu__icon-button" type="button" aria-pressed="${this.audioMuted}" aria-label="${t(this.audioMuted ? 'hud.audio-unmute' : 'hud.audio-mute')}">${this.audioMuted ? CINEMATIC_ICONS.muted : CINEMATIC_ICONS.audio}</button><button id="menu-fullscreen" class="cinematic-menu__icon-button" type="button" aria-label="${t('hud.fullscreen-enter')}"><span class="fullscreen-glyph" aria-hidden="true">${CINEMATIC_ICONS.fullscreen}</span></button></nav>
+        <nav class="cinematic-menu__top-controls" aria-label="${t('menu.lobby')}">
+          <div class="menu-lobby-left">
+            <button id="menu-discord" class="menu-lobby-control" type="button" title="Discord" aria-label="Discord"><img src="${this.assetUrl('images/ui/discord-symbol.svg')}" alt=""><span class="lobby-secondary-label">Discord</span></button>
+            <span class="menu-lobby-control menu-online" tabindex="0" title="${t('menu.demo-online', { count: MENU_DEMO.onlineCount })}" aria-label="${t('menu.demo-online', { count: MENU_DEMO.onlineCount })}"><i aria-hidden="true"></i><span>${MENU_DEMO.onlineCount} online</span><small>${t('menu.demo')}</small></span>
+            <span class="menu-lobby-control menu-profile" tabindex="0" title="${t('menu.demo-profile')}" aria-label="${t('menu.demo-profile')}"><img src="${this.assetUrl('images/ui/darian-avatar.svg')}" alt=""><span>${MENU_DEMO.pilotName}</span></span>
+            <button id="menu-offline" class="menu-lobby-control" type="button" title="${t('menu.offline')}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M5 17v4h14v-4"/></svg><span>${t('menu.offline')}</span></button>
+          </div>
+          <div class="menu-lobby-right"><div class="locale-toggle" aria-label="${t('locale.select')}">${this.localeButtons()}</div><button id="menu-audio-toggle" class="cinematic-menu__icon-button" type="button" aria-pressed="${this.audioMuted}" aria-label="${t(this.audioMuted ? 'hud.audio-unmute' : 'hud.audio-mute')}">${this.audioMuted ? CINEMATIC_ICONS.muted : CINEMATIC_ICONS.audio}</button><button id="menu-fullscreen" class="cinematic-menu__icon-button" type="button" aria-label="${t('hud.fullscreen-enter')}"><span class="fullscreen-glyph" aria-hidden="true">${CINEMATIC_ICONS.fullscreen}</span></button></div>
+        </nav>
         <div class="cinematic-menu__grid">
           <section class="cinematic-menu__hero-left">
             <img class="cinematic-menu__brand-logo" src="${this.assetUrl(`images/menu/${getLocale() === 'pt-BR' ? 'stellar-logo-ptbr' : 'stellar-logo-en'}.png`)}" alt="${t('brand.logo-alt')}" fetchpriority="high">
             <div class="cinematic-menu__mission-actions">
-              <button id="start" class="cinematic-menu__start" type="button"><span>${t('menu.start')}</span><b aria-hidden="true">›</b></button>
+              <button id="start" class="cinematic-menu__start" type="button"><span>${t('menu.start')}</span><b class="action-glyph" aria-hidden="true">${CINEMATIC_ICONS.arrow}</b></button>
               <details class="cinematic-menu__settings"><summary><span class="cinematic-menu__button-icon">${CINEMATIC_ICONS.settings}</span><span class="cinematic-menu__button-label">${t('menu.configure')}</span></summary><div class="cinematic-menu__settings-body"><label class="test-option"><input id="fast" type="checkbox"><span><b>${t('menu.test-flight')}</b><small>${t('menu.test-flight-description')}</small></span></label><label class="test-option invert-y-option"><input data-invert-y type="checkbox" ${this.invertYAxis ? 'checked' : ''}><span><b>${t('menu.invert-y')}</b><small>${t('menu.invert-y-description')}</small></span></label></div></details>
               <button id="menu-help" class="cinematic-menu__help" type="button"><span class="cinematic-menu__button-icon">${CINEMATIC_ICONS.controls}</span><span class="cinematic-menu__button-label">${t('hud.controls')}</span></button>
             </div>
@@ -146,7 +159,7 @@ export class HUD {
           </section>
         </div>
       </section>
-      <section id="intro" class="screen centered hidden"><div class="eyebrow">${t('intro.recovered')}</div><h2>${t('intro.title')}</h2><p>${t('intro.text')}</p><div id="countdown">${this.countdownValue}</div><span class="tiny-label">${t('intro.launch-sequence')}</span></section>
+      <section id="intro" class="screen centered hidden"><div class="launch-briefing"><div class="eyebrow">${t('intro.recovered')}</div><h2>${t('intro.title')}</h2><p>${t('intro.text')}</p><div id="countdown">${this.countdownValue}</div><span class="tiny-label">${t('intro.launch-sequence')}</span></div></section>
       <section id="hud" class="hidden">
         <div class="mission-block"><div class="eyebrow"><span class="mission-label">${t('hud.operation')}</span><span id="mission-time">00:00</span></div><h3 id="stage-title">${stageTitle(0)}</h3><p id="objective">${stageObjective(0)}</p><div class="stage-track">${STAGES.map((_, i) => `<i data-stage="${i}"></i>`).join('')}</div></div>
         <div id="mobile-readouts" class="mobile-readouts" aria-label="${t('hud.mobile-readouts')}"><span class="mobile-readout mobile-readout-shield"><i aria-hidden="true">◈</i><b id="mobile-shield-value">120</b></span><span class="mobile-readout mobile-readout-hull"><i aria-hidden="true">◇</i><b id="mobile-hull-value">100</b></span><span class="mobile-readout mobile-readout-speed"><i aria-hidden="true">»</i><b id="mobile-speed-value">42</b><small>m/s</small></span></div>
@@ -156,28 +169,28 @@ export class HUD {
         <div id="toast"><span class="tiny-label">${t('hud.communication')}</span><p id="toast-text"></p></div>
         <div class="bottom-hud">
           <div class="ship-status"><div class="panel-heading"><span class="ship-symbol">⋀</span><div><strong id="hud-ship-name">${t(this.shipNameKey(this.selectedShip))}</strong><span>${t('hud.ship-status')}</span></div></div><div class="meter-row"><label>${t('hud.shield')}</label><div class="meter"><i id="shield-bar"></i></div><b id="shield-value">120</b></div><div id="hull-row" class="meter-row hull"><label>${t('hud.hull')}</label><div class="meter"><i id="hull-bar"></i></div><b id="hull-value">100</b></div><div class="shield-toggle"><kbd>V</kbd><span id="shield-visibility">${t(this.shieldVisible ? 'hud.shield-visible' : 'hud.shield-hidden')}</span></div></div>
-          <div class="flight-status"><div><span class="tiny-label">${t('hud.speed')}</span><strong id="speed">062</strong><span class="unit">m/s</span></div><div class="boost-track"><i id="boost-bar"></i></div><div class="flight-caption"><span>${t('hud.boost')}</span><span id="dodge-status">${t('hud.dodge-ready')}</span></div></div>
+          <div class="flight-status"><div><span class="tiny-label">${t('hud.speed')}</span><strong id="speed">062</strong><span class="unit">m/s</span></div><div id="speed-scale" class="boost-track" aria-hidden="true">${Array.from({ length: 14 }, () => '<i></i>').join('')}</div><div class="flight-caption"><span>${t('hud.boost')}</span><span id="dodge-status">${t('hud.dodge-ready')}</span></div></div>
           <div class="radar-panel"><canvas id="radar" width="140" height="140" aria-label="${t('hud.contacts')}"></canvas><span id="contacts">${t('hud.contacts', { count: 0 })}</span></div>
         </div>
         <div class="weapons" aria-label="${t('hud.weapons')}">
           <div class="weapon-panel-heading"><span class="tiny-label">${t('hud.weapons')}</span><span id="weapon-test-badge" class="weapon-test-badge hidden" aria-label="${t('hud.weapon-test-mode')}">${t('hud.weapon-test-mode-short')}</span></div>
-          <div id="laser-weapon" class="weapon active"><div class="weapon-line"><kbd>LMB / Z</kbd><span class="weapon-name">${t('hud.laser')}</span><span id="laser-status" class="weapon-status"></span></div><div class="weapon-progress" aria-hidden="true"><i id="laser-progress"></i></div></div>
-          <div id="plasma-weapon" class="weapon locked"><div class="weapon-line"><kbd>RMB / X</kbd><span class="weapon-name">${t('hud.plasma')}</span><span id="plasma-lock" class="weapon-lock" aria-label="${t('hud.weapon-locked')}">🔒</span><span id="plasma-status" class="weapon-status"></span></div><div class="weapon-progress" aria-hidden="true"><i id="plasma-progress"></i></div></div>
-          <div id="burst-weapon" class="weapon locked"><div class="weapon-line"><kbd>R</kbd><span class="weapon-name">${t('hud.burst')}</span><span id="burst-lock" class="weapon-lock" aria-label="${t('hud.weapon-locked')}">🔒</span><span id="burst-status" class="weapon-status"></span></div><div class="weapon-progress" aria-hidden="true"><i id="burst-progress"></i></div></div>
+          <div id="laser-weapon" class="weapon active" role="group" aria-label="${t('hud.laser')}"><div class="weapon-line"><kbd>LMB / Z</kbd><span class="weapon-name">${t('hud.laser')}</span><span id="laser-status" class="weapon-status" role="status" aria-live="polite"></span><span id="laser-countdown" class="weapon-countdown" aria-hidden="true"></span></div><div class="weapon-progress" aria-hidden="true"><i id="laser-progress"></i></div></div>
+          <div id="plasma-weapon" class="weapon locked" role="group" aria-label="${t('hud.plasma')}"><div class="weapon-line"><kbd>RMB / X</kbd><span class="weapon-name">${t('hud.plasma')}</span><span id="plasma-lock" class="weapon-lock" aria-label="${t('hud.weapon-locked')}">${CINEMATIC_ICONS.lock}</span><span id="plasma-status" class="weapon-status" role="status" aria-live="polite"></span><span id="plasma-countdown" class="weapon-countdown" aria-hidden="true"></span></div><div class="weapon-progress" aria-hidden="true"><i id="plasma-progress"></i></div></div>
+          <div id="burst-weapon" class="weapon locked" role="group" aria-label="${t('hud.burst')}"><div class="weapon-line"><kbd>R</kbd><span class="weapon-name">${t('hud.burst')}</span><span class="weapon-lock" id="burst-lock" aria-label="${t('hud.weapon-locked')}">${CINEMATIC_ICONS.lock}</span><span id="burst-status" class="weapon-status" role="status" aria-live="polite"></span><span id="burst-countdown" class="weapon-countdown" aria-hidden="true"></span></div><div class="weapon-progress" aria-hidden="true"><i id="burst-progress"></i></div></div>
         </div>
         <div class="control-strip"><span><kbd>${t('hud.key.mouse')}</kbd> ${t('hud.direction')}</span><span><kbd>${t('hud.key.arrows')}</kbd> ${t('hud.turn-pitch')}</span><span><kbd>${t('hud.key.ws')}</kbd> ${t('hud.throttle')}</span><span><kbd>${t('hud.key.ad')}</kbd> ${t('hud.roll')}</span><span><kbd>${t('hud.key.qe')}</kbd> ${t('hud.lateral')}</span><span><kbd>${t('hud.key.space')}</kbd> ${t('hud.dodge')}</span><span><kbd>${t('hud.key.lock')}</kbd> ${t('hud.lock-target')}</span><span><kbd>${t('hud.key.esc')}</kbd> ${t('hud.pause')}</span></div>
         <button id="audio-toggle" class="audio-toggle" type="button" aria-pressed="${this.audioMuted}" aria-label="${t(this.audioMuted ? 'hud.audio-unmute' : 'hud.audio-mute')}" title="${t(this.audioMuted ? 'hud.audio-unmute' : 'hud.audio-mute')}">${this.audioMuted ? CINEMATIC_ICONS.muted : CINEMATIC_ICONS.audio}</button>
         <button id="controls-help-toggle" class="controls-help-toggle" type="button" aria-expanded="false" aria-controls="controls-help" aria-label="${t('hud.controls')}" title="${t('hud.controls')}">?</button>
         <button id="pause-toggle" class="pause-toggle" type="button" aria-label="${t('hud.pause')}" title="${t('hud.pause')}">Ⅱ</button>
-        <button id="customize-toggle" class="customize-toggle" type="button" aria-label="${t('hud.customize')}" title="${t('hud.customize')}">🎨</button>
+        <button id="customize-toggle" class="customize-toggle" type="button" aria-label="${t('hud.customize')}" title="${t('hud.customize')}"><span class="customize-glyph" aria-hidden="true">${CINEMATIC_ICONS.cube}</span></button>
         <button id="fullscreen-toggle" class="fullscreen-toggle" type="button" aria-label="${t('hud.fullscreen-enter')}" title="${t('hud.fullscreen-enter')}"><span class="fullscreen-glyph" aria-hidden="true">${CINEMATIC_ICONS.fullscreen}</span></button>
         <div id="target-info">${t('hud.no-target')} <span>· ${t('hud.lock')}</span></div><pre id="debug" class="hidden"></pre>
         <div id="touch-controls" class="touch-controls hidden" aria-label="${t('hud.touch-controls')}">
           <div id="touch-joystick" class="touch-joystick" role="application" aria-label="${t('hud.touch-joystick')}" tabindex="-1"><span id="touch-joystick-knob"></span></div>
-          <button id="touch-fire" class="touch-fire touch-weapon" type="button" aria-label="${t('hud.touch-fire')}"><span aria-hidden="true">◎</span><small>${t('hud.touch-fire')}</small><i class="touch-weapon-state" id="touch-laser-state">${t('hud.weapon-ready')}</i></button>
+          <button id="touch-fire" class="touch-fire touch-weapon" type="button" aria-label="${t('hud.touch-fire')}" aria-disabled="false"><span class="touch-weapon-glyph" aria-hidden="true">◎</span><small>${t('hud.touch-fire')}</small><i class="touch-weapon-state" id="touch-laser-state" role="status" aria-live="polite">${t('hud.weapon-ready')}</i><span class="touch-weapon-countdown" id="touch-laser-countdown" aria-hidden="true"></span><i class="touch-cooldown touch-state-ring" aria-hidden="true"><b id="touch-laser-progress"></b></i></button>
           <div class="touch-special-weapons" aria-label="${t('hud.weapons')}">
-            <button id="touch-plasma" class="touch-action touch-weapon touch-plasma" type="button" aria-label="${t('hud.touch-plasma')}"><b class="touch-lock hidden" aria-hidden="true">🔒</b><span aria-hidden="true">✦</span><small>${t('hud.touch-plasma')}</small><i class="touch-weapon-state" id="touch-plasma-state">${t('hud.weapon-locked')}</i><i class="touch-cooldown"><b id="touch-plasma-progress"></b></i></button>
-            <button id="touch-burst" class="touch-action touch-weapon touch-burst" type="button" aria-label="${t('hud.touch-burst')}"><b class="touch-lock hidden" aria-hidden="true">🔒</b><span aria-hidden="true">✧</span><small>${t('hud.touch-burst')}</small><i class="touch-weapon-state" id="touch-burst-state">${t('hud.weapon-locked')}</i><i class="touch-cooldown"><b id="touch-burst-progress"></b></i></button>
+            <button id="touch-plasma" class="touch-action touch-weapon touch-plasma" type="button" aria-label="${t('hud.touch-plasma')}" aria-disabled="true"><b class="touch-lock hidden" aria-hidden="true">${CINEMATIC_ICONS.lock}</b><span class="touch-weapon-glyph" aria-hidden="true">✦</span><small>${t('hud.touch-plasma')}</small><i class="touch-weapon-state" id="touch-plasma-state" role="status" aria-live="polite">${t('hud.weapon-locked')}</i><span class="touch-weapon-countdown" id="touch-plasma-countdown" aria-hidden="true"></span><i class="touch-cooldown touch-state-ring" aria-hidden="true"><b id="touch-plasma-progress"></b></i></button>
+            <button id="touch-burst" class="touch-action touch-weapon touch-burst" type="button" aria-label="${t('hud.touch-burst')}" aria-disabled="true"><b class="touch-lock hidden" aria-hidden="true">${CINEMATIC_ICONS.lock}</b><span class="touch-weapon-glyph" aria-hidden="true">✧</span><small>${t('hud.touch-burst')}</small><i class="touch-weapon-state" id="touch-burst-state" role="status" aria-live="polite">${t('hud.weapon-locked')}</i><span class="touch-weapon-countdown" id="touch-burst-countdown" aria-hidden="true"></span><i class="touch-cooldown touch-state-ring" aria-hidden="true"><b id="touch-burst-progress"></b></i></button>
           </div>
           <div id="touch-actions" class="touch-actions" aria-label="${t('hud.touch-actions')}">
             <button id="touch-roll-left" class="touch-action touch-roll" type="button" aria-label="${t('hud.touch-roll-left')}"><span aria-hidden="true">↶</span><small>${t('hud.touch-roll-left')}</small></button>
@@ -192,24 +205,24 @@ export class HUD {
       </section>
       <div id="controls-help" class="controls-help hidden" role="dialog" aria-modal="true" aria-labelledby="controls-help-title">
         <div class="controls-help-panel">
-          <div class="controls-help-heading"><div class="controls-help-title-block"><span id="controls-help-title">${t('hud.controls')}</span><small>${t('hud.controls-shortcut')}</small></div><div class="locale-toggle controls-help-locale" aria-label="${t('locale.select')}">${this.localeButtons()}</div><label class="help-invert-y cinematic-switch"><input data-invert-y type="checkbox" ${this.invertYAxis ? 'checked' : ''}><span class="cinematic-switch__track" aria-hidden="true"></span><span class="cinematic-switch__copy"><b>${t('menu.invert-y')}</b><small>${t('menu.invert-y-description')}</small></span></label><button id="controls-help-fullscreen" class="controls-help-fullscreen" type="button" aria-label="${t('hud.fullscreen-enter')}" title="${t('hud.fullscreen-enter')}"><span class="fullscreen-glyph" aria-hidden="true">${CINEMATIC_ICONS.fullscreen}</span></button><button id="controls-help-close" type="button" aria-label="${t('hud.close-controls')}" title="${t('hud.close-controls')}">×</button></div>
-          <p class="help-orientation-note">↻ ${t('hud.orientation-help')}</p>
+          <div class="controls-help-heading"><div class="controls-help-title-block"><span id="controls-help-title">${t('hud.controls')}</span></div><div class="locale-toggle controls-help-locale" aria-label="${t('locale.select')}">${this.localeButtons()}</div>${this.invertYControl('help')}<button id="controls-help-fullscreen" class="controls-help-fullscreen" type="button" aria-label="${t('hud.fullscreen-enter')}" title="${t('hud.fullscreen-enter')}"><span class="fullscreen-glyph" aria-hidden="true">${CINEMATIC_ICONS.fullscreen}</span></button><button id="controls-help-close" type="button" aria-label="${t('hud.close-controls')}" title="${t('hud.close-controls')}">×</button></div>
+          <p class="help-orientation-note"><span class="inline-glyph" aria-hidden="true">${CINEMATIC_ICONS.rotate}</span>${t('hud.orientation-help')}</p>
           <div class="controls-help-grid">
-            <span><kbd>${t('hud.key.mouse')}</kbd>${t('hud.direction')}</span><span><kbd>LMB / Z</kbd><span class="help-binding-copy"><b>${t('hud.laser')}</b><small>${t('hud.weapon-laser-help')}</small></span></span>
-            <span><kbd>RMB / X</kbd><span class="help-binding-copy"><b>${t('hud.plasma')}</b><small>${t('hud.weapon-plasma-help')}</small></span></span><span><kbd>${t('hud.key.arrows')}</kbd>${t('hud.turn-pitch')}</span>
+            <span><kbd>${t('hud.key.mouse')}</kbd>${t('hud.direction')}</span><span class="help-weapon-binding"><kbd>LMB / Z</kbd><span class="help-binding-copy"><b>${t('hud.laser')}</b><small>${t('hud.weapon-laser-help')}</small></span></span>
+            <span class="help-weapon-binding"><kbd>RMB / X</kbd><span class="help-binding-copy"><b>${t('hud.plasma')}</b><small>${t('hud.weapon-plasma-help')}</small></span></span><span><kbd>${t('hud.key.arrows')}</kbd>${t('hud.turn-pitch')}</span>
             <span><kbd>${t('hud.key.ws')}</kbd>${t('hud.throttle')}</span><span><kbd>${t('hud.key.ad')}</kbd>${t('hud.roll')}</span>
             <span><kbd>${t('hud.key.qe')}</kbd>${t('hud.lateral')}</span><span><kbd>${t('hud.key.shift')}</kbd>${t('hud.boost-action')}</span>
             <span><kbd>${t('hud.key.space')}</kbd>${t('hud.dodge')}</span><span><kbd>${t('hud.key.lock')}</kbd>${t('hud.lock-target')}</span>
-            <span><kbd>V</kbd>${t('hud.shield-toggle')}</span><span><kbd>R</kbd><span class="help-binding-copy"><b>${t('hud.burst')}</b><small>${t('hud.weapon-burst-help')}</small></span></span>
+            <span><kbd>V</kbd>${t('hud.shield-toggle')}</span><span class="help-weapon-binding"><kbd>R</kbd><span class="help-binding-copy"><b>${t('hud.burst')}</b><small>${t('hud.weapon-burst-help')}</small></span></span>
             <span><kbd>M</kbd>${t('hud.mute')}</span><span><kbd>${t('hud.key.esc')}</kbd>${t('hud.pause')}</span>
             <span><kbd>H</kbd>${t('hud.help-action')}</span><span><kbd>N</kbd>${t('hud.switch-ship')}</span>
             <span><kbd>F3</kbd>${t('hud.debug')}</span>
-            <span class="weapon-test-help"><small>${t('hud.weapon-test-help')}</small></span>
+
           </div>
         </div>
       </div>
-      <section id="pause" class="screen centered hidden"><div class="cinematic-overlay-panel pause-panel"><header class="cinematic-panel-heading"><div><span class="eyebrow">${t('pause.eyebrow')}</span><h2>${t('pause.mobile-title')}</h2></div><button id="pause-fullscreen" class="cinematic-icon-action" type="button" aria-label="${t('hud.fullscreen')}"><span class="fullscreen-glyph">${CINEMATIC_ICONS.fullscreen}</span></button></header><button id="resume" class="cinematic-primary">${t('pause.resume')} <span>↗</span></button><div id="pause-customization" class="pause-customization"><div class="pause-customization-heading"><span>${t('hud.customize')}</span></div><div class="pause-ship-options">${this.shipOptionsMarkup()}</div></div><label class="pause-invert-y cinematic-switch"><input data-invert-y type="checkbox" ${this.invertYAxis ? 'checked' : ''}><span class="cinematic-switch__track" aria-hidden="true"></span><span class="cinematic-switch__copy"><b>${t('menu.invert-y')}</b><small>${t('menu.invert-y-description')}</small></span></label><div class="pause-utilities"><button id="pause-help" class="cinematic-utility" type="button"><span class="pause-utility-icon">${CINEMATIC_ICONS.controls}</span><span>${t('hud.controls')}</span></button><details id="pause-audio" class="pause-audio" ${typeof window !== 'undefined' && window.matchMedia('(max-width: 700px)').matches && !this.audioSettingsOpen ? '' : 'open'}><summary class="cinematic-utility"><span class="pause-utility-icon">${CINEMATIC_ICONS.audio}</span><span>${t('hud.audio-settings')}</span></summary><div class="audio-settings">${(['master', 'music', 'sfx'] as const).map(bus => `<label>${t(`audio.${bus}`)}<input data-audio="${bus}" type="range" min="0" max="1" step="0.01" value="${audioValues.get(bus) ?? audioPreferences[bus]}"></label>`).join('')}</div></details></div><div class="pause-footer"><div class="locale-toggle pause-locale" aria-label="${t('locale.select')}">${this.localeButtons()}</div><button id="restart-pause" class="restart-link" type="button"><span aria-hidden="true">↻</span>${t('pause.restart')}</button></div></div></section>
-      <section id="result" class="screen centered cinematic-result hidden"><div class="cinematic-result__panel"><div id="result-label" class="eyebrow"></div><h2 id="result-title"></h2><p id="result-text"></p><div class="result-stat-frame"><span class="result-stat-icon" aria-hidden="true">✦</span><div id="result-stats"></div></div><button id="restart" class="cinematic-primary">${t('result.restart')} <span>↗</span></button></div></section>
+      <section id="pause" class="screen centered hidden"><div class="cinematic-overlay-panel pause-panel"><header class="cinematic-panel-heading"><div><span class="eyebrow">${t('pause.eyebrow')}</span><h2>${t('pause.mobile-title')}</h2></div><button id="pause-fullscreen" class="cinematic-icon-action" type="button" aria-label="${t('hud.fullscreen')}"><span class="fullscreen-glyph">${CINEMATIC_ICONS.fullscreen}</span></button></header><button id="resume" class="cinematic-primary">${t('pause.resume')} <span class="action-glyph" aria-hidden="true">${CINEMATIC_ICONS.arrow}</span></button><div id="pause-customization" class="pause-customization"><div class="pause-customization-heading"><span>${t('hud.customize')}</span></div><div class="pause-ship-options">${this.shipOptionsMarkup()}</div></div>${this.invertYControl('pause')}<div class="pause-utilities"><button id="pause-help" class="cinematic-utility" type="button"><span class="pause-utility-icon">${CINEMATIC_ICONS.controls}</span><span>${t('hud.controls')}</span></button><details id="pause-audio" class="pause-audio" ${typeof window !== 'undefined' && window.matchMedia('(max-width: 700px)').matches && !this.audioSettingsOpen ? '' : 'open'}><summary class="cinematic-utility"><span class="pause-utility-icon">${CINEMATIC_ICONS.audio}</span><span>${t('hud.audio-settings')}</span></summary><div class="audio-settings">${(['master', 'music', 'sfx'] as const).map(bus => `<label>${t(`audio.${bus}`)}<input data-audio="${bus}" type="range" min="0" max="1" step="0.01" value="${audioValues.get(bus) ?? audioPreferences[bus]}"></label>`).join('')}</div></details></div><div class="pause-footer"><div class="locale-toggle pause-locale" aria-label="${t('locale.select')}">${this.localeButtons()}</div><button id="restart-pause" class="restart-link" type="button"><span class="restart-glyph" aria-hidden="true">${CINEMATIC_ICONS.rotate}</span>${t('pause.restart')}</button></div></div></section>
+      <section id="result" class="screen centered cinematic-result hidden"><div class="cinematic-result__panel"><div id="result-label" class="eyebrow"></div><h2 id="result-title"></h2><p id="result-text"></p><div class="result-stat-frame"><span class="result-stat-icon" aria-hidden="true">✦</span><div id="result-stats"></div></div><button id="restart" class="cinematic-primary">${t('result.restart')} <span class="action-glyph" aria-hidden="true">${CINEMATIC_ICONS.arrow}</span></button></div></section>
       <pre id="renderer-diagnostics" class="renderer-diagnostics hidden" aria-live="polite"></pre><div id="fullscreen-hint" class="fullscreen-hint" role="status" aria-live="polite"><span>ⓘ</span><p id="fullscreen-hint-text"></p><button id="fullscreen-hint-close" type="button" aria-label="${t('hud.close-fullscreen-hint')}">×</button></div><div class="orientation-hint" role="status" aria-live="polite"><span>↻</span>${t('hud.rotate-device')}</div>
       `;
 
@@ -219,8 +232,21 @@ export class HUD {
     this.stageElements = Array.from(this.root.querySelectorAll<HTMLElement>('[data-stage]'));
     this.markerViews = [];
     this.radar = (this.elements.radar as HTMLCanvasElement).getContext('2d')!;
+    this.root.querySelectorAll<HTMLButtonElement>('[data-info]').forEach(button => {
+      const content = this.root.querySelector<HTMLElement>(`#${button.dataset.info}`)!;
+      const setOpen = (open: boolean) => { button.setAttribute('aria-expanded', String(open)); content.hidden = !open; };
+      button.onclick = event => { event.stopPropagation(); setOpen(content.hidden); };
+      button.onkeydown = event => { if (event.key === 'Escape') { setOpen(false); event.stopPropagation(); } };
+      button.onblur = () => setOpen(false);
+    });
     this.elements.start.onclick = () => this.onStart((this.elements.fast as HTMLInputElement).checked);
     this.elements['audio-toggle'].onclick = () => this.onAudioToggle();
+    this.elements['menu-offline'].onclick = () => this.fullscreenHint(t('menu.coming-soon'));
+    this.elements['menu-discord'].onclick = () => {
+      const invite = discordInvite(import.meta.env.VITE_DISCORD_INVITE);
+      if (invite) window.open(invite, '_blank', 'noopener,noreferrer');
+      else this.fullscreenHint(t('menu.coming-soon'));
+    };
     this.elements['menu-audio-toggle'].onclick = () => this.onAudioToggle();
     this.elements['controls-help-toggle'].onclick = () => this.onHelp();
     this.elements['pause-toggle'].onclick = () => this.onPause();
@@ -265,6 +291,13 @@ export class HUD {
     if (this.trainingVisible) this.trainingHint(true);
     this.updateTouchControls();
     this.updateOrientationHint();
+    this.audioMutedState(this.audioMuted);
+    this.setFullscreenState(Boolean(document.fullscreenElement));
+  }
+
+  private invertYControl(scope: 'help' | 'pause') {
+    const id = `${scope}-invert-y`;
+    return `<div class="${scope}-invert-y cinematic-switch"><input id="${id}" data-invert-y type="checkbox" aria-label="${t('menu.invert-y')}" ${this.invertYAxis ? 'checked' : ''}><label for="${id}" class="cinematic-switch__track" aria-label="${t('menu.invert-y')}"></label><label for="${id}" class="cinematic-switch__copy"><b>${t('menu.invert-y')}</b></label><span class="ui-info"><button type="button" data-info="${id}-info" aria-label="${t('menu.invert-y-description')}" aria-expanded="false" aria-controls="${id}-info">i</button><span id="${id}-info" role="tooltip" hidden>${t('menu.invert-y-description')}</span></span></div>`;
   }
 
   private localeButtons() { return `<button type="button" data-locale="en-US">EN</button><button type="button" data-locale="pt-BR">PT-BR</button>`; }
@@ -394,7 +427,12 @@ export class HUD {
     this.updateOrientationHint();
   }
 
-  countdown(value: string) { this.countdownValue = value; this.elements.countdown.textContent = value; }
+  countdown(value: string, progress = 0) {
+    this.countdownValue = value;
+    this.elements.countdown.textContent = value;
+    this.elements.countdown.classList.toggle('is-launch', value === t('intro.launch'));
+    this.elements.intro.style.setProperty('--launch-progress', `${Math.max(0, Math.min(1, progress)) * 100}%`);
+  }
   toast(message: string) { this.toastMessage = message; this.elements['toast-text'].textContent = message; this.toastTime = 6; }
   resetSession() {
     this.toastTime = this.hitTime = this.impactTime = this.threatTime = this.damageTime = this.repairTime = 0;
@@ -527,7 +565,10 @@ export class HUD {
     else this.criticalHullAnnounced = true;
     e['hull-row'].classList.toggle('repair-pulse', this.repairTime > 0); e['hull-row'].classList.toggle('hull-warning', player.health.hull > 10 && player.health.hull <= 50); e['hull-row'].classList.toggle('hull-critical', player.health.hull > 0 && player.health.hull <= 25); e['hull-row'].classList.toggle('hull-last', player.health.hull > 0 && player.health.hull <= 10);
     e.speed.classList.toggle('boosting', player.boosting); e.speed.classList.toggle('accelerating', !player.boosting && player.speedTrend > 2.5); e.speed.classList.toggle('braking', !player.boosting && player.speedTrend < -2.5);
-    e['shield-bar'].style.width = `${player.health.shield / CONFIG.player.shield * 100}%`; e['hull-bar'].style.width = `${player.health.hull}%`; e['boost-bar'].style.width = `${player.boost}%`;
+    e['shield-bar'].style.width = `${player.health.shield / CONFIG.player.shield * 100}%`; e['hull-bar'].style.width = `${player.health.hull}%`;
+    const speedRatio = Math.max(0, Math.min(1, (player.speed - CONFIG.player.minSpeed) / Math.max(1, CONFIG.player.boostSpeed - CONFIG.player.minSpeed)));
+    const activeSpeedSegments = Math.max(1, Math.min(14, Math.round(speedRatio * 14)));
+    Array.from(e['speed-scale'].children).forEach((segment, index) => segment.classList.toggle('active', index < activeSpeedSegments));
     text('dodge-status', player.dodgeCooldown > 0 ? t('hud.dodge-cooldown', { seconds: player.dodgeCooldown.toFixed(1) }) : t('hud.dodge-ready'));
     this.updateTouchActions(player);
     if (this.orientationHintRemaining > 0) {
@@ -547,7 +588,14 @@ export class HUD {
         : cooldown > 0.025
           ? t('hud.weapon-recharging', { time: cooldown.toFixed(1) })
           : t('hud.weapon-ready');
+      const countdown = locked
+        ? this.formatWeaponTime(unlockRemaining)
+        : cooldown > 0.025
+          ? `${cooldown.toFixed(1)}s`
+          : '';
       text(`${id}-status`, status);
+      text(`${id}-countdown`, countdown);
+      row.setAttribute('aria-label', `${t(`hud.${id}`)} · ${status}`);
       e[`${id}-status`].classList.toggle('waiting-unlock', locked);
       e[`${id}-status`].classList.toggle('recharging', !locked && cooldown > 0.025);
       e[`${id}-status`].classList.toggle('ready', !locked && cooldown <= 0.025);
@@ -558,6 +606,7 @@ export class HUD {
       if (this.weaponProgressValues.get(id) !== percent) {
         this.weaponProgressValues.set(id, percent);
         e[`${id}-progress`].style.width = `${percent}%`;
+        e[`${id}-progress`].parentElement?.style.setProperty('--weapon-progress', `${percent}%`);
       }
       row.classList.toggle('recharging', !locked && cooldown > 0.025);
       row.classList.toggle('ready', !locked && cooldown <= 0.025);
@@ -569,12 +618,15 @@ export class HUD {
         touchButton.classList.toggle('recharging', !locked && cooldown > 0.025);
         touchButton.classList.toggle('ready', !locked && cooldown <= 0.025);
         text(`touch-${id}-state`, status);
+        text(`touch-${id}-countdown`, countdown);
         touchButton.setAttribute('aria-label', `${t(`hud.touch-${id}`)} · ${status}`);
+        touchButton.setAttribute('aria-disabled', String(locked));
         touchButton.querySelector('.touch-lock')?.classList.toggle('hidden', !locked);
       }
       if (touchProgress && this.weaponProgressValues.get(`touch-${id}`) !== percent) {
         this.weaponProgressValues.set(`touch-${id}`, percent);
         touchProgress.style.width = `${percent}%`;
+        touchProgress.parentElement?.style.setProperty('--weapon-progress', `${percent}%`);
       }
     };
     updateWeapon('laser', laserCd, CONFIG.weapons.laserInterval);

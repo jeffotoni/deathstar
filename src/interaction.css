@@ -1,0 +1,183 @@
+/* Interaction-only contract. Geometry, layout and normal metallic faces live
+   in readability.css. No flight HUD selector belongs in this stylesheet.
+   State paint uses !important to beat historical component paint declarations,
+   never to override dimensions. Hover is exclusive to a fine hover pointer. */
+:root {
+  --ui-feedback-time: 160ms;
+  --ui-feedback-edge: #8cecf2;
+  --ui-feedback-rim: linear-gradient(145deg, #80d2dd, #54bcca 24%, #2b778d 72%, #4e9dad);
+  --ui-feedback-face: linear-gradient(180deg, #449eb0, #246c84 40%, #10364c);
+  --ui-feedback-pressed-face: linear-gradient(180deg, #10354b, #205b70);
+  --ui-feedback-halo: rgba(114, 220, 232, .27);
+  --ui-feedback-ink: #082532;
+  --ui-feedback-focus: #72dce8;
+  --ui-feedback-danger: #ff9a85;
+}
+#ui :is(#menu, #pause, #controls-help) :is(button, summary),
+#ui :is(#menu, #pause, #controls-help) :is(button, summary)::before,
+#ui :is(#menu, #pause, #controls-help) :is(button, summary)::after {
+  transition: color var(--ui-feedback-time) ease, background-color var(--ui-feedback-time) ease,
+    border-color var(--ui-feedback-time) ease, box-shadow var(--ui-feedback-time) ease,
+    opacity var(--ui-feedback-time) ease !important;
+}
+#ui :is(#menu, #pause, #controls-help) #restart-pause {
+  --ui-feedback-edge: var(--ui-feedback-danger);
+  --ui-feedback-rim: linear-gradient(145deg, #d98879, #cf725f 24%, #883b36 72%, #b96b5e);
+  --ui-feedback-face: linear-gradient(180deg, #c96956, #994a43 40%, #592b31);
+  --ui-feedback-pressed-face: linear-gradient(180deg, #57262a, #963f38);
+  --ui-feedback-halo: rgba(255, 133, 111, .27);
+  --ui-feedback-focus: #ff9a85;
+}
+#ui :is(#menu, #pause, #controls-help) :is(.cinematic-menu__icon-button, .cinematic-icon-action, .controls-help-heading > button) {
+  background: #071b2b;
+  color: #edf7fa;
+  border-color: #527e90;
+}
+#ui :is(#menu, #pause, #controls-help) :is(.cinematic-menu__icon-button, .cinematic-icon-action, .controls-help-heading > button) :is(span, svg) { color: inherit !important; }
+#ui :is(#menu, #pause, #controls-help) :is(.cinematic-menu__icon-button, .cinematic-icon-action, .controls-help-heading > button) svg { stroke: currentColor !important; }
+/* Keyboard focus remains separate from a persistent selection. Inset focus
+   survives the approved clipped metallic shapes without changing their rim. */
+#ui :is(#menu, #pause, #controls-help) :is(button, summary):not(:disabled):focus-visible {
+  outline: 2px solid var(--ui-feedback-focus) !important;
+  outline-offset: -2px !important;
+}
+#ui :is(#menu, #pause, #controls-help) :is(button, summary):not(:disabled):not([aria-disabled="true"]):active {
+  --ui-feedback-face: var(--ui-feedback-pressed-face);
+}
+#ui :is(#menu, #pause, #controls-help) :is(#start, #menu-help, #resume, #pause-help, #restart-pause, .cinematic-menu__settings > summary):not(:disabled):not([aria-disabled="true"]):is(:focus-visible, :active) {
+  color: #fff !important;
+  border-color: var(--ui-feedback-edge) !important;
+  box-shadow: inset 0 0 0 1px var(--ui-feedback-edge), 0 0 14px var(--ui-feedback-halo) !important;
+  transform: none !important;
+  filter: none !important;
+}
+#ui :is(#menu, #pause, #controls-help) :is(#start, #menu-help, #resume, #pause-help, #restart-pause, .cinematic-menu__settings > summary):not(:disabled):not([aria-disabled="true"]):is(:focus-visible, :active)::before {
+  background: var(--ui-feedback-rim) !important;
+  box-shadow: inset 0 0 0 1px var(--ui-feedback-edge) !important;
+}
+#ui :is(#menu, #pause, #controls-help) :is(#start, #menu-help, #resume, #pause-help, #restart-pause, .cinematic-menu__settings > summary):not(:disabled):not([aria-disabled="true"]):is(:focus-visible, :active)::after {
+  background: var(--ui-feedback-face) !important;
+  box-shadow: inset 0 2px rgba(235, 255, 255, .5), inset 0 -3px rgba(0, 12, 25, .3) !important;
+  filter: none !important;
+}
+#ui :is(#menu, #pause, #controls-help) :is(#start, #menu-help, #resume, #pause-help, #restart-pause, .cinematic-menu__settings > summary):not(:disabled):not([aria-disabled="true"]):is(:focus-visible, :active) > :is(span, b),
+#ui :is(#menu, #pause, #controls-help) :is(#start, #menu-help, #resume, #pause-help, #restart-pause, .cinematic-menu__settings > summary):not(:disabled):not([aria-disabled="true"]):is(:focus-visible, :active) .pause-utility-icon,
+#ui :is(#menu, #pause, #controls-help) :is(#start, #menu-help, #resume, #pause-help, #restart-pause, .cinematic-menu__settings > summary):not(:disabled):not([aria-disabled="true"]):is(:focus-visible, :active) .restart-glyph { color: inherit !important; }
+#ui :is(#menu, #pause, #controls-help) :is(.cinematic-menu__icon-button, .cinematic-icon-action, .controls-help-heading > button):not(:disabled):not([aria-disabled="true"]):is(:focus-visible, :active) {
+  color: var(--ui-feedback-ink) !important;
+  background: var(--ui-feedback-edge) !important;
+  border-color: var(--ui-feedback-edge) !important;
+  box-shadow: none !important;
+  transform: none !important;
+  filter: none !important;
+}
+#ui :is(#menu, #pause, #controls-help) .ship-option:not(:disabled):not([aria-disabled="true"]):is(:focus-visible, :active) {
+  color: #fff !important;
+  background: linear-gradient(145deg, #275873, #112d43) !important;
+  border-color: #5daebf !important;
+  box-shadow: none !important;
+  transform: none !important;
+  filter: none !important;
+}
+#ui :is(#menu, #pause, #controls-help) .ship-option.active:not(:disabled):not([aria-disabled="true"]):is(:focus-visible, :active) {
+  background: linear-gradient(145deg, #246c7c, #102f43) !important;
+  border-color: var(--ui-feedback-edge) !important;
+  box-shadow: inset 0 0 0 1px #72dce826 !important;
+}
+#ui :is(#menu, #pause, #controls-help) :is(.locale-toggle button, .pause-audio > summary):not(:disabled):not([aria-disabled="true"]):is(:focus-visible, :active) {
+  color: #fff !important;
+  background: #236478 !important;
+  border-color: var(--ui-feedback-edge) !important;
+  box-shadow: inset 0 1px rgba(222, 255, 255, .25) !important;
+  transform: none !important;
+  filter: none !important;
+}
+#ui :is(#menu, #pause, #controls-help) .locale-toggle button.active:not(:disabled):not([aria-disabled="true"]):is(:focus-visible, :active) { color: var(--ui-feedback-ink) !important; background: #c4f6fa !important; }
+
+@media (hover: hover) and (pointer: fine) {
+  #ui :is(#menu, #pause, #controls-help) :is(#start, #menu-help, #resume, #pause-help, #restart-pause, .cinematic-menu__settings > summary):not(:disabled):not([aria-disabled="true"]):hover {
+    color: #fff !important;
+    border-color: var(--ui-feedback-edge) !important;
+    box-shadow: inset 0 0 0 1px var(--ui-feedback-edge), 0 0 14px var(--ui-feedback-halo) !important;
+    transform: none !important;
+    filter: none !important;
+  }
+  #ui :is(#menu, #pause, #controls-help) :is(#start, #menu-help, #resume, #pause-help, #restart-pause, .cinematic-menu__settings > summary):not(:disabled):not([aria-disabled="true"]):hover::before {
+    background: var(--ui-feedback-rim) !important;
+    box-shadow: inset 0 0 0 1px var(--ui-feedback-edge) !important;
+  }
+  #ui :is(#menu, #pause, #controls-help) :is(#start, #menu-help, #resume, #pause-help, #restart-pause, .cinematic-menu__settings > summary):not(:disabled):not([aria-disabled="true"]):hover::after {
+    background: var(--ui-feedback-face) !important;
+    box-shadow: inset 0 2px rgba(235, 255, 255, .5), inset 0 -3px rgba(0, 12, 25, .3) !important;
+    filter: none !important;
+  }
+  #ui :is(#menu, #pause, #controls-help) :is(#start, #menu-help, #resume, #pause-help, #restart-pause, .cinematic-menu__settings > summary):not(:disabled):not([aria-disabled="true"]):hover > :is(span, b),
+  #ui :is(#menu, #pause, #controls-help) :is(#start, #menu-help, #resume, #pause-help, #restart-pause, .cinematic-menu__settings > summary):not(:disabled):not([aria-disabled="true"]):hover .pause-utility-icon,
+  #ui :is(#menu, #pause, #controls-help) :is(#start, #menu-help, #resume, #pause-help, #restart-pause, .cinematic-menu__settings > summary):not(:disabled):not([aria-disabled="true"]):hover .restart-glyph { color: inherit !important; }
+  #ui :is(#menu, #pause, #controls-help) :is(.cinematic-menu__icon-button, .cinematic-icon-action, .controls-help-heading > button):not(:disabled):not([aria-disabled="true"]):hover {
+    color: var(--ui-feedback-ink) !important;
+    background: var(--ui-feedback-edge) !important;
+    border-color: var(--ui-feedback-edge) !important;
+    box-shadow: none !important;
+    transform: none !important;
+    filter: none !important;
+  }
+  #ui :is(#menu, #pause, #controls-help) .ship-option:not(:disabled):not([aria-disabled="true"]):hover {
+    color: #fff !important;
+    background: linear-gradient(145deg, #275873, #112d43) !important;
+    border-color: #5daebf !important;
+    box-shadow: none !important;
+    transform: none !important;
+    filter: none !important;
+  }
+  #ui :is(#menu, #pause, #controls-help) .ship-option.active:not(:disabled):not([aria-disabled="true"]):hover {
+    background: linear-gradient(145deg, #246c7c, #102f43) !important;
+    border-color: var(--ui-feedback-edge) !important;
+    box-shadow: inset 0 0 0 1px #72dce826 !important;
+  }
+  #ui :is(#menu, #pause, #controls-help) :is(.locale-toggle button, .pause-audio > summary):not(:disabled):not([aria-disabled="true"]):hover {
+    color: #fff !important;
+    background: #236478 !important;
+    border-color: var(--ui-feedback-edge) !important;
+    box-shadow: inset 0 1px rgba(222, 255, 255, .25) !important;
+    transform: none !important;
+    filter: none !important;
+  }
+  #ui :is(#menu, #pause, #controls-help) .locale-toggle button.active:not(:disabled):not([aria-disabled="true"]):hover { color: var(--ui-feedback-ink) !important; background: #c4f6fa !important; }
+  
+}
+
+/* Pressed paint wins over hover, and never translates/scales the component. */
+#ui :is(#menu, #pause, #controls-help) :is(.cinematic-menu__icon-button, .cinematic-icon-action, .controls-help-heading > button):not(:disabled):not([aria-disabled="true"]):active { background: #52bdcf !important; box-shadow: inset 0 2px 5px rgba(3, 24, 39, .32) !important; }
+#ui :is(#menu, #pause, #controls-help) :is(.ship-option, .locale-toggle button, .pause-audio > summary):not(:disabled):not([aria-disabled="true"]):active {
+  background: #16445b !important;
+  color: #fff !important;
+  box-shadow: inset 0 0 0 1px #72dce826 !important;
+}
+#ui :is(#menu, #pause, #controls-help) :is(input[type="range"], input[type="checkbox"]):not(:disabled):not([aria-disabled="true"]):focus-visible {
+  outline: 2px solid var(--ui-feedback-focus);
+  outline-offset: 3px;
+}
+#ui :is(#menu, #pause, #controls-help) .cinematic-switch:has(input:focus-visible) {
+  outline: 2px solid var(--ui-feedback-focus);
+  outline-offset: 2px;
+}
+@media (hover: hover) and (pointer: fine) {
+  #ui :is(#menu, #pause, #controls-help) :is(.cinematic-switch, .test-option):not(:has(input:disabled)):hover {
+    border-color: var(--ui-feedback-edge);
+    background-color: rgba(35, 107, 128, .45);
+  }
+  #ui :is(#menu, #pause, #controls-help) input[type="range"]:not(:disabled):not([aria-disabled="true"]):hover { accent-color: #c8faff; }
+}
+#ui :is(#menu, #pause, #controls-help) :is(.cinematic-switch, .test-option):not(:has(input:disabled)):active { background-color: rgba(35, 107, 128, .6); }
+#ui :is(#menu, #pause, #controls-help) :is(.cinematic-switch, .test-option) { transition: background-color var(--ui-feedback-time) ease, border-color var(--ui-feedback-time) ease; }
+/* Native and semantic disabled states cannot pick up hover/pressed paint. */
+#ui :is(#menu, #pause, #controls-help) :is(button, summary):is(:disabled, [aria-disabled="true"]) {
+  opacity: .45 !important;
+  cursor: not-allowed;
+  transform: none !important;
+  filter: none !important;
+}
+@media (prefers-reduced-motion: reduce) {
+  #ui :is(#menu, #pause, #controls-help) :is(button, summary), #ui :is(#menu, #pause, #controls-help) :is(button, summary)::before, #ui :is(#menu, #pause, #controls-help) :is(button, summary)::after { transition: none !important; }
+}

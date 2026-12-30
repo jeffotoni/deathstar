@@ -1,0 +1,215 @@
+/* Menu-only surface paint. Thin edges are the default; only the requested
+   actions and pause shell keep a reinforced rim. Flight HUD is excluded. */
+#ui :is(#menu, #pause, #controls-help) {
+  --menu-frame: 1px;
+  --menu-rim: 1px;
+  --menu-inner-rim: 1px;
+  --menu-state-rim: 1px;
+  --menu-edge: #287889;
+  --menu-edge-active: #72e8ed;
+}
+#ui #pause { --menu-frame: 5px; }
+@media (pointer: coarse), (max-width: 700px) {
+  #ui #pause { --menu-frame: 3px; }
+}
+#ui :is(#pause .pause-panel, #controls-help .controls-help-panel, #menu .cinematic-menu__settings-body) {
+  border-color: var(--menu-edge);
+  box-shadow: inset 0 0 0 calc(var(--menu-frame) - 1px) var(--menu-edge), var(--panel-shadow);
+}
+#ui :is(#pause, #controls-help) .cinematic-switch {
+  grid-template-columns: 42px minmax(0, 1fr) 32px;
+  column-gap: 10px;
+  border-color: var(--menu-edge);
+  box-shadow: inset 0 0 0 calc(var(--menu-inner-rim) - 1px) var(--menu-edge);
+}
+#ui :is(#pause, #controls-help) .cinematic-switch__copy { cursor: pointer; }
+#ui :is(#pause, #controls-help) .ui-info { display: block; position: relative; }
+#ui :is(#pause, #controls-help) .ui-info button {
+  width: 32px; height: 32px; min-height: 32px; padding: 0;
+  border: 1px solid #467d8f; border-radius: 50%; background: #0b2334;
+  color: #edf8fa; font: 700 17px/1 Georgia, serif; cursor: help;
+}
+#ui :is(#pause, #controls-help) .ui-info [role="tooltip"] {
+  position: absolute; z-index: 20; right: 0; top: calc(100% + 8px);
+  width: min(260px, 65vw); padding: 10px 12px; border: 1px solid var(--menu-edge);
+  border-radius: 8px 3px; background: #0b2638; color: #edf8fa;
+  font: 500 13px/1.45 var(--ui-font); letter-spacing: normal; text-transform: none;
+  box-shadow: 0 6px 18px #0006;
+}
+#ui :is(#pause, #controls-help) .ui-info [hidden] { display: none; }
+
+@media (hover: hover) and (pointer: fine) {
+  #ui :is(#pause, #controls-help) .ui-info:hover [role="tooltip"] { display: block; }
+}
+#ui :is(#menu, #pause) .ship-option {
+  border-color: var(--menu-edge);
+  box-shadow: none;
+}
+#ui :is(#menu, #pause) .ship-option.active {
+  border-color: var(--menu-edge-active);
+  box-shadow: inset 0 0 0 1px #72dce826;
+}
+#ui :is(#menu, #pause, #controls-help) :is(.cinematic-menu__icon-button, .cinematic-icon-action, .controls-help-heading > button, .locale-toggle button) {
+  box-shadow: inset 0 0 0 calc(var(--menu-rim) - 1px) var(--menu-edge);
+}
+#ui #pause :is(.pause-customization, .pause-audio) {
+  border-color: var(--menu-edge); box-shadow: inset 0 0 0 calc(var(--menu-inner-rim) - 1px) var(--menu-edge);
+}
+#ui #controls-help .controls-help-grid kbd {
+  box-sizing: border-box; border: 1px solid transparent; border-radius: 5px;
+  background: linear-gradient(#25485c, #0b2032); color: #f4f9fc;
+  box-shadow: inset 0 -2px 0 #061520;
+  padding: 6px 8px; min-height: 30px; cursor: default;
+  transition: background-color 160ms, box-shadow 160ms;
+}
+@media (hover: hover) and (pointer: fine) {
+  #ui #controls-help .controls-help-grid kbd:hover {
+    background: #72dce8; color: #082532;
+    box-shadow: inset 0 -2px 0 #245b6e;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  #ui #controls-help kbd { transition: none; }
+}
+
+/* Reinforcement is component-local, never a global border-width change. */
+#ui :is(#menu, #pause) :is(#start, #restart-pause) { --metal-rim: 2px; --metal-state-rim: 2px; }
+#ui :is(#menu, #pause) :is(#menu-help, .cinematic-menu__settings > summary, #resume, #pause-help) { --metal-rim: 4px; --metal-state-rim: 5px; }
+#ui :is(#menu, #pause) :is(#start, #menu-help, .cinematic-menu__settings > summary, #resume, #pause-help, #restart-pause)::after { inset: var(--metal-rim); }
+#ui :is(#menu, #pause) :is(#start, #menu-help, .cinematic-menu__settings > summary, #resume, #pause-help, #restart-pause):is(:focus-visible, :active)::after { inset: var(--metal-state-rim); }
+@media (hover: hover) and (pointer: fine) {
+  #ui :is(#menu, #pause) :is(#start, #menu-help, .cinematic-menu__settings > summary, #resume, #pause-help, #restart-pause):not(:disabled):not([aria-disabled="true"]):hover::after { inset: var(--metal-state-rim); }
+}
+@media (pointer: coarse) {
+  #ui :is(#pause, #controls-help) .ui-info button { width: 44px; height: 44px; min-height: 44px; }
+  #ui #pause .cinematic-switch { grid-template-columns: 42px minmax(0, 1fr) 44px; }
+  #ui :is(#pause, #controls-help) .locale-toggle button { min-height: 44px; }
+}
+/* Lobby bar: one row, independently sized from ship selection and flight HUD. */
+#ui > #menu .cinematic-menu__top-controls {
+  left: max(24px, env(safe-area-inset-left)); right: max(24px, env(safe-area-inset-right));
+  top: max(16px, env(safe-area-inset-top)); gap: 16px;
+  justify-content: space-between; height: 48px;
+}
+#ui #menu :is(.menu-lobby-left, .menu-lobby-right) {
+  display: flex; align-items: center; gap: 8px; min-width: 0; flex-wrap: nowrap;
+}
+#ui #menu .menu-lobby-right { flex-shrink: 0; }
+#ui #menu .cinematic-menu__top-controls :is(.menu-lobby-control, .cinematic-menu__icon-button, .locale-toggle button) {
+  box-sizing: border-box; height: 48px; min-height: 48px; min-width: 44px; margin: 0;
+  border: 1px solid var(--menu-edge); border-radius: 8px 3px;
+  box-shadow: inset 0 0 0 calc(var(--menu-rim) - 1px) var(--menu-edge);
+  padding: 0 12px; display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+  background: linear-gradient(145deg, rgba(17, 47, 65, .88), rgba(5, 20, 34, .84));
+  color: #e2eef3; font: 600 13px/1 var(--ui-font); letter-spacing: .02em;
+  white-space: nowrap; pointer-events: auto; flex-shrink: 0;
+}
+#ui #menu .cinematic-menu__top-controls .locale-toggle { gap: 8px; }
+#ui #menu .cinematic-menu__top-controls .locale-toggle button.active { background: #72dce8; border-color: #a4eff4; }
+#ui #menu .cinematic-menu__top-controls .cinematic-menu__icon-button { width: 48px; padding: 0; }
+#ui #menu .menu-lobby-control img { width: 24px; height: 24px; object-fit: contain; }
+#ui #menu .menu-lobby-control svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.8; }
+#ui #menu .menu-profile img { width: 32px; height: 32px; border: 1px solid #6aafc1; border-radius: 50%; }
+#ui #menu .menu-online i { width: 7px; height: 7px; border-radius: 50%; background: #7edda8; box-shadow: 0 0 5px #7edda855; }
+#ui #menu .menu-online small { font: 600 9px/1 var(--ui-font); color: #a2c3cf; }
+#ui #menu .menu-lobby-control:focus-visible { outline: 2px solid #72dce8; outline-offset: -2px; }
+#ui #menu button.menu-lobby-control:not(:disabled):not([aria-disabled="true"]):active { background: #24566c; color: #fff; }
+@media (hover: hover) and (pointer: fine) {
+  #ui #menu button.menu-lobby-control:not(:disabled):not([aria-disabled="true"]):hover { background: #245a70; border-color: #5db7c6; box-shadow: none; }
+}
+@media (max-width: 1100px) {
+  #ui > #menu .cinematic-menu__top-controls { left: max(12px, env(safe-area-inset-left)); right: max(12px, env(safe-area-inset-right)); top: max(10px, env(safe-area-inset-top)); gap: 8px; height: 44px; }
+  #ui #menu .cinematic-menu__top-controls :is(.menu-lobby-control, .cinematic-menu__icon-button, .locale-toggle button) { height: 44px; min-height: 44px; padding-inline: 9px; font-size: 11px; }
+  #ui #menu .menu-profile > span, #ui #menu .lobby-secondary-label, #ui #menu #menu-offline { display: none; }
+  #ui #menu .cinematic-menu__top-controls .cinematic-menu__icon-button { width: 44px; }
+}
+@media (max-width: 600px) {
+  #ui #menu :is(#menu-discord, .menu-online) { display: none; }
+  #ui #menu :is(.menu-lobby-left, .menu-lobby-right), #ui #menu .cinematic-menu__top-controls .locale-toggle { gap: 6px; }
+}
+@media (max-width: 360px) {
+  #ui #menu .menu-lobby-left { display: none; }
+  #ui > #menu .cinematic-menu__top-controls { justify-content: flex-end; }
+}
+/* Legacy rules hid the summary's rim and forced the HELP preference to stack. */
+#ui > #menu .cinematic-menu__settings > summary::before { display: block; margin: 0; }
+#ui.help-open .controls-help-panel .help-invert-y { display: grid; grid-template-columns: 42px minmax(0, 1fr) 32px; align-items: center; }
+#ui.help-open .controls-help-panel .help-invert-y .ui-info { display: block; }
+@media (pointer: coarse) {
+  #ui.help-open .controls-help-panel .help-invert-y { grid-template-columns: 42px minmax(0, 1fr) 44px; }
+}
+/* Mission transmission: presentation only. Progress comes from HUD.countdown;
+   no shared modal, camera, timing or splash styles are changed here. */
+#ui #intro.centered {
+  box-sizing: border-box; background: transparent; backdrop-filter: none;
+  padding: max(12px, env(safe-area-inset-top)) max(16px, env(safe-area-inset-right))
+    max(12px, env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left));
+  overflow: hidden;
+}
+#ui:has(> #intro:not(.hidden)) > .vignette { background: none; }
+#ui #intro .launch-briefing {
+  position: relative; isolation: isolate; box-sizing: border-box;
+  width: min(940px, 100%); max-height: none; overflow: visible;
+  margin-block-end: clamp(28px, 8dvh, 88px); padding: 0;
+  display: flex; flex-direction: column; align-items: center;
+  gap: clamp(14px, 2dvh, 23px);
+  border: 0; border-radius: 0; background: transparent; box-shadow: none;
+  text-align: center; opacity: 1; transition: opacity 280ms ease-out;
+  animation: launch-transmission-arrive 450ms ease-out;
+}
+#ui #intro .launch-briefing::before {
+  content: ''; position: absolute; z-index: -1; pointer-events: none;
+  inset: -20% -18%;
+  background: radial-gradient(ellipse closest-side at center, rgba(5, 23, 40, .78) 0%,
+    rgba(5, 23, 40, .65) 32%, rgba(5, 23, 40, .28) 58%, rgba(5, 23, 40, 0) 100%);
+}
+#ui #intro .eyebrow { color: #72dce8; font-size: clamp(10px, 1vw, 13px); letter-spacing: .15em; }
+#ui #intro h2 {
+  margin: 0; color: #f4f7fa;
+  font: 700 clamp(36px, 4.94vw, 65px)/1.05 'Barlow Condensed', sans-serif;
+  letter-spacing: .02em; text-shadow: 0 2px 8px #020c18a6;
+}
+#ui #intro p {
+  margin: 0; max-width: 850px; color: #e2eef3;
+  font-size: clamp(15.4px, 1.43vw, 20.9px); line-height: 1.5;
+  text-shadow: 0 1px 4px #020c18cc;
+}
+#ui #intro #countdown {
+  position: relative; isolation: isolate; flex-shrink: 0; display: grid; place-items: center;
+  width: clamp(106px, 15.6dvh, 163px); height: clamp(106px, 15.6dvh, 163px); margin: 0;
+  border: 1px solid #d9ad6570; border-radius: 50%;
+  background: conic-gradient(#e4bd78 var(--launch-progress, 0%), #d9ad6525 0);
+  box-shadow: 0 0 16px #d9ad6530, inset 0 0 5px #efca8730; color: #fff0c9;
+  font: 700 clamp(72px, 10.8dvh, 115px)/1 'Barlow Condensed', sans-serif;
+  text-shadow: 0 0 14px #e4bd7870, 0 2px 8px #0006; animation: none;
+}
+#ui #intro #countdown::before { content: ''; position: absolute; inset: 5px; z-index: -1; border-radius: 50%; background: #0c2233; }
+#ui #intro #countdown.is-launch { font-size: clamp(20px, 2.2vw, 26px); }
+#ui #intro .tiny-label { color: #e4bd78; font-size: clamp(9px, .85vw, 11px); letter-spacing: .14em; }
+/* Use the existing LAUNCH interval for the exit; never add a timer or delay. */
+#ui #intro .launch-briefing:has(#countdown.is-launch) { opacity: 0; }
+@keyframes launch-transmission-arrive { from { opacity: 0; } to { opacity: 1; } }
+@media (max-width: 600px) {
+  #ui #intro .launch-briefing { gap: clamp(12px, 2dvh, 18px); margin-block-end: 7dvh; }
+  #ui #intro h2 { font-size: clamp(31px, 8.4vw, 45px); }
+  #ui #intro p { font-size: clamp(14px, 3.85vw, 16px); line-height: 1.45; }
+  #ui #intro #countdown { width: clamp(98px, 15dvh, 138px); height: clamp(98px, 15dvh, 138px); font-size: clamp(66px, 10dvh, 94px); }
+  #ui #intro #countdown.is-launch { font-size: 21px; }
+}
+@media (max-width: 600px) and (max-height: 650px) and (orientation: portrait) {
+  /* Leave the lower portion clear for the ship on short portrait screens. */
+  #ui #intro .launch-briefing { margin-block-end: 13dvh; }
+}
+@media (max-height: 500px) {
+  #ui #intro .launch-briefing { width: min(820px, 100%); gap: 7px; margin-block-end: 21dvh; }
+  #ui #intro h2 { font-size: clamp(28px, 8.5dvh, 36px); }
+  #ui #intro p { font-size: clamp(12px, 3.7dvh, 15.4px); line-height: 1.35; }
+  #ui #intro #countdown { width: clamp(76px, 24dvh, 100px); height: clamp(76px, 24dvh, 100px); font-size: clamp(52px, 16.5dvh, 70px); }
+  #ui #intro #countdown.is-launch { font-size: 18px; }
+  #ui #intro .eyebrow, #ui #intro .tiny-label { font-size: 9px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  #ui #intro .launch-briefing { animation: none; transition: none; }
+  #ui #intro .launch-briefing:has(#countdown.is-launch) { opacity: 1; }
+}
+#ui.in-flight.pause-open #pause .pause-invert-y .cinematic-switch__copy b { font-size: 13px; line-height: 1.2; }

@@ -19,6 +19,7 @@ import { AdaptiveRenderQuality, resizeEngine } from './Engine';
 import { FullscreenManager, type FullscreenFailure } from '../ui/FullscreenManager';
 import { PerformanceDiagnostics, readPerformanceTestOptions } from './PerformanceDiagnostics';
 import { resolveGraphicsQuality } from './GraphicsQuality';
+import { menuRotationEnvelope, menuPreviewDepth } from '../ui/MenuPreviewFit';
 
 export class Game {
   private scene: Scene;
@@ -26,6 +27,7 @@ export class Game {
   private assets: AssetManager;
   private input: InputManager;
   private player: PlayerShip;
+  private menuPreviewFits = new WeakMap<object, { points: Vector3[]; key: string; depth: number }>();
   private world: SpaceEnvironment;
   private projectiles: ProjectileManager;
   private enemies: EnemyManager;
@@ -145,6 +147,17 @@ export class Game {
           freeze: () => { if (this.state === 'playing') this.pause(false); return this.renderLabSnapshot(); },
           resume: () => { if (this.state === 'pause') this.resume(); return this.renderLabSnapshot(); },
           snapshot: () => this.renderLabSnapshot(),
+          menuPreview: () => ({ time: this.menuTime, state: this.state,
+            ship: this.player.variant, preview: this.hud.menuPreviewElement?.getBoundingClientRect().toJSON(),
+            bounds: this.player.visual.getChildMeshes().filter(mesh => mesh.isEnabled() && mesh.isVisible && mesh.visibility > 0).flatMap(mesh => {
+              mesh.computeWorldMatrix(true);
+              return mesh.getBoundingInfo().boundingBox.vectorsWorld.map(p => {
+                const projected = Vector3.Project(p, Matrix.Identity(), this.scene.getTransformMatrix(),
+                  this.camera.viewport.toGlobal(this.engine.getRenderWidth(), this.engine.getRenderHeight()));
+                return [projected.x / this.engine.getRenderWidth() * this.canvas.clientWidth,
+                  projected.y / this.engine.getRenderHeight() * this.canvas.clientHeight];
+              });
+            }) }),
           exportJson: () => JSON.stringify(this.renderLabSnapshot(), null, 2),
           setCategory: (category: string, enabled: boolean) => this.setRenderLabCategory(category, enabled),
           select: (x: number, y: number) => this.selectRenderLabAt(x, y),
@@ -235,7 +248,8 @@ export class Game {
     this.hud.onVolume = (bus, volume) => this.audio.setVolume(bus, volume);
     this.hud.onAudioToggle = () => this.toggleAudio();
     this.hud.onAudioGesture = () => {
-      if (this.state === 'menu' || this.state === 'intro' || this.state === 'playing' || this.state === 'pause') this.audio.activate();
+      if (this.state === 'menu') this.audio.activateMenu(`${import.meta.env.BASE_URL}audio/stellar-menu.mp3`);
+      else if (this.state === 'intro' || this.state === 'playing' || this.state === 'pause') this.audio.activate();
     };
     this.hud.onFullscreen = () => { void this.fullscreen.toggle(); };
     this.fullscreen.onChange = active => {
@@ -394,7 +408,37 @@ export class Game {
     const renderHeight = this.engine.getRenderHeight();
     const desktopCinematic = renderWidth >= 1101;
     const compactLandscape = renderWidth >= 701 && renderWidth < 1101 && renderHeight < 600 && renderWidth / Math.max(1, renderHeight) > 1.15;
-    const depth = desktopCinematic || compactLandscape ? 14 : 24;
+    let depth = desktopCinematic || compactLandscape ? 14 : 24;
+    if (previewRect.width > 0 && previewRect.height > 0) {
+      let fit = this.menuPreviewFits.get(this.player.visual);
+      if (!fit) {
+        this.player.root.computeWorldMatrix(true);
+        this.player.visual.computeWorldMatrix(true);
+        const inverse = this.player.root.getWorldMatrix().clone().invert();
+        const points: Vector3[] = [];
+        for (const mesh of this.player.visual.getChildMeshes()) {
+          if (!mesh.isEnabled() || !mesh.isVisible || mesh.visibility <= 0) continue;
+          mesh.computeWorldMatrix(true);
+          const local = mesh.getWorldMatrix().multiply(inverse);
+          for (const corner of mesh.getBoundingInfo().boundingBox.vectors) {
+            points.push(Vector3.TransformCoordinates(corner, local).scaleInPlace(1 / Math.max(0.01, this.player.visual.scaling.x)));
+          }
+        }
+        fit = { points: menuRotationEnvelope(points), key: '', depth: 14 };
+        this.menuPreviewFits.set(this.player.visual, fit);
+      }
+      const occupancy = !this.input.supportsTouch && canvasRect.width >= 1101 ? 0.98 : 0.90;
+      const tangent = Math.tan(this.camera.fov * 0.5);
+      const aspect = canvasRect.width / canvasRect.height;
+      const key = `${canvasRect.width},${canvasRect.height},${previewRect.x},${previewRect.y},${previewRect.width},${previewRect.height},${tangent}`;
+      if (fit.key !== key) {
+        fit.depth = menuPreviewDepth(fit.points, right, up, forward, ndcX * tangent * aspect, ndcY * tangent,
+          Math.max(1, previewRect.width * occupancy) / canvasRect.width * tangent * aspect,
+          Math.max(1, previewRect.height * occupancy) / canvasRect.height * tangent);
+        fit.key = key;
+      }
+      depth = fit.depth;
+    }
     const halfHeight = depth * Math.tan(this.camera.fov * 0.5);
     const halfWidth = halfHeight * (canvasRect.width / Math.max(1, canvasRect.height));
     const focus = this.camera.position.add(forward.scale(depth));
@@ -452,6 +496,7 @@ export class Game {
     this.laserCooldown = this.plasmaCooldown = this.burstCooldown = this.collisionCooldown = this.solarDamageCooldown = 0;
     this.solarDamageEvents = 0; this.solarDamageTotal = 0;
     this.repairDropSequence = 0; this.laserSalvos = 0; this.laserShotsExpected = 0; this.laserShotsEmitted = 0; this.laserShotsDropped = 0;
+    this.audio.leaveMenu();
     this.actualTime = 0; this.introTime = 0; this.lastSpaceRegion = 'limiar'; this.announcedSpaceRegions = new Set<SpaceRegionId>(['limiar']); this.state = 'intro'; this.hud.shieldVisibility(this.player.shieldVisible); this.hud.show('intro'); this.input.setEnabled(false); this.audio.start();
     this.camera.position.set(0, 7, -25); this.camera.upVector = Vector3.Up(); this.camera.setTarget(new Vector3(0, 0, 100));
     this.sessionGeneration++;
@@ -498,7 +543,10 @@ export class Game {
     this.muted = !this.muted;
     this.audio.setMuted(this.muted);
     this.hud.audioMutedState(this.muted);
-    if (!this.muted) this.audio.activate();
+    if (!this.muted) {
+      if (this.state === 'menu') this.audio.activateMenu(`${import.meta.env.BASE_URL}audio/stellar-menu.mp3`);
+      else this.audio.activate();
+    }
   }
   private finish(won: boolean) {
     this.helpReturnState = undefined;
@@ -831,8 +879,8 @@ export class Game {
         this.menuShipTransition = Math.max(0, this.menuShipTransition - dt);
         const progress = 1 - this.menuShipTransition / 0.28;
         const eased = 1 - Math.pow(1 - progress, 3);
-        this.player.visual.scaling.setAll(0.84 + eased * 0.34);
-      } else this.player.visual.scaling.setAll(1.18);
+        this.player.visual.scaling.setAll(0.88 + eased * 0.12);
+      } else this.player.visual.scaling.setAll(1);
       const previewYaw = -0.35 + this.menuTime * (Math.PI * 2 / 15);
       this.player.root.rotationQuaternion = Quaternion.RotationYawPitchRoll(previewYaw, 0.07 + Math.sin(this.menuTime * 0.7) * 0.025, -0.15 + Math.sin(this.menuTime * 0.45) * 0.02);
       this.player.visual.rotation.z = Math.sin(this.menuTime * 0.5) * 0.025;
@@ -864,7 +912,7 @@ export class Game {
       const countdownStart = 3;
       const countdownStep = 0.85;
       const countdownEnd = countdownStart + countdownStep * 3;
-      this.hud.countdown(this.introTime < countdownStart ? '…' : this.introTime < countdownEnd ? `${Math.ceil((countdownEnd - this.introTime) / countdownStep)}` : t('intro.launch'));
+      this.hud.countdown(this.introTime < countdownStart ? '…' : this.introTime < countdownEnd ? `${Math.ceil((countdownEnd - this.introTime) / countdownStep)}` : t('intro.launch'), (this.introTime - countdownStart) / (countdownEnd - countdownStart));
       this.chaseCamera(dt);
       if (this.introTime > countdownEnd + 0.35) this.launch();
     } else if (this.state === 'playing') {
