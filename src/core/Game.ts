@@ -13,13 +13,14 @@ import { AudioManager } from '../audio/AudioManager';
 import { ProgressionManager, WEAPON_TEST_COOLDOWNS } from '../progression/ProgressionManager';
 import { CapitalShip } from '../boss/CapitalShip';
 import { HUD, Screen } from '../ui/HUD';
-import { stageTitle, t } from '../localization/i18n';
+import { getLocale, stageTitle, t } from '../localization/i18n';
 import { TrainingDrone } from '../training/TrainingDrone';
 import { AdaptiveRenderQuality, resizeEngine } from './Engine';
 import { FullscreenManager, type FullscreenFailure } from '../ui/FullscreenManager';
 import { PerformanceDiagnostics, readPerformanceTestOptions } from './PerformanceDiagnostics';
 import { resolveGraphicsQuality } from './GraphicsQuality';
 import { menuRotationEnvelope, menuPreviewDepth } from '../ui/MenuPreviewFit';
+import { launchVoiceUrl } from '../audio/LaunchVoice';
 
 export class Game {
   private scene: Scene;
@@ -498,6 +499,7 @@ export class Game {
     this.repairDropSequence = 0; this.laserSalvos = 0; this.laserShotsExpected = 0; this.laserShotsEmitted = 0; this.laserShotsDropped = 0;
     this.audio.leaveMenu();
     this.actualTime = 0; this.introTime = 0; this.lastSpaceRegion = 'limiar'; this.announcedSpaceRegions = new Set<SpaceRegionId>(['limiar']); this.state = 'intro'; this.hud.shieldVisibility(this.player.shieldVisible); this.hud.show('intro'); this.input.setEnabled(false); this.audio.start();
+    this.audio.playLaunchVoice(launchVoiceUrl(import.meta.env.BASE_URL, getLocale(), location.search));
     this.camera.position.set(0, 7, -25); this.camera.upVector = Vector3.Up(); this.camera.setTarget(new Vector3(0, 0, 100));
     this.sessionGeneration++;
     this.launchDeadline = performance.now() + 30000;

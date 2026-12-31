@@ -61,6 +61,10 @@ export class AudioManager {
   private contextStalledFor = 0;
   private lastContextTime = 0;
   private mediaUnlock?: HTMLAudioElement;
+  private launchVoiceSource?: AudioBufferSourceNode;
+  private launchVoiceGain?: GainNode;
+  private launchVoiceGeneration = 0;
+  private launchVoiceLoad?: { context: AudioContext; url: string; promise: Promise<AudioBuffer> };
 
   constructor() {
     if (typeof document !== 'undefined') {
@@ -128,6 +132,7 @@ export class AudioManager {
   }
 
   private discardContext() {
+    this.stopLaunchVoice(0);
     this.menuMusic.stop(0);
     const context = this.context;
     this.context = undefined;
@@ -255,6 +260,7 @@ export class AudioManager {
   private readonly sessionSources = new Map<AudioScheduledSourceNode, () => void>();
   get activeSessionSources() { return this.sessionSources.size; }
   resetSession() {
+    this.stopLaunchVoice(0);
     for (const [source, release] of this.sessionSources) {
       source.onended = null;
       try { source.stop(); } catch { /* A source may already have ended. */ }
@@ -263,6 +269,85 @@ export class AudioManager {
     this.sessionSources.clear();
     this.musicDuck = 1; this.musicDuckHold = 0;
     this.radarTimer = 0;
+  }
+  private restoreMusicAfterVoice() {
+    this.musicDuck = 1;
+    this.musicDuckHold = 0;
+    const ctx = this.context;
+    if (!ctx || !this.music || ctx.state === 'closed') return;
+    const now = ctx.currentTime;
+    this.music.gain.cancelAndHoldAtTime(now);
+    this.music.gain.linearRampToValueAtTime(this.volume.music, now + 0.18);
+    this.appliedMusicGain = this.volume.music;
+  }
+  private stopLaunchVoice(fade = 0.08) {
+    this.launchVoiceGeneration++;
+    const source = this.launchVoiceSource;
+    const gain = this.launchVoiceGain;
+    const ctx = this.context;
+    this.launchVoiceSource = undefined;
+    this.launchVoiceGain = undefined;
+    if (source && gain) {
+      source.onended = null;
+      try {
+        if (fade > 0 && ctx?.state === 'running') {
+          gain.gain.cancelAndHoldAtTime(ctx.currentTime);
+          gain.gain.linearRampToValueAtTime(0, ctx.currentTime + fade);
+          source.stop(ctx.currentTime + fade);
+        } else source.stop();
+      } catch { /* The voice may already have ended. */ }
+      source.disconnect();
+      gain.disconnect();
+    }
+    this.restoreMusicAfterVoice();
+  }
+  private loadLaunchVoice(context: AudioContext, url: string) {
+    if (this.launchVoiceLoad?.context === context && this.launchVoiceLoad.url === url) return this.launchVoiceLoad.promise;
+    const promise = fetch(url).then(response => {
+      if (!response.ok) throw new Error(`Launch voice HTTP ${response.status}`);
+      return response.arrayBuffer();
+    }).then(bytes => context.decodeAudioData(bytes.slice(0)));
+    this.launchVoiceLoad = { context, url, promise };
+    void promise.catch(() => { if (this.launchVoiceLoad?.promise === promise) this.launchVoiceLoad = undefined; });
+    return promise;
+  }
+  /** Plays one localized launch transmission on the existing SFX bus. */
+  playLaunchVoice(url: string) {
+    const context = this.context;
+    const bus = this.sfx;
+    if (!context || !bus || this.muted) return;
+    this.stopLaunchVoice(0);
+    const generation = ++this.launchVoiceGeneration;
+    void this.loadLaunchVoice(context, url).then(buffer => {
+      if (generation !== this.launchVoiceGeneration || context.state === 'closed' || this.context !== context || this.sfx !== bus || this.muted) return;
+      const source = context.createBufferSource();
+      const gain = context.createGain();
+      source.buffer = buffer;
+      gain.gain.setValueAtTime(0, context.currentTime);
+      gain.gain.linearRampToValueAtTime(1, context.currentTime + 0.08);
+      source.connect(gain); gain.connect(bus);
+      source.onended = () => {
+        source.disconnect(); gain.disconnect();
+        if (this.launchVoiceSource === source) {
+          this.launchVoiceSource = undefined;
+          this.launchVoiceGain = undefined;
+          this.restoreMusicAfterVoice();
+        }
+      };
+      this.launchVoiceSource = source;
+      this.launchVoiceGain = gain;
+      this.musicDuck = Math.min(this.musicDuck, 0.28);
+      this.musicDuckHold = Math.max(this.musicDuckHold, buffer.duration + 0.25);
+      if (this.music) {
+        this.music.gain.cancelAndHoldAtTime(context.currentTime);
+        this.music.gain.linearRampToValueAtTime(this.volume.music * this.musicDuck, context.currentTime + 0.18);
+        this.appliedMusicGain = this.volume.music * this.musicDuck;
+      }
+      source.start();
+    }).catch(error => {
+      // Voice is an enhancement; a failed fetch/decode must never block launch.
+      this.lastAudioError = error instanceof Error ? error.message : 'Launch voice unavailable';
+    });
   }
   activateMenu(url: string) {
     this.activate();
