@@ -13,6 +13,13 @@
   --ui-feedback-focus: #72dce8;
   --ui-feedback-danger: #ff9a85;
 }
+
+/* Prevent double-tap activation zoom on menu controls while preserving
+   vertical scrolling in HELP, pause and settings containers. */
+#ui :is(#menu, #pause, #controls-help) :is(button, summary, a) {
+  touch-action: manipulation;
+}
+
 #ui :is(#menu, #pause, #controls-help) :is(button, summary),
 #ui :is(#menu, #pause, #controls-help) :is(button, summary)::before,
 #ui :is(#menu, #pause, #controls-help) :is(button, summary)::after {
