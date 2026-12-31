@@ -184,7 +184,12 @@
   text-shadow: 0 0 14px #e4bd7870, 0 2px 8px #0006; animation: none;
 }
 #ui #intro #countdown::before { content: ''; position: absolute; inset: 5px; z-index: -1; border-radius: 50%; background: #0c2233; }
-#ui #intro #countdown.is-launch { font-size: clamp(20px, 2.2vw, 26px); }
+#ui #intro #countdown.is-launch {
+  max-width: calc(100% - 12px);
+  overflow: hidden;
+  white-space: nowrap;
+  font-size: clamp(20px, 2.2vw, 26px);
+}
 #ui #intro .tiny-label { color: #e4bd78; font-size: clamp(9px, .85vw, 11px); letter-spacing: .14em; }
 /* Keep the transmission present through the existing LAUNCH interval. The
    game state, rather than CSS visibility, owns the transition to gameplay. */

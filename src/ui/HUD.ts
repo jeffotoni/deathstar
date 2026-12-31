@@ -1,5 +1,6 @@
 import { Matrix, Scene, Vector3 } from '@babylonjs/core';
 import { CONFIG, STAGES } from '../config';
+import { WEAPON_UNLOCK_TIMES } from '../progression/ProgressionManager';
 import { PlayerShip, type PlayerShipVariant } from '../player/PlayerShip';
 import { ProgressionManager } from '../progression/ProgressionManager';
 import { Target } from '../weapons/ProjectileManager';
@@ -432,8 +433,10 @@ export class HUD {
 
   countdown(value: string, progress = 0) {
     this.countdownValue = value;
-    this.elements.countdown.textContent = value;
+    // Apply the constrained launch state before replacing the numeral so the
+    // localized launch word never paints once with the numeric font size.
     this.elements.countdown.classList.toggle('is-launch', value === t('intro.launch'));
+    this.elements.countdown.textContent = value;
     this.elements.intro.style.setProperty('--launch-progress', `${Math.max(0, Math.min(1, progress)) * 100}%`);
   }
   toast(message: string) { this.toastMessage = message; this.elements['toast-text'].textContent = message; this.toastTime = 6; }
@@ -603,7 +606,7 @@ export class HUD {
       e[`${id}-status`].classList.toggle('recharging', !locked && cooldown > 0.025);
       e[`${id}-status`].classList.toggle('ready', !locked && cooldown <= 0.025);
       const ratio = locked
-        ? 1 - unlockRemaining / (id === 'plasma' ? STAGES[2].at : STAGES[3].at)
+        ? 1 - unlockRemaining / (id === 'plasma' ? WEAPON_UNLOCK_TIMES.plasma : WEAPON_UNLOCK_TIMES.burst)
         : cooldown > 0 ? 1 - cooldown / interval : 1;
       const percent = Math.max(0, Math.min(100, Math.round(ratio * 100)));
       if (this.weaponProgressValues.get(id) !== percent) {

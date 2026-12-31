@@ -1,14 +1,11 @@
 import type { Locale } from '../localization/i18n';
 
-export type LaunchVoiceStyle = 'cyber' | 'radio';
-
 let preparedLaunchSoundtrack: { url: string; bytes: Promise<ArrayBuffer> } | undefined;
 
 /** Resolves the single launch voice asset requested for the current session. */
-export function launchVoiceUrl(baseUrl: string, locale: Locale, search: string): string {
-  const style: LaunchVoiceStyle = new URLSearchParams(search).get('voice') === 'radio' ? 'radio' : 'cyber';
+export function launchVoiceUrl(baseUrl: string, locale: Locale): string {
   const language = locale === 'pt-BR' ? 'pt-BR' : 'en';
-  return `${baseUrl}audio/voice/launch-${language}-${style}.mp3`;
+  return `${baseUrl}audio/voice/launch-${language}-tactical.mp3`;
 }
 
 export function launchSoundtrackUrl(baseUrl: string): string {

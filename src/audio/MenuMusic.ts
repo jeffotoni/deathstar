@@ -46,7 +46,7 @@ export class MenuMusic {
       const gain = context.createGain();
       source.buffer = buffer; source.loop = true;
       gain.gain.setValueAtTime(0, context.currentTime);
-      gain.gain.linearRampToValueAtTime(.7, context.currentTime + .7);
+      gain.gain.linearRampToValueAtTime(.9, context.currentTime + .7);
       source.connect(gain); gain.connect(bus);
       source.onended = () => {
         source.disconnect(); gain.disconnect();

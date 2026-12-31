@@ -10,7 +10,7 @@ import { deterministicDropRoll, PickupManager, rollRepairDrop, type RepairPickup
 import { EnemyManager } from '../enemies/EnemyManager';
 import { Effects } from '../effects/Effects';
 import { AudioManager } from '../audio/AudioManager';
-import { ProgressionManager, WEAPON_TEST_COOLDOWNS } from '../progression/ProgressionManager';
+import { ProgressionManager, WEAPON_COOLDOWNS } from '../progression/ProgressionManager';
 import { CapitalShip } from '../boss/CapitalShip';
 import { HUD, Screen } from '../ui/HUD';
 import { getLocale, stageTitle, t } from '../localization/i18n';
@@ -503,7 +503,7 @@ export class Game {
     this.repairDropSequence = 0; this.laserSalvos = 0; this.laserShotsExpected = 0; this.laserShotsEmitted = 0; this.laserShotsDropped = 0;
     this.audio.leaveMenu();
     this.actualTime = 0; this.introTime = 0; this.lastSpaceRegion = 'limiar'; this.announcedSpaceRegions = new Set<SpaceRegionId>(['limiar']); this.state = 'intro'; this.hud.shieldVisibility(this.player.shieldVisible); this.hud.show('intro'); this.input.setEnabled(false); this.audio.start();
-    this.audio.playLaunchVoice(launchVoiceUrl(import.meta.env.BASE_URL, getLocale(), location.search));
+    this.audio.playLaunchVoice(launchVoiceUrl(import.meta.env.BASE_URL, getLocale()));
     this.audio.playLaunchSoundtrack(launchSoundtrackUrl(import.meta.env.BASE_URL));
     this.camera.position.set(0, 7, -25); this.camera.upVector = Vector3.Up(); this.camera.setTarget(new Vector3(0, 0, 100));
     this.sessionGeneration++;
@@ -638,8 +638,8 @@ export class Game {
     // Rupture's energy release belongs at detonation; keep its launch cue compact.
     this.player.weaponFlash(kind === 'laser' ? 1 : kind === 'plasma' ? 1.5 : 1);
     if (kind === 'laser') { this.laserCooldown = CONFIG.weapons.laserInterval; this.audio.laser(this.player.position); this.effects.shake = Math.max(this.effects.shake, 0.025); }
-    if (kind === 'plasma') { this.plasmaCooldown = this.weaponTestMode ? WEAPON_TEST_COOLDOWNS.plasma : CONFIG.weapons.plasmaInterval; this.audio.plasma(this.player.position); this.effects.shake = 0.13; }
-    if (kind === 'burst') { this.burstCooldown = this.weaponTestMode ? WEAPON_TEST_COOLDOWNS.burst : CONFIG.weapons.burstInterval; this.audio.burst(this.player.position); this.effects.shake = 0.25; }
+    if (kind === 'plasma') { this.plasmaCooldown = WEAPON_COOLDOWNS.plasma; this.audio.plasma(this.player.position); this.effects.shake = 0.13; }
+    if (kind === 'burst') { this.burstCooldown = WEAPON_COOLDOWNS.burst; this.audio.burst(this.player.position); this.effects.shake = 0.25; }
   }
   private chaseCamera(dt: number) {
     const desired = this.player.position.subtract(this.player.forward.scale(this.player.boosting ? 30 : 24)).add(this.player.up.scale(7));

@@ -88,10 +88,10 @@ export class Effects {
       material.alpha = alpha; material.transparencyMode = Material.MATERIAL_ALPHABLEND;
       material.alphaMode = Engine.ALPHA_ADD; material.disableDepthWrite = true; material.specularColor = Color3.Black();
     };
-    const plasmaShellMaterial = assets.material('cosmic plasma expansion', '#5bb7ff', 4.2);
+    const plasmaShellMaterial = assets.material('cosmic plasma expansion', '#ffc34d', 4.2);
     configureTransparent(plasmaShellMaterial, 0.22); plasmaShellMaterial.backFaceCulling = false;
     plasmaShellMaterial.opacityFresnelParameters = new FresnelParameters({ leftColor: Color3.Black(), rightColor: Color3.White(), bias: 0.008, power: 4.7 });
-    plasmaShellMaterial.emissiveFresnelParameters = new FresnelParameters({ leftColor: Color3.Black(), rightColor: Color3.FromHexString('#91d5ff').scale(1.8), bias: 0.005, power: 4.2 });
+    plasmaShellMaterial.emissiveFresnelParameters = new FresnelParameters({ leftColor: Color3.Black(), rightColor: Color3.FromHexString('#ffd166').scale(1.8), bias: 0.005, power: 4.2 });
     const coreMaterial = assets.material('cosmic weapon core', '#f5fbff', 5.2);
     configureTransparent(coreMaterial, 0.72);
     this.plasmaShellMaterial = plasmaShellMaterial;

@@ -43,8 +43,8 @@ void main() {
   float fresnel = pow(1.0 - clamp(facing, 0.0, 1.0), 2.0);
   float flash = exp(-pow((elapsed - 0.075) * 26.0, 2.0));
   vec3 pearl = vec3(0.96, 0.97, 1.0);
-  vec3 violet = vec3(0.48, 0.26, 0.85);
-  vec3 gold = vec3(0.98, 0.71, 0.36);
+  vec3 red = vec3(0.92, 0.12, 0.08);
+  vec3 coral = vec3(1.0, 0.34, 0.16);
   vec3 color;
   float alpha;
   if (coreSurface > 0.5) {
@@ -62,7 +62,7 @@ void main() {
     float wake = exp(-pow((n.y + warp + 0.13) * 9.0, 2.0));
     float secondary = 0.0;
     if (detail > 0.5) secondary = exp(-pow((n.x * 0.6 - n.z * 0.5 + 0.10 * sin(n.y * 8.0)) * 24.0, 2.0));
-    color = mix(violet, gold, clamp(fresnel + seam * 0.55, 0.0, 1.0));
+    color = mix(red, coral, clamp(fresnel + seam * 0.55, 0.0, 1.0));
     color = mix(color, pearl, clamp(seam * 0.58 + secondary * 0.35 + flash * 0.45, 0.0, 0.8));
     color *= 1.25;
     alpha = (fresnel * 0.17 + seam * 0.52 + wake * 0.08 + secondary * 0.16);

@@ -27,16 +27,25 @@ try {
     return {buttons:nodes.map(e=>({id:e.id,...box(e),hit:e.contains(document.elementFromPoint(e.getBoundingClientRect().x+e.clientWidth/2,e.getBoundingClientRect().y+e.clientHeight/2))})),fixed:Object.fromEntries(['.radar-panel','#touch-fire','#touch-plasma','#touch-burst','#touch-joystick','#touch-pause','.mobile-readouts','.weapons','.combat-stats'].map(s=>[s,box(document.querySelector(s))]))};
    });
    const b=baseline.find(x=>x.width===width&&x.height===height&&x.locale===locale&&x.mobile===mobile);
-   if(b){assert.deepEqual(data.fixed,b.data.fixed,'radar, weapons and other HUD positions unchanged');if(!mobile||width>height)assert.deepEqual(data.buttons,b.data.buttons,'landscape/desktop auxiliary layout unchanged');}
+   if(b){assert.deepEqual(data.fixed,b.data.fixed,'radar, weapons and other HUD positions unchanged');if(!mobile)assert.deepEqual(data.buttons,b.data.buttons,'desktop auxiliary layout unchanged');}
    if(mobile&&phase==='after') {
     assert(data.buttons.every(b=>b.w>=44&&b.h>=44&&b.hit),'six usable touch targets');
     assert.deepEqual(data.buttons.map(b=>b.id),['touch-roll-left','touch-roll-right','touch-shield','touch-boost','touch-dodge','touch-target']);
+    const byId=Object.fromEntries(data.buttons.map(button=>[button.id,button]));
     if(width<height){
-     assert(data.buttons.every(b=>b.x===data.buttons[0].x),'one aligned column');
-     assert(data.buttons[0].y>=data.fixed['.radar-panel'].bottom+7,'below radar');
-     const gaps=data.buttons.slice(1).map((b,i)=>b.y-data.buttons[i].bottom);assert(Math.max(...gaps)-Math.min(...gaps)<.1,'uniform spacing');
-     assert(data.buttons.at(-1).bottom<=data.fixed['#touch-fire'].y-3,'clear of laser');
-    } else {assert.equal(new Set(data.buttons.map(b=>b.x)).size,3);assert.equal(new Set(data.buttons.map(b=>b.y)).size,2);}
+     const right=['touch-target','touch-boost','touch-dodge','touch-shield'].map(id=>byId[id]);
+     assert(right.every(b=>b.x===right[0].x),'auxiliary actions use one right column');
+     assert(right.every((b,i)=>i===0||b.y>right[i-1].y),'portrait auxiliary order is target, boost, dodge, shield');
+     assert(right[0].y>=data.fixed['.radar-panel'].bottom+7,'auxiliary column stays below radar');
+     const gaps=right.slice(1).map((b,i)=>b.y-right[i].bottom);assert(Math.max(...gaps)-Math.min(...gaps)<.1,'uniform portrait spacing');
+     assert(byId['touch-roll-left'].y<byId['touch-joystick'].y&&byId['touch-roll-right'].y<byId['touch-joystick'].y,'roll buttons stay above joystick');
+     assert(byId['touch-roll-left'].x<byId['touch-roll-right'].x,'roll buttons keep left/right order');
+    } else {
+     assert(byId['touch-roll-left'].y<byId['touch-joystick'].y&&byId['touch-roll-right'].y<byId['touch-joystick'].y,'landscape roll buttons stay above joystick');
+     assert(byId['touch-roll-left'].x<byId['touch-roll-right'].x,'landscape roll buttons keep left/right order');
+     assert(byId['touch-target'].x>byId['touch-dodge'].x&&byId['touch-shield'].x===byId['touch-target'].x,'shield occupies target column');
+     assert(byId['touch-shield'].y>byId['touch-target'].y,'shield sits below target');
+    }
     for(const a of data.buttons)for(const s of ['.radar-panel','#touch-fire','#touch-plasma','#touch-burst']){const b=data.fixed[s];assert(!(a.x<b.right&&a.right>b.x&&a.y<b.bottom&&a.bottom>b.y),`${a.id} clears ${s}`);}
    }
    await page.screenshot({path:`${out}/${width}x${height}-${locale}.png`});results.push({width,height,locale,mobile,data});

@@ -306,34 +306,35 @@ test('swept collision catches targets crossed between frames', () => {
   assert.equal(segmentDistanceSquared(Vector3.Zero(), new Vector3(0, 0, 10), new Vector3(0, 0, 20)), 100);
 });
 
-test('mission unlocks weapons at correct stages and fast mode changes progression only', () => {
+test('mission unlocks weapons on independent timers while encounter stages remain unchanged', () => {
   const mission = new ProgressionManager(); const stages: number[] = [];
   mission.onStage = stage => stages.push(stage);
   assert.equal(mission.weaponLevel, 1);
-  assert.equal(mission.weaponUnlockRemaining(2), 145);
-  assert.equal(mission.weaponUnlockRemaining(3), 240);
-  mission.update(145); assert.equal(mission.stage, 2); assert.equal(mission.weaponLevel, 2);
+  assert.equal(mission.weaponUnlockRemaining(2), 10);
+  assert.equal(mission.weaponUnlockRemaining(3), 20);
+  mission.update(10); assert.equal(mission.stage, 0); assert.equal(mission.weaponLevel, 2);
   assert.equal(mission.weaponUnlockRemaining(2), 0);
-  assert.equal(mission.weaponUnlockRemaining(3), 95);
-  mission.update(95); assert.equal(mission.weaponLevel, 3);
+  assert.equal(mission.weaponUnlockRemaining(3), 10);
+  mission.update(10); assert.equal(mission.stage, 0); assert.equal(mission.weaponLevel, 3);
   assert.equal(mission.weaponUnlockRemaining(3), 0);
-  mission.update(135); assert.equal(mission.stage, 5); assert.deepEqual(stages, [2, 3, 5]);
+  mission.update(125); assert.equal(mission.stage, 2); assert.deepEqual(stages, [2]);
   const fast = new ProgressionManager(); fast.fast = true; fast.update(10);
   assert.equal(fast.elapsed, 40); assert.equal(fast.nextSpawn, -3);
 });
 
-test('weapon test mode unlocks every weapon immediately with bounded faster cooldowns', async () => {
-  const { WEAPON_TEST_COOLDOWNS } = await import('../src/progression/ProgressionManager.ts');
+test('normal heavy weapons use bounded short cooldowns and test mode still unlocks immediately', async () => {
+  const { WEAPON_COOLDOWNS, WEAPON_TEST_COOLDOWNS } = await import('../src/progression/ProgressionManager.ts');
   const normal = new ProgressionManager();
   const testMode = new ProgressionManager(true);
-  assert.equal(normal.weaponLevel, 1, 'normal missions retain the original unlock progression');
+  assert.equal(normal.weaponLevel, 1, 'normal missions still begin with the primary weapon only');
   assert.equal(testMode.weaponLevel, 3, 'test mode exposes Plasma and Energy Rupture at mission start');
   assert.equal(testMode.weaponUnlockRemaining(2), 0);
   assert.equal(testMode.weaponUnlockRemaining(3), 0);
-  assert.ok(WEAPON_TEST_COOLDOWNS.plasma > 0 && WEAPON_TEST_COOLDOWNS.plasma < CONFIG.weapons.plasmaInterval);
-  assert.ok(WEAPON_TEST_COOLDOWNS.burst > 0 && WEAPON_TEST_COOLDOWNS.burst < CONFIG.weapons.burstInterval);
-  assert.ok(WEAPON_TEST_COOLDOWNS.plasma >= 0.35 && WEAPON_TEST_COOLDOWNS.burst >= 1,
-    'minimum intervals keep the shared heavy-projectile pool bounded');
+  assert.deepEqual(WEAPON_TEST_COOLDOWNS, WEAPON_COOLDOWNS);
+  assert.equal(WEAPON_COOLDOWNS.plasma, 0.35);
+  assert.equal(WEAPON_COOLDOWNS.burst, 1);
+  assert.ok(WEAPON_COOLDOWNS.plasma > 0 && WEAPON_COOLDOWNS.burst > 0,
+    'positive intervals keep held fire and the shared heavy-projectile pool bounded');
 });
 
 test('real projectile pool applies impact, splash, and enemy damage without tunneling', () => {
