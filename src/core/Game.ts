@@ -914,6 +914,7 @@ export class Game {
       const countdownStart = 3;
       const countdownStep = 0.85;
       const countdownEnd = countdownStart + countdownStep * 3;
+      const launchHold = 1.5;
       const countdown = this.introTime < countdownStart
         ? '3'
         : this.introTime < countdownEnd
@@ -921,7 +922,7 @@ export class Game {
           : t('intro.launch');
       this.hud.countdown(countdown, (this.introTime - countdownStart) / (countdownEnd - countdownStart));
       this.chaseCamera(dt);
-      if (this.introTime > countdownEnd + 0.35) this.launch();
+      if (this.introTime > countdownEnd + launchHold) this.launch();
     } else if (this.state === 'playing') {
       let remaining = dt;
       while (remaining > 0 && this.state === 'playing') { const step = Math.min(remaining, 1 / 60); this.update(step); remaining -= step; }
