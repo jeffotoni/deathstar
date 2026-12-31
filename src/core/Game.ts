@@ -126,7 +126,7 @@ export class Game {
     this.glowLayer = new GlowLayer('energy bloom', this.scene, { mainTextureRatio: this.graphicsQuality.glowRatio, blurKernelSize: this.graphicsQuality.glowKernel }); this.glowLayer.intensity = this.graphicsQuality.glowIntensity;
     if (!this.performanceOptions.glow) this.glowLayer.isEnabled = false;
     this.adaptiveRenderQuality = new AdaptiveRenderQuality(engine);
-    this.assets = new AssetManager(this.scene);
+    this.assets = new AssetManager(this.scene, this.graphicsQuality);
     this.player = new PlayerShip(this.assets, this.selectedShip);
     this.world = new SpaceEnvironment(this.scene, this.assets);
     this.world.setMenuPresentation(true, this.camera);
@@ -908,11 +908,18 @@ export class Game {
       this.world.update(dt, Vector3.Zero());
     } else if (this.state === 'intro') {
       this.introTime += dt;
-      // Keep the launch transmission readable, but make the countdown feel immediate.
+      // Keep the full transmission interval, but make the countdown visible
+      // from its first frame. Holding 3 during the briefing avoids an empty
+      // launch screen while preserving the approved total launch duration.
       const countdownStart = 3;
       const countdownStep = 0.85;
       const countdownEnd = countdownStart + countdownStep * 3;
-      this.hud.countdown(this.introTime < countdownStart ? '…' : this.introTime < countdownEnd ? `${Math.ceil((countdownEnd - this.introTime) / countdownStep)}` : t('intro.launch'), (this.introTime - countdownStart) / (countdownEnd - countdownStart));
+      const countdown = this.introTime < countdownStart
+        ? '3'
+        : this.introTime < countdownEnd
+          ? `${Math.ceil((countdownEnd - this.introTime) / countdownStep)}`
+          : t('intro.launch');
+      this.hud.countdown(countdown, (this.introTime - countdownStart) / (countdownEnd - countdownStart));
       this.chaseCamera(dt);
       if (this.introTime > countdownEnd + 0.35) this.launch();
     } else if (this.state === 'playing') {
@@ -924,6 +931,7 @@ export class Game {
     if (!this.firstFrameMarked) { this.firstFrameMarked = true; this.diagnostics?.mark('firstFrame'); }
     this.diagnostics?.frame(performance.now(), dt, () => ({
       backend: this.backend,
+      renderPolicyRevision: 'mobile-lite-25d-r2', representation: this.graphicsQuality.representation,
       qualityProfile: this.performanceOptions.enabled ? `${this.graphicsQuality.profile}-diagnostic-fixed` : this.graphicsQuality.profile,
       particlesActive: this.effects.activeVisualEffects,
       effects: this.effects.diagnostics, audioSources: this.audio.activeSessionSources,

@@ -2,7 +2,6 @@ import { Color3, Color4, Constants, DynamicTexture, FreeCamera, Matrix, Mesh, Me
 import { BackgroundMaterial } from '@babylonjs/core/Materials/Background/backgroundMaterial';
 import { EquiRectangularCubeTexture } from '@babylonjs/core/Materials/Textures/equiRectangularCubeTexture';
 import { AssetManager } from '../core/AssetManager';
-import { resolveGraphicsQuality } from '../core/GraphicsQuality';
 import { BUILD_ID } from '../config';
 import type { Target } from '../weapons/ProjectileManager';
 import { COSMIC_PHENOMENA_CATALOG, SPACE_REGION_DEFINITIONS, type CosmicPhenomenonDefinition } from './universe/RegionCatalog';
@@ -241,6 +240,7 @@ export class SpaceEnvironment {
   private menuCamera?: FreeCamera;
   private menuPresentation = false;
   private readonly simpleAtmosphere: boolean;
+  private readonly visuals: AssetManager['visuals'];
   private menuArtworkMeshes: Mesh[] = [];
   private menuArtworkMeshStates = new Map<Mesh, boolean>();
   private planetarySpace: TransformNode;
@@ -289,7 +289,8 @@ export class SpaceEnvironment {
   readonly solarPosition = new Vector3(-1800, 1200, 14000);
   constructor(private scene: Scene, assets: AssetManager) {
     const query = new URLSearchParams(location.search);
-    const graphicsQuality = resolveGraphicsQuality(location.search);
+    const graphicsQuality = assets.quality;
+    this.visuals = assets.visuals;
     this.simpleAtmosphere = (query.has('perf') && query.get('perfAtmosphere') === 'simple') || graphicsQuality.simpleAtmosphere;
     this.menuBackgroundMode = query.get('menuBackground')?.toLowerCase() === 'babylon' ? 'babylon' : 'css';
     const requestedLayer = query.get('spaceLayer')?.toLowerCase();
@@ -331,7 +332,7 @@ export class SpaceEnvironment {
     }
     // Náris is the V6.0.8 visual pilot: the larger radius is an environmental
     // presentation change only. It has no collision target or gameplay radius.
-    const planet = MeshBuilder.CreateSphere('Náris', { diameter: 2600, segments: 64 }, scene);
+    const planet = MeshBuilder.CreateSphere('Náris', { diameter: 2600, segments: this.visuals.planetSegments(64) }, scene);
     planet.parent = this.planetarySpace;
     // Landmarks stay in world space so the pilot can pass them and leave them behind.
     planet.position.set(2700, 650, 4800);
@@ -357,13 +358,13 @@ export class SpaceEnvironment {
     const moonletMaterial = new StandardMaterial('moonlet matte mineral material', scene);
     moonletMaterial.diffuseTexture = this.surfaceTexture('Náris moonlet mineral albedo', '#6c625e', ['#343b43', '#9b826e', '#56636b'], 23, 'rocky', scene);
     moonletMaterial.specularColor = Color3.Black(); moonletMaterial.emissiveColor = new Color3(.0015, .0015, .0018); moonletMaterial.roughness = 1; moonlet.material = moonletMaterial;
-    const desert = MeshBuilder.CreateSphere('Khoros', { diameter: 1080, segments: 40 }, scene);
+    const desert = MeshBuilder.CreateSphere('Khoros', { diameter: 1080, segments: this.visuals.planetSegments(40) }, scene);
     desert.parent = this.planetarySpace;
     desert.position.set(-2450, -300, 5250);
     const desertTexture = this.surfaceTexture('Khoros mineral desert surface', '#b86d48', ['#c79459', '#d9bb88', '#74645c'], 41, 'desert', scene);
     const desertMaterial = new StandardMaterial('Khoros desert surface material', scene); desertMaterial.diffuseTexture = desertTexture; desertTexture.wrapU = Texture.WRAP_ADDRESSMODE; desertTexture.wrapV = Texture.CLAMP_ADDRESSMODE; desertMaterial.specularColor = Color3.Black(); desertMaterial.emissiveColor = new Color3(0.008, 0.003, 0.001); desert.material = desertMaterial;
     const desertAtmosphere = this.createAtmosphere('Khoros atmosphere', desert.position, 1110, '#e18b52', .10, scene, 540);
-    const aurelia = MeshBuilder.CreateSphere('Aurelia', { diameter: 1360, segments: 44 }, scene);
+    const aurelia = MeshBuilder.CreateSphere('Aurelia', { diameter: 1360, segments: this.visuals.planetSegments(44) }, scene);
     aurelia.parent = this.planetarySpace;
     aurelia.position.set(4300, -950, 7900);
     const aureliaTexture = this.surfaceTexture('Aurelia ocean surface', '#254e82', ['#4d9fb1', '#7565a3', '#d29b58'], 73, 'alien', scene);
@@ -409,14 +410,14 @@ export class SpaceEnvironment {
       // The former left a recognizable triangular lattice even after normal
       // smoothing; deterministic deformation below supplies the low-poly
       // character without imposing large icosahedron faces.
-      const mesh = MeshBuilder.CreateSphere('asteroid', { diameter: radius * 2, segments: 24, updatable: true }, scene);
+      const mesh = MeshBuilder.CreateSphere('asteroid', { diameter: radius * 2, segments: this.visuals.asteroidSegments, updatable: true }, scene);
       organicAsteroidShape(mesh, 0x4a11 + i * 97, i % 6);
       mesh.position.set((this.environmentRandom() - 0.5) * 2200, (this.environmentRandom() - 0.5) * 1300, 200 + this.environmentRandom() * 2400);
       mesh.rotation.set(this.environmentRandom() * 6, this.environmentRandom() * 6, this.environmentRandom() * 6);
       mesh.scaling.set(0.8 + this.environmentRandom() * 0.5, 0.7 + this.environmentRandom() * 0.5, 0.8 + this.environmentRandom() * 0.4);
       mesh.material = rockMaterials[i % rockMaterials.length]; mesh.isPickable = false; this.asteroids.push(new AsteroidTarget(20000 + i, mesh, radius, false, asteroid => this.spawnMeteorites(asteroid)));
     }
-    const meteoriteSource = MeshBuilder.CreateSphere('meteorite source', { diameter: 2, segments: 16, updatable: true }, scene);
+    const meteoriteSource = MeshBuilder.CreateSphere('meteorite source', { diameter: 2, segments: this.visuals.meteoriteSegments, updatable: true }, scene);
     organicAsteroidShape(meteoriteSource, 0x7201, 2);
     meteoriteSource.material = rockMaterials[0]; meteoriteSource.setEnabled(false);
     for (let i = 0; i < 96; i++) {
@@ -429,7 +430,7 @@ export class SpaceEnvironment {
     meteoriteSource.dispose();
     // Low-poly landmarks add scale and parallax without entering collision or
     // target lists. They share materials and remain lightweight ambient meshes.
-    const outerPlanet = MeshBuilder.CreateSphere('Vesta outer planet', { diameter: 840, segments: 36 }, scene);
+    const outerPlanet = MeshBuilder.CreateSphere('Vesta outer planet', { diameter: 840, segments: this.visuals.planetSegments(36) }, scene);
     outerPlanet.parent = this.planetarySpace;
     outerPlanet.position.set(-3600, 1250, 7600);
     const outerMaterial = new StandardMaterial('outer planet basalt material', scene);
@@ -490,6 +491,8 @@ export class SpaceEnvironment {
     const region = this.regionDefinition(regionId);
     const beforeMeshes = new Set(scene.meshes);
     const beforeNodes = new Set(scene.transformNodes);
+    const beforeMaterials = new Set(scene.materials);
+    const beforeTextures = new Set(scene.textures);
     this.createNebulaRegion(region, scene);
     this.createRegionalStars(region, scene);
     this.createRegionalWorlds(region, scene);
@@ -497,8 +500,11 @@ export class SpaceEnvironment {
     for (const phenomenon of COSMIC_PHENOMENA_CATALOG.filter(item => item.regionId === regionId)) this.createCosmicPhenomenon(phenomenon, scene);
     const meshes = scene.meshes.filter((mesh): mesh is Mesh => mesh instanceof Mesh && !beforeMeshes.has(mesh));
     const roots = scene.transformNodes.filter(node => !beforeNodes.has(node));
-    const materials = [...new Set(meshes.map(mesh => mesh.material).filter((material): material is StandardMaterial | PlanetAtmosphereMaterial => material instanceof StandardMaterial || material instanceof PlanetAtmosphereMaterial))];
-    const textures = [...new Set(materials.flatMap(material => material instanceof StandardMaterial ? [material.diffuseTexture, material.opacityTexture, material.emissiveTexture] : []).filter((texture): texture is Texture => texture instanceof Texture))];
+    // Own everything created by these synchronous factories, including optional
+    // materials/textures with no mesh consumer. Borrowed resources stay outside
+    // this region's ownership; unload still checks for surviving consumers.
+    const materials = scene.materials.filter((material): material is StandardMaterial | PlanetAtmosphereMaterial => !beforeMaterials.has(material) && (material instanceof StandardMaterial || material instanceof PlanetAtmosphereMaterial));
+    const textures = scene.textures.filter((texture): texture is Texture => !beforeTextures.has(texture) && texture instanceof Texture);
     this.regionResources.set(regionId, { meshes, roots, materials, textures });
   }
   private disposeRegion(regionId: SpaceRegionId) {
@@ -577,7 +583,7 @@ export class SpaceEnvironment {
     const isCrimson = region.id === 'coracao-rubro';
     const diameter = isPillars ? 1600 : isIce ? 1750 : isCrimson ? 1900 : 2100;
     const offset = isPillars ? new Vector3(1450, 850, 850) : isIce ? new Vector3(-1200, 850, 600) : isCrimson ? new Vector3(1350, -450, 900) : new Vector3(-2100, -500, 900);
-    const planet = MeshBuilder.CreateSphere(`${region.name} world`, { diameter, segments: 40 }, scene);
+    const planet = MeshBuilder.CreateSphere(`${region.name} world`, { diameter, segments: this.visuals.planetSegments(40) }, scene);
     planet.position.copyFrom(center.add(offset));
     const profile: PlanetSurfaceProfile = isPillars || region.id === 'veu-aurora' ? 'alien' : isIce ? 'rocky' : isCrimson || region.id === 'fronteira-perdida' ? 'rocky' : 'desert';
     const base = isIce ? '#6b87a2' : isCrimson ? '#713b43' : region.id === 'veu-aurora' ? '#3d557e' : region.id === 'fronteira-perdida' ? '#3f536a' : isPillars ? '#384b8d' : '#9c4a55';
@@ -861,15 +867,16 @@ export class SpaceEnvironment {
     else backdrop.scaling.set(viewHeight * artworkAspect, viewHeight, 1);
   }
   private createCloudLayer(name: string, position: Vector3, diameter: number, seed: number, scene: Scene) {
-    const clouds = MeshBuilder.CreateSphere(name, { diameter, segments: 40 }, scene);
+    const clouds = MeshBuilder.CreateSphere(name, { diameter, segments: this.visuals.planetSegments(40) }, scene);
     clouds.parent = this.planetarySpace; clouds.position.copyFrom(position); clouds.isPickable = false;
-    const texture = new DynamicTexture(`${name} albedo`, { width: 1024, height: 512 }, scene, false);
+    const { surfaceWidth: width, surfaceHeight: height } = this.visuals;
+    const texture = new DynamicTexture(`${name} albedo`, { width, height }, scene, false);
     const ctx = texture.getContext() as CanvasRenderingContext2D;
-    const pixels = ctx.createImageData(1024, 512);
-    for (let y = 0; y < 512; y++) {
-      const latitude = y / 511 * 2 - 1;
-      for (let x = 0; x < 1024; x++) {
-        const longitude = x / 1023 * Math.PI * 2 - Math.PI;
+    const pixels = ctx.createImageData(width, height);
+    for (let y = 0; y < height; y++) {
+      const latitude = y / (height - 1) * 2 - 1;
+      for (let x = 0; x < width; x++) {
+        const longitude = x / (width - 1) * Math.PI * 2 - Math.PI;
         const cosLatitude = Math.cos(latitude * Math.PI * .5);
         const sx = cosLatitude * Math.cos(longitude);
         const sy = Math.sin(latitude * Math.PI * .5);
@@ -877,7 +884,7 @@ export class SpaceEnvironment {
         const broad = sphericalField(sx, sy, sz, seed, 1.7);
         const detail = sphericalField(sx, sy, sz, seed + 17, 4.8);
         const coverage = smoothstep(.17, .42, broad * .68 + detail * .32);
-        const index = (y * 1024 + x) * 4;
+        const index = (y * width + x) * 4;
         pixels.data[index] = 224; pixels.data[index + 1] = 242; pixels.data[index + 2] = 246;
         pixels.data[index + 3] = Math.round(coverage * 92);
       }
@@ -899,7 +906,7 @@ export class SpaceEnvironment {
     return ring;
   }
   private createAtmosphere(name: string, position: Vector3, diameter: number, color: string, alpha: number, scene: Scene, surfaceRadius: number) {
-    const atmosphere = MeshBuilder.CreateSphere(name, { diameter, segments: 40 }, scene);
+    const atmosphere = MeshBuilder.CreateSphere(name, { diameter, segments: this.visuals.planetSegments(40) }, scene);
     atmosphere.parent = this.planetarySpace; atmosphere.position.copyFrom(position); atmosphere.isPickable = false;
     atmosphere.material = new PlanetAtmosphereMaterial(`${name} material`, scene, { surfaceRadius, outerRadius: diameter / 2, color, density: alpha, simple: this.simpleAtmosphere });
     atmosphere.setEnabled(this.atmospheresEnabled);
@@ -931,9 +938,9 @@ export class SpaceEnvironment {
     dome.material = material;
   }
   private surfaceTexture(name: string, base: string, accents: string[], seed: number, profile: PlanetSurfaceProfile, scene: Scene) {
-    const texture = new DynamicTexture(name, { width: 1024, height: 512 }, scene, false);
+    const { surfaceWidth: width, surfaceHeight: height } = this.visuals;
+    const texture = new DynamicTexture(name, { width, height }, scene, false);
     const ctx = texture.getContext() as CanvasRenderingContext2D;
-    const width = 1024, height = 512;
     const baseRgb = hexRgb(base); const accentRgb = accents.map(hexRgb);
     const pixels = ctx.createImageData(width, height);
     const mix = (a: [number, number, number], b: [number, number, number], amount: number): [number, number, number] => [

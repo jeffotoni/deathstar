@@ -186,8 +186,9 @@
 #ui #intro #countdown::before { content: ''; position: absolute; inset: 5px; z-index: -1; border-radius: 50%; background: #0c2233; }
 #ui #intro #countdown.is-launch { font-size: clamp(20px, 2.2vw, 26px); }
 #ui #intro .tiny-label { color: #e4bd78; font-size: clamp(9px, .85vw, 11px); letter-spacing: .14em; }
-/* Use the existing LAUNCH interval for the exit; never add a timer or delay. */
-#ui #intro .launch-briefing:has(#countdown.is-launch) { opacity: 0; }
+/* Keep the transmission present through the existing LAUNCH interval. The
+   game state, rather than CSS visibility, owns the transition to gameplay. */
+#ui #intro .launch-briefing:has(#countdown.is-launch) { opacity: 1; }
 @keyframes launch-transmission-arrive { from { opacity: 0; } to { opacity: 1; } }
 @media (max-width: 600px) {
   #ui #intro .launch-briefing { gap: clamp(12px, 2dvh, 18px); margin-block-end: 7dvh; }

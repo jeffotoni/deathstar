@@ -1,3 +1,4 @@
+import { createLiteSparkTexture } from './LiteSparkTexture';
 import { Color3, Engine, FresnelParameters, GlowLayer, Material, Mesh, MeshBuilder, Vector3, VertexBuffer, VertexData } from '@babylonjs/core';
 import { AssetManager } from '../core/AssetManager';
 import { CONFIG } from '../config';
@@ -53,10 +54,24 @@ export class Effects {
   }
   private readonly step = Vector3.Zero();
   constructor(assets: AssetManager) {
-    const explosionSource = MeshBuilder.CreateIcoSphere('spark source', { radius: 1, subdivisions: 1 }, assets.scene);
+    const sparkSource = (name: string) => assets.visuals.sparkBillboards
+      ? MeshBuilder.CreatePlane(name, { size: 2 }, assets.scene)
+      : MeshBuilder.CreateIcoSphere(name, { radius: 1, subdivisions: 1 }, assets.scene);
+    const explosionSource = sparkSource('spark source');
     explosionSource.material = assets.material('explosion embers', '#ffbd76', 2.5); explosionSource.setEnabled(false);
-    const shieldSource = MeshBuilder.CreateIcoSphere('shield spark source', { radius: 1, subdivisions: 1 }, assets.scene);
+    const shieldSource = sparkSource('shield spark source');
     shieldSource.material = assets.material('shield sparks', '#f5fcff', 3.2); shieldSource.setEnabled(false);
+    if (assets.visuals.sparkBillboards) {
+      const texture = createLiteSparkTexture(assets.scene);
+      for (const source of [explosionSource, shieldSource]) {
+        source.billboardMode = Mesh.BILLBOARDMODE_ALL;
+        const material = source.material as ReturnType<AssetManager['material']>;
+        material.diffuseTexture = texture; material.useAlphaFromDiffuseTexture = true;
+        material.disableLighting = true; material.specularColor = Color3.Black();
+        material.transparencyMode = Material.MATERIAL_ALPHABLEND;
+        material.alphaMode = Engine.ALPHA_ADD; material.disableDepthWrite = true;
+      }
+    }
     const shockwaveSource = MeshBuilder.CreateTorus('shockwave source', { diameter: 1, thickness: 0.08, tessellation: 24 }, assets.scene);
     shockwaveSource.material = assets.material('explosion shockwave', '#ffcf86', 4.2); shockwaveSource.setEnabled(false);
     // Fragments used to be a flat, 60-vertex icosphere. At close range one
@@ -67,7 +82,7 @@ export class Effects {
     const fragmentMaterial = assets.material('destruction fragments', '#8293a4', 0.02);
     fragmentMaterial.specularColor = Color3.Black(); fragmentMaterial.ambientColor = Color3.FromHexString('#506276');
     fragmentSource.material = fragmentMaterial; fragmentSource.setEnabled(false);
-    const mobileCosmetics = typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches;
+    const mobileCosmetics = assets.quality.mobile;
     const segments = mobileCosmetics ? 8 : 14;
     const configureTransparent = (material: ReturnType<AssetManager['material']>, alpha: number) => {
       material.alpha = alpha; material.transparencyMode = Material.MATERIAL_ALPHABLEND;
@@ -245,7 +260,7 @@ export class Effects {
       if (p.life <= 0) { p.mesh.setEnabled(false); continue; }
       p.mesh.position.addInPlace(p.velocity.scaleToRef(dt, this.step)); p.velocity.scaleInPlace(Math.exp(-dt * 1.8));
       p.mesh.scaling.setAll(p.size * p.life / p.duration);
-      p.mesh.rotation.x += dt * 3;
+      if (p.mesh.billboardMode === Mesh.BILLBOARDMODE_NONE) p.mesh.rotation.x += dt * 3;
     }
   }
   private updateShockwaves(dt: number) {

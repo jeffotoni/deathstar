@@ -1,3 +1,4 @@
+import { resolveGraphicsQuality, visualResources, type GraphicsQualitySettings } from './GraphicsQuality';
 import { Color3, MeshBuilder, Scene, StandardMaterial, TransformNode, ImportMeshAsync } from '@babylonjs/core';
 import { buildJoyModel } from '../player/JoyModel';
 import { buildFranModel } from '../player/FranModel';
@@ -5,7 +6,8 @@ import { buildFranModel } from '../player/FranModel';
 /** Model roots face +Z; a GLB can replace the visual without changing gameplay. */
 export class AssetManager {
   private materials = new Map<string, StandardMaterial>();
-  constructor(public scene: Scene) {}
+  readonly visuals: ReturnType<typeof visualResources>;
+  constructor(public scene: Scene, public readonly quality: GraphicsQualitySettings = resolveGraphicsQuality()) { this.visuals = visualResources(quality); }
   material(name: string, hex: string, emission = 0) {
     const cached = this.materials.get(name);
     if (cached && this.scene.materials.includes(cached)) return cached;
