@@ -1,11 +1,13 @@
 import { AbstractEngine, Engine, WebGPUEngine } from '@babylonjs/core';
 import { readPerformanceTestOptions } from './PerformanceDiagnostics';
-import { isTouchDevice, resolveGraphicsQuality, type GraphicsQualitySettings } from './GraphicsQuality';
+import { renderRatioBounds, RenderRatioController, resolveGraphicsQuality, type GraphicsQualitySettings } from './GraphicsQuality';
+
+// Updated only by the existing resize path; no DOM reads or budget allocation per frame.
+const resolutionBounds = new WeakMap<AbstractEngine, ReturnType<typeof renderRatioBounds>>();
 
 /**
  * Keep CSS and internal render dimensions at the same aspect ratio while
- * avoiding the previous mobile undersampling. Touch devices may use up to 2x
- * CSS resolution, bounded by a 2 MP budget; desktop keeps its prior scaling.
+ * respecting the selected mobile pixel budget; desktop keeps its prior scaling.
  */
 export function resizeEngine(engine: AbstractEngine, canvas: HTMLCanvasElement) {
   const bounds = canvas.getBoundingClientRect();
@@ -17,9 +19,10 @@ export function resizeEngine(engine: AbstractEngine, canvas: HTMLCanvasElement) 
   if (perfQuery.has('perf') && perfQuery.get('perfDpr') === '1') {
     engine.setHardwareScalingLevel(1); engine.resize(); return;
   }
-  if (isTouchDevice()) {
-    const pixelBudgetRatio = Math.sqrt(profile.pixelBudget / (cssWidth * cssHeight));
-    const renderRatio = Math.max(profile.minRenderRatio, Math.min(profile.maxRenderRatio, dpr, pixelBudgetRatio));
+  if (profile.mobile) {
+    const bounds = renderRatioBounds(profile, cssWidth, cssHeight, dpr);
+    resolutionBounds.set(engine, bounds);
+    const renderRatio = bounds.maximum;
     engine.setHardwareScalingLevel(1 / (renderRatio * readPerformanceTestOptions(location.search).resolutionScale));
   } else {
     engine.setHardwareScalingLevel(Math.max(1, dpr / 1.5));
@@ -29,34 +32,21 @@ export function resizeEngine(engine: AbstractEngine, canvas: HTMLCanvasElement) 
 
 /** Mobile starts with a bounded pixel budget and scales only after sustained frame-time evidence. */
 export class AdaptiveRenderQuality {
-  private elapsed = 0;
-  private slowWindows = 0;
-  private fastWindows = 0;
+  private readonly controller = new RenderRatioController();
   private readonly profile: GraphicsQualitySettings;
-  private readonly mobile = isTouchDevice();
   private readonly diagnosticsFreeze = readPerformanceTestOptions(location.search).enabled;
   constructor(private readonly engine: AbstractEngine) { this.profile = resolveGraphicsQuality(location.search, engine); }
   update(dt: number, fps: number) {
-    if (!this.mobile || this.diagnosticsFreeze) return false;
-    this.elapsed += Math.min(dt, .1);
-    if (this.elapsed < 2) return false;
-    this.elapsed = 0;
-    if (fps > 0 && fps < 29) { this.slowWindows++; this.fastWindows = 0; }
-    else if (fps >= 38) { this.fastWindows++; this.slowWindows = 0; }
-    else { this.slowWindows = 0; this.fastWindows = 0; }
-    const resolutionScale = readPerformanceTestOptions(location.search).resolutionScale;
-    const currentRatio = 1 / Math.max(.01, this.engine.getHardwareScalingLevel() * resolutionScale);
-    if (this.slowWindows >= 2 && currentRatio > this.profile.minRenderRatio) {
-      const nextRatio = Math.max(this.profile.minRenderRatio, currentRatio / 1.12);
-      this.engine.setHardwareScalingLevel(1 / (nextRatio * resolutionScale));
-      this.engine.resize(); this.slowWindows = 0; return true;
-    }
-    if (this.fastWindows >= 8 && currentRatio < this.profile.maxRenderRatio) {
-      const nextRatio = Math.min(this.profile.maxRenderRatio, currentRatio * 1.06);
-      this.engine.setHardwareScalingLevel(1 / (nextRatio * resolutionScale));
-      this.engine.resize(); this.fastWindows = 0; return true;
-    }
-    return false;
+    if (!this.profile.mobile || this.diagnosticsFreeze) return false;
+    const bounds = resolutionBounds.get(this.engine);
+    if (!bounds) return false;
+    const { minimum, maximum } = bounds;
+    const current = 1 / this.engine.getHardwareScalingLevel();
+    const next = this.controller.update(dt, fps, current, minimum, maximum);
+    if (Math.abs(next - current) < .001) return false;
+    this.engine.setHardwareScalingLevel(1 / next);
+    this.engine.resize();
+    return true;
   }
 }
 

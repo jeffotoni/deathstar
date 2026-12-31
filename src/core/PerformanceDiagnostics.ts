@@ -126,7 +126,21 @@ export class PerformanceDiagnostics {
       let triangles = 0;
       for (let i = 0; i < active.length; i++) triangles += (active.data[i]?.getTotalIndices?.() ?? 0) / 3;
       const engine = this.engine as AbstractEngine & { _drawCalls?: { current?: number } };
-      this.lastSceneSample = { activeMeshes: active.length, totalMeshes: this.scene.meshes.length, triangles: Math.round(triangles), materials: this.scene.materials.length, textures: this.scene.textures.length, drawCalls: engine._drawCalls?.current ?? null, ...extras() };
+      const activeMaterials = new Set(active.data.slice(0, active.length).map(mesh => mesh.material).filter(Boolean));
+      const activeTextures = new Set([...activeMaterials].flatMap(material => material!.getActiveTextures()));
+      const proceduralTextures = this.scene.textures.filter(texture => texture.getClassName() === 'DynamicTexture');
+      this.lastSceneSample = {
+        activeMeshes: active.length, totalMeshes: this.scene.meshes.length,
+        // Legacy census retained for baseline compatibility; it omits thin-instance multiplicity.
+        triangles: Math.round(triangles),
+        submittedTriangles: Math.round(this.scene.getActiveIndices() / 3),
+        triangleMetric: 'Babylon public active-index counter / 3; submitted geometry, not visible pixels',
+        activeMaterials: activeMaterials.size, activeTextures: activeTextures.size,
+        materials: this.scene.materials.length, textures: this.scene.textures.length,
+        renderTargets: this.scene.textures.filter(texture => texture.isRenderTarget).length,
+        proceduralTexturePixels: proceduralTextures.reduce((sum, texture) => { const size = texture.getSize(); return sum + size.width * size.height; }, 0),
+        drawCalls: engine._drawCalls?.current ?? null, ...extras(),
+      };
       this.history.push({ atMs: Math.round(performance.now() - this.startedAt), frameTimeP95: percentile(this.frameTimes, .95), ...this.lastSceneSample });
       if (this.history.length > 180) this.history.shift();
       this.historyElapsed += .5;

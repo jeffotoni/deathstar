@@ -47,12 +47,22 @@ export class ProjectileManager {
       ...Array<ProjectileSlot>(CONFIG.projectilePools.heavy).fill('heavy'),
     ];
     const params = new URLSearchParams(typeof location === 'undefined' ? '' : location.search);
-    const source = params.has('perf') && params.get('perfLaserInstances') === '1'
-      ? MeshBuilder.CreateSphere('diagnostic laser instance source', { diameter: 1, segments: 4 }, assets.scene) : undefined;
-    if (source) { source.isVisible = false; source.isPickable = false; source.material = this.materials.laser; }
+    const instancedLaser = assets.visuals.projectileInstances || (params.has('perf') && params.get('perfLaserInstances') === '1');
+    const sources = new Map<ProjectileSlot, Mesh>();
+    for (const slot of ['laser', 'enemy'] as const) {
+      if (!(slot === 'laser' ? instancedLaser : assets.visuals.projectileInstances)) continue;
+      const source = MeshBuilder.CreateSphere(`${slot} instance source`, { diameter: 1, segments: 4 }, assets.scene);
+      source.isVisible = false; source.isPickable = false; source.material = this.materials[slot];
+      // Scene-owned sources must outlive every instance; reset only disables slots.
+      sources.set(slot, source);
+    }
+    let heavySource: Mesh | undefined;
     for (let i = 0; i < slots.length; i++) {
-      const mesh = source && slots[i] === 'laser' ? source.createInstance('pooled laser instance')
+      const source = sources.get(slots[i]);
+      const mesh = source ? source.createInstance(`pooled ${slots[i]} instance`)
+        : assets.visuals.projectileInstances && heavySource ? heavySource.clone('pooled heavy projectile')
         : MeshBuilder.CreateSphere('pooled projectile', { diameter: 1, segments: 4 }, assets.scene);
+      if (assets.visuals.projectileInstances && slots[i] === 'heavy' && mesh instanceof Mesh) heavySource ??= mesh;
       mesh.setEnabled(false); mesh.isPickable = false;
       this.pool.push({ mesh, velocity: Vector3.Zero(), previous: Vector3.Zero(), life: 0, damage: 0, kind: 'laser', active: false, slot: slots[i] });
     }
