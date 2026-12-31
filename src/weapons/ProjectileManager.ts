@@ -1,4 +1,4 @@
-import { Mesh, InstancedMesh, MeshBuilder, Vector3 } from '@babylonjs/core';
+import { Color3, Mesh, InstancedMesh, MeshBuilder, Vector3 } from '@babylonjs/core';
 import { AssetManager } from '../core/AssetManager';
 import { CONFIG } from '../config';
 export type WeaponKind = 'laser' | 'plasma' | 'burst' | 'enemy';
@@ -36,11 +36,14 @@ export class ProjectileManager {
   onPlayerHit: (damage: number, position: Vector3, normal: Vector3) => void = () => {};
   constructor(assets: AssetManager) {
     this.materials = {
-      laser: assets.material('laser cyan', '#e1fffb', 6.5),
-      plasma: assets.material('plasma violet', '#d09dff', 4),
-      burst: assets.material('burst gold', '#fff3b2', 5),
+      laser: assets.material('laser white', '#ffffff', 6.5),
+      plasma: assets.material('plasma amber', '#ffd166', 1),
+      burst: assets.material('burst red', '#ff5c5c', 1),
       enemy: assets.material('enemy laser', '#ff715e', 2.8),
     };
+    // Strong emissive multipliers washed both heavy projectiles to white.
+    this.materials.plasma.specularColor = Color3.Black();
+    this.materials.burst.specularColor = Color3.Black();
     const slots: ProjectileSlot[] = [
       ...Array<ProjectileSlot>(CONFIG.projectilePools.laser).fill('laser'),
       ...Array<ProjectileSlot>(CONFIG.projectilePools.enemy).fill('enemy'),

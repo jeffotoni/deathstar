@@ -346,7 +346,7 @@ export class AudioManager {
     const gain = this.launchSoundtrackGain;
     if (!ctx || !gain || ctx.state === 'closed') return;
     gain.gain.cancelAndHoldAtTime(ctx.currentTime);
-    gain.gain.linearRampToValueAtTime(0.75, ctx.currentTime + 0.45);
+    gain.gain.linearRampToValueAtTime(0.45, ctx.currentTime + 0.45);
   }
   /** Plays the launch-only soundtrack below the voice, then raises it after narration. */
   playLaunchSoundtrack(url: string) {
@@ -362,7 +362,7 @@ export class AudioManager {
       source.buffer = buffer;
       gain.gain.setValueAtTime(0, context.currentTime);
       // Crossfade in below the voice while the menu track finishes fading out.
-      gain.gain.linearRampToValueAtTime(0.55, context.currentTime + 0.7);
+      gain.gain.linearRampToValueAtTime(0.25, context.currentTime + 0.7);
       source.connect(gain); gain.connect(bus);
       source.onended = () => {
         source.disconnect(); gain.disconnect();
@@ -411,7 +411,7 @@ export class AudioManager {
       const gain = context.createGain();
       source.buffer = buffer;
       gain.gain.setValueAtTime(0, context.currentTime);
-      gain.gain.linearRampToValueAtTime(1, context.currentTime + 0.08);
+      gain.gain.linearRampToValueAtTime(1.3, context.currentTime + 0.08);
       source.connect(gain); gain.connect(bus);
       source.onended = () => {
         source.disconnect(); gain.disconnect();
@@ -478,7 +478,7 @@ export class AudioManager {
     const ctx = this.context; const bus = music ? this.music : this.sfx; if (!ctx || !bus) return;
     const oscillator = ctx.createOscillator(), gain = ctx.createGain();
     oscillator.type = type; oscillator.frequency.setValueAtTime(frequency, ctx.currentTime); oscillator.frequency.exponentialRampToValueAtTime(Math.max(10, end), ctx.currentTime + duration);
-    const mixBoost = music ? 1.2 : 1.5;
+    const mixBoost = music ? 1.8 : 1.5;
     gain.gain.setValueAtTime(volume * mixBoost, ctx.currentTime); gain.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + duration);
     oscillator.connect(gain); const panner = position ? this.createPanner(position) : undefined;
     if (panner) { gain.connect(panner); panner.connect(bus); } else gain.connect(bus);
