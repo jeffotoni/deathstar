@@ -1,4 +1,5 @@
 import { MenuMusic } from './MenuMusic';
+import { preloadLaunchSoundtrack } from './LaunchVoice';
 import { CONFIG } from '../config';
 
 type AudioPosition = { x: number; y: number; z: number };
@@ -41,6 +42,7 @@ export class AudioManager {
   private compressor?: DynamicsCompressorNode;
   private sfx?: GainNode;
   private music?: GainNode;
+  private launchMusic?: GainNode;
   private noiseBuffer?: AudioBuffer;
   private engine?: OscillatorNode;
   private engineGain?: GainNode;
@@ -65,6 +67,14 @@ export class AudioManager {
   private launchVoiceGain?: GainNode;
   private launchVoiceGeneration = 0;
   private launchVoiceLoad?: { context: AudioContext; url: string; promise: Promise<AudioBuffer> };
+  private launchSoundtrackSource?: AudioBufferSourceNode;
+  private launchSoundtrackGain?: GainNode;
+  private launchSoundtrackGeneration = 0;
+  private launchSoundtrackLoad?: { context: AudioContext; url: string; promise: Promise<AudioBuffer> };
+  private menuMusicUrl?: string;
+  private menuAudioRequestedAt = 0;
+  private menuAudioContextRunningAt = 0;
+  private menuAudioSourceStartedAt = 0;
 
   constructor() {
     if (typeof document !== 'undefined') {
@@ -133,10 +143,11 @@ export class AudioManager {
 
   private discardContext() {
     this.stopLaunchVoice(0);
+    this.stopLaunchSoundtrack(0);
     this.menuMusic.stop(0);
     const context = this.context;
     this.context = undefined;
-    this.master = undefined; this.compressor = undefined; this.sfx = undefined; this.music = undefined;
+    this.master = undefined; this.compressor = undefined; this.sfx = undefined; this.music = undefined; this.launchMusic = undefined;
     this.noiseBuffer = undefined; this.engine = undefined; this.engineGain = undefined; this.ambient = undefined; this.ambientGain = undefined;
     this.resumePromise = undefined;
     this.contextStalledFor = 0;
@@ -165,7 +176,15 @@ export class AudioManager {
     ctx.addEventListener('statechange', () => {
       this.lastActivation = `${ctx.state} @ ${Math.round(performance.now())}ms`;
       if (String(ctx.state) === 'interrupted') this.contextNeedsRecovery = true;
-      if (String(ctx.state) === 'running') this.lastAudioError = 'none';
+      if (String(ctx.state) === 'running') {
+        this.lastAudioError = 'none';
+        this.menuAudioContextRunningAt = performance.now();
+        if (this.menuMusicUrl && !this.muted && this.music) {
+          void this.menuMusic.play(ctx, this.music, this.menuMusicUrl).then(() => {
+            this.menuAudioSourceStartedAt = performance.now();
+          });
+        }
+      }
     });
     this.master = ctx.createGain(); this.master.gain.value = this.muted ? 0 : this.volume.master;
     this.compressor = ctx.createDynamicsCompressor();
@@ -173,6 +192,9 @@ export class AudioManager {
     this.master.connect(this.compressor); this.compressor.connect(ctx.destination);
     this.sfx = ctx.createGain(); this.sfx.gain.value = this.volume.sfx; this.sfx.connect(this.master);
     this.music = ctx.createGain(); this.music.gain.value = this.volume.music; this.music.connect(this.master);
+    // Keep launch music independent from voice ducking while preserving the
+    // player's configured music volume and the master compressor.
+    this.launchMusic = ctx.createGain(); this.launchMusic.gain.value = this.volume.music; this.launchMusic.connect(this.master);
     this.noiseBuffer = ctx.createBuffer(1, Math.ceil(ctx.sampleRate * 1.5), ctx.sampleRate);
     const noise = this.noiseBuffer.getChannelData(0);
     for (let i = 0; i < noise.length; i++) noise[i] = Math.random() * 2 - 1;
@@ -214,7 +236,7 @@ export class AudioManager {
     const sfx = this.sfx?.gain.value ?? 0;
     const availability = typeof window !== 'undefined' && Boolean(window.AudioContext || (window as Window & { webkitAudioContext?: typeof AudioContext }).webkitAudioContext);
     const audioSession = typeof navigator !== 'undefined' ? (navigator as Navigator & { audioSession?: AudioSessionLike }).audioSession : undefined;
-    return `STATE ${context} | SESSION ${audioSession?.type ?? 'unavailable'}/${audioSession?.state ?? 'n/a'} | IOSMEDIA ${this.mediaUnlock?.paused === false ? 'PLAYING' : 'STOPPED'} | AVAILABLE ${availability ? 'YES' : 'NO'} | MUTED ${this.muted ? 'YES' : 'NO'} | MASTER ${master.toFixed(2)} | MUSIC ${music.toFixed(2)} | SFX ${sfx.toFixed(2)} | MENU ${this.menuMusic.state} | ACTIVATIONS ${this.activationAttempts} | LAST ${this.lastActivation} | ERROR ${this.lastAudioError}`;
+    return `STATE ${context} | SESSION ${audioSession?.type ?? 'unavailable'}/${audioSession?.state ?? 'n/a'} | IOSMEDIA ${this.mediaUnlock?.paused === false ? 'PLAYING' : 'STOPPED'} | AVAILABLE ${availability ? 'YES' : 'NO'} | MUTED ${this.muted ? 'YES' : 'NO'} | MASTER ${master.toFixed(2)} | MUSIC ${music.toFixed(2)} | SFX ${sfx.toFixed(2)} | MENU ${this.menuMusic.state} | MENU_TIMING req=${this.menuAudioRequestedAt ? Math.round(this.menuAudioRequestedAt) : 'n/a'} ctx=${this.menuAudioContextRunningAt ? Math.round(this.menuAudioContextRunningAt) : 'n/a'} src=${this.menuAudioSourceStartedAt ? Math.round(this.menuAudioSourceStartedAt) : 'n/a'} | ACTIVATIONS ${this.activationAttempts} | LAST ${this.lastActivation} | ERROR ${this.lastAudioError}`;
   }
 
   /** Call only from a player gesture that is allowed to unlock browser audio. */
@@ -261,6 +283,7 @@ export class AudioManager {
   get activeSessionSources() { return this.sessionSources.size; }
   resetSession() {
     this.stopLaunchVoice(0);
+    this.stopLaunchSoundtrack(0);
     for (const [source, release] of this.sessionSources) {
       source.onended = null;
       try { source.stop(); } catch { /* A source may already have ended. */ }
@@ -311,6 +334,70 @@ export class AudioManager {
     void promise.catch(() => { if (this.launchVoiceLoad?.promise === promise) this.launchVoiceLoad = undefined; });
     return promise;
   }
+  private loadLaunchSoundtrack(context: AudioContext, url: string) {
+    if (this.launchSoundtrackLoad?.context === context && this.launchSoundtrackLoad.url === url) return this.launchSoundtrackLoad.promise;
+    const promise = preloadLaunchSoundtrack(url).then(bytes => context.decodeAudioData(bytes.slice(0)));
+    this.launchSoundtrackLoad = { context, url, promise };
+    void promise.catch(() => { if (this.launchSoundtrackLoad?.promise === promise) this.launchSoundtrackLoad = undefined; });
+    return promise;
+  }
+  private promoteLaunchSoundtrack() {
+    const ctx = this.context;
+    const gain = this.launchSoundtrackGain;
+    if (!ctx || !gain || ctx.state === 'closed') return;
+    gain.gain.cancelAndHoldAtTime(ctx.currentTime);
+    gain.gain.linearRampToValueAtTime(0.75, ctx.currentTime + 0.45);
+  }
+  /** Plays the launch-only soundtrack below the voice, then raises it after narration. */
+  playLaunchSoundtrack(url: string) {
+    const context = this.context;
+    const bus = this.launchMusic;
+    if (!context || !bus || this.muted) return;
+    this.stopLaunchSoundtrack(0);
+    const generation = ++this.launchSoundtrackGeneration;
+    void this.loadLaunchSoundtrack(context, url).then(buffer => {
+      if (generation !== this.launchSoundtrackGeneration || context.state === 'closed' || this.context !== context || this.launchMusic !== bus || this.muted) return;
+      const source = context.createBufferSource();
+      const gain = context.createGain();
+      source.buffer = buffer;
+      gain.gain.setValueAtTime(0, context.currentTime);
+      // Crossfade in below the voice while the menu track finishes fading out.
+      gain.gain.linearRampToValueAtTime(0.55, context.currentTime + 0.7);
+      source.connect(gain); gain.connect(bus);
+      source.onended = () => {
+        source.disconnect(); gain.disconnect();
+        if (this.launchSoundtrackSource === source) {
+          this.launchSoundtrackSource = undefined;
+          this.launchSoundtrackGain = undefined;
+        }
+      };
+      this.launchSoundtrackSource = source;
+      this.launchSoundtrackGain = gain;
+      source.start();
+    }).catch(error => {
+      // The soundtrack is optional and must never block the launch sequence.
+      this.lastAudioError = error instanceof Error ? error.message : 'Mission launch soundtrack unavailable';
+    });
+  }
+  stopLaunchSoundtrack(fade = 0.7) {
+    this.launchSoundtrackGeneration++;
+    const source = this.launchSoundtrackSource;
+    const gain = this.launchSoundtrackGain;
+    const ctx = this.context;
+    this.launchSoundtrackSource = undefined;
+    this.launchSoundtrackGain = undefined;
+    if (!source || !gain) return;
+    source.onended = null;
+    try {
+      if (fade > 0 && ctx?.state === 'running') {
+        gain.gain.cancelAndHoldAtTime(ctx.currentTime);
+        gain.gain.linearRampToValueAtTime(0, ctx.currentTime + fade);
+        source.stop(ctx.currentTime + fade);
+      } else source.stop();
+    } catch { /* The soundtrack may already have ended. */ }
+    source.disconnect();
+    gain.disconnect();
+  }
   /** Plays one localized launch transmission on the existing SFX bus. */
   playLaunchVoice(url: string) {
     const context = this.context;
@@ -332,6 +419,7 @@ export class AudioManager {
           this.launchVoiceSource = undefined;
           this.launchVoiceGain = undefined;
           this.restoreMusicAfterVoice();
+          this.promoteLaunchSoundtrack();
         }
       };
       this.launchVoiceSource = source;
@@ -347,21 +435,27 @@ export class AudioManager {
     }).catch(error => {
       // Voice is an enhancement; a failed fetch/decode must never block launch.
       this.lastAudioError = error instanceof Error ? error.message : 'Launch voice unavailable';
+      this.promoteLaunchSoundtrack();
     });
   }
   activateMenu(url: string) {
+    this.menuMusicUrl = url;
+    this.menuAudioRequestedAt = performance.now();
     this.activate();
     if (this.muted || !this.context || !this.music) return;
     // Engine/flight ambience remains silent until the existing gameplay update.
     this.engineGain?.gain.setValueAtTime(0, this.context.currentTime);
     this.ambientGain?.gain.setValueAtTime(0, this.context.currentTime);
-    void this.menuMusic.play(this.context, this.music, url);
+    void this.menuMusic.play(this.context, this.music, url).then(() => {
+      this.menuAudioSourceStartedAt = performance.now();
+    });
   }
-  leaveMenu() { this.menuMusic.stop(); }
+  leaveMenu() { this.menuMusicUrl = undefined; this.menuMusic.stop(); }
   start() { this.activate(); }
   setVolume(bus: 'master' | 'music' | 'sfx', value: number) {
     this.volume[bus] = clampVolume(value, this.volume[bus]); const node = this[bus];
     if (node && !(bus === 'master' && this.muted)) node.gain.value = bus === 'music' ? this.volume[bus] * this.musicDuck : this.volume[bus];
+    if (bus === 'music' && this.launchMusic) this.launchMusic.gain.setTargetAtTime(this.volume.music, this.context?.currentTime ?? 0, 0.04);
     if (bus === 'music') this.appliedMusicGain = this.volume.music * this.musicDuck;
     saveAudioPreferences(this.volume);
   }

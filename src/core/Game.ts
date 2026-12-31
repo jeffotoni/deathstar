@@ -20,7 +20,7 @@ import { FullscreenManager, type FullscreenFailure } from '../ui/FullscreenManag
 import { PerformanceDiagnostics, readPerformanceTestOptions } from './PerformanceDiagnostics';
 import { resolveGraphicsQuality } from './GraphicsQuality';
 import { menuRotationEnvelope, menuPreviewDepth } from '../ui/MenuPreviewFit';
-import { launchVoiceUrl } from '../audio/LaunchVoice';
+import { launchSoundtrackUrl, launchVoiceUrl } from '../audio/LaunchVoice';
 
 export class Game {
   private scene: Scene;
@@ -292,6 +292,10 @@ export class Game {
     };
     this.projectiles.onPlayerHit = (damage, position, normal) => this.damage(damage, position, normal);
     this.hud.show('menu');
+    // Try autoplay as soon as the menu is ready. Browsers that block it keep
+    // the decoded source pending; the stable HUD gesture listener retries the
+    // same AudioContext/source on the first valid interaction.
+    this.audio.activateMenu(`${import.meta.env.BASE_URL}audio/stellar-menu.mp3`);
     this.diagnostics?.mark('menuInteractive');
     this.diagnostics?.mark('sceneConstructionComplete');
     void new Promise<void>(resolve => this.scene.executeWhenReady(resolve)).then(() => this.diagnostics?.mark('sceneReadyTexturesShaders'));
@@ -500,6 +504,7 @@ export class Game {
     this.audio.leaveMenu();
     this.actualTime = 0; this.introTime = 0; this.lastSpaceRegion = 'limiar'; this.announcedSpaceRegions = new Set<SpaceRegionId>(['limiar']); this.state = 'intro'; this.hud.shieldVisibility(this.player.shieldVisible); this.hud.show('intro'); this.input.setEnabled(false); this.audio.start();
     this.audio.playLaunchVoice(launchVoiceUrl(import.meta.env.BASE_URL, getLocale(), location.search));
+    this.audio.playLaunchSoundtrack(launchSoundtrackUrl(import.meta.env.BASE_URL));
     this.camera.position.set(0, 7, -25); this.camera.upVector = Vector3.Up(); this.camera.setTarget(new Vector3(0, 0, 100));
     this.sessionGeneration++;
     this.launchDeadline = performance.now() + 30000;
@@ -510,6 +515,7 @@ export class Game {
     finally { this.restartInProgress = false; }
   }
   private launch() {
+    this.audio.stopLaunchSoundtrack();
     this.launchDeadline = 0;
     this.state = 'playing'; this.hud.show('playing'); this.input.setEnabled(true);
     this.runtimeEvent('playing entered');

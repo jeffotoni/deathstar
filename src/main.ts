@@ -6,10 +6,14 @@ import { createEngine } from './core/Engine';
 import { getLocale, t } from './localization/i18n';
 import { readPerformanceTestOptions } from './core/PerformanceDiagnostics';
 import { preloadMenuMusic } from './audio/MenuMusic';
+import { launchSoundtrackUrl, preloadLaunchSoundtrack } from './audio/LaunchVoice';
 
 // Fetch alongside boot; playback still requires the player's permitted gesture.
 void preloadMenuMusic(`${import.meta.env.BASE_URL}audio/stellar-menu.mp3`).catch(error => {
   console.warn('[MenuMusic preload]', error);
+});
+void preloadLaunchSoundtrack(launchSoundtrackUrl(import.meta.env.BASE_URL)).catch(error => {
+  console.warn('[MissionLaunch soundtrack preload]', error);
 });
 
 const canvas = document.querySelector<HTMLCanvasElement>('#game')!;
