@@ -120,6 +120,9 @@ export class HUD {
     this.root.addEventListener('touchstart', audioGesture, true);
     this.root.addEventListener('pointerup', audioGesture, true);
     this.root.addEventListener('touchend', audioGesture, true);
+    window.addEventListener('keydown', event => {
+      if (this.currentScreen === 'menu' && !event.repeat && !event.ctrlKey && !event.metaKey && !event.altKey) this.onAudioGesture(event);
+    }, true);
     window.addEventListener('orientationchange', () => this.dismissOrientationHint());
     window.visualViewport?.addEventListener('resize', () => {
       if (!this.isPortraitTouch()) this.dismissOrientationHint();
