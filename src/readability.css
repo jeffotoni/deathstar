@@ -2985,6 +2985,16 @@ body {
   -webkit-touch-callout: none;
 }
 
+/* iOS may hit-test the icon/label inside LASER instead of the button. Keep
+   the gesture policy explicit on every descendant without affecting menus. */
+#ui.touch-enabled.in-flight #touch-fire,
+#ui.touch-enabled.in-flight #touch-fire * {
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+
 #ui.touch-enabled.in-flight .touch-joystick {
   left: max(20px, env(safe-area-inset-left));
   bottom: calc(22px + env(safe-area-inset-bottom));
