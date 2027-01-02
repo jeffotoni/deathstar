@@ -1,0 +1,360 @@
+/* Stellar Command UI V1: the five approved command actions only. The SVG is
+   decorative and never participates in hit testing or navigation. */
+#ui .stellar-command-action {
+  --stellar-command-shape: polygon(3.2% 0, 94% 0, 100% 18%, 100% 82%, 94% 100%, 3.2% 100%, 0 82%, 0 18%);
+  --stellar-command-speed: 8.6s;
+  --stellar-command-delay: 0s;
+  position: relative;
+  isolation: isolate;
+  overflow: visible;
+  border: 0;
+  border-radius: 0;
+  clip-path: var(--stellar-command-shape);
+  background: transparent;
+  box-shadow: none;
+  transition: transform 180ms ease, filter 220ms ease;
+}
+
+#ui .stellar-command-action--primary {
+  --stellar-command-speed: 5.2s;
+  --stellar-command-delay: -1.2s;
+  color: #e8f7ff;
+  filter: drop-shadow(0 0 7px rgba(118, 228, 247, .22)) drop-shadow(0 8px 14px rgba(0, 0, 0, .3));
+}
+
+#ui .stellar-command-action--secondary {
+  color: #dceff7;
+  filter: drop-shadow(0 0 4px rgba(118, 228, 247, .13)) drop-shadow(0 7px 12px rgba(0, 0, 0, .28));
+}
+
+#ui .stellar-command-action::before,
+#ui .stellar-command-action::after {
+  content: '';
+  position: absolute;
+  pointer-events: none;
+  clip-path: var(--stellar-command-shape);
+}
+
+#ui .stellar-command-action::before {
+  z-index: 0;
+  inset: 0;
+  background: linear-gradient(145deg, rgba(118, 228, 247, .58), rgba(35, 107, 128, .72) 24%, rgba(7, 19, 31, .98) 78%);
+  box-shadow: inset 0 0 0 1px rgba(225, 252, 255, .26);
+}
+
+#ui .stellar-command-action::after {
+  z-index: 0;
+  inset: 3px;
+  background: linear-gradient(155deg, rgba(18, 53, 72, .96), rgba(7, 19, 31, .98) 72%);
+  box-shadow: inset 0 1px 0 rgba(232, 247, 255, .18), inset 0 -4px 0 rgba(0, 7, 15, .3);
+}
+
+#ui .stellar-command-action--primary::before {
+  background: linear-gradient(145deg, rgba(225, 252, 255, .9), rgba(118, 228, 247, .82) 22%, rgba(35, 107, 128, .8) 42%, rgba(7, 19, 31, .98) 80%);
+  box-shadow: inset 0 0 0 1px rgba(225, 252, 255, .42), 0 0 12px rgba(118, 228, 247, .18);
+}
+
+#ui .stellar-command-action--primary::after {
+  inset: 4px;
+  background: linear-gradient(155deg, rgba(24, 68, 88, .98), rgba(7, 19, 31, .98) 72%);
+  box-shadow: inset 0 2px 0 rgba(232, 247, 255, .2), inset 0 -5px 0 rgba(0, 7, 15, .32);
+}
+
+#ui .stellar-command-action > :not(.stellar-command-energy) {
+  position: relative;
+  z-index: 3;
+}
+
+#ui .stellar-command-action .stellar-command-energy {
+  position: absolute;
+  z-index: 2;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  pointer-events: none;
+}
+
+/* The direct-child contract prevents the SVG from becoming a flex item inside
+   the SETTINGS summary. Its containing box must be the complete button, not
+   the remaining inline content width. */
+#ui .stellar-command-action > .stellar-command-energy {
+  position: absolute;
+  inset: 0;
+}
+
+/* The legacy SETTINGS summary stacks every direct child as relative. Keep
+   this higher-specificity correction local to its decorative SVG so the
+   energy path always spans the complete responsive button. */
+#ui > .cinematic-menu .cinematic-menu__settings > summary > .stellar-command-energy {
+  position: absolute;
+  z-index: 2;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  aspect-ratio: unset;
+  min-width: 0;
+  min-height: 0;
+}
+
+/* Pause's legacy child stacking rule also matches decorative SVG children.
+   Keep only these two SVGs out of the flex layout and anchored to the full
+   action box, preventing the former internal rectangle artifact. */
+#ui.in-flight.pause-open #pause :is(#resume, #pause-help) > .stellar-command-energy {
+  position: absolute;
+  z-index: 2;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  aspect-ratio: unset;
+  min-width: 0;
+  min-height: 0;
+}
+
+#ui .stellar-command-action .stellar-command-energy path {
+  fill: none;
+  vector-effect: non-scaling-stroke;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+  pointer-events: none;
+}
+
+#ui .stellar-command-action .stellar-command-energy__base {
+  stroke: rgba(118, 228, 247, .3);
+  stroke-width: 1;
+}
+
+#ui .stellar-command-action .stellar-command-energy__tail,
+#ui .stellar-command-action .stellar-command-energy__core {
+  stroke-dashoffset: 0;
+  animation: stellar-command-energy-run var(--stellar-command-speed) linear infinite;
+  animation-delay: var(--stellar-command-delay);
+}
+
+#ui .stellar-command-action .stellar-command-energy__tail {
+  stroke: rgba(118, 228, 247, .62);
+  stroke-width: 2.1;
+  stroke-dasharray: 92 908;
+  filter: drop-shadow(0 0 3px rgba(118, 228, 247, .7));
+}
+
+#ui .stellar-command-action .stellar-command-energy__core {
+  stroke: #e1fcff;
+  stroke-width: 1.2;
+  stroke-dasharray: 18 982;
+  filter: drop-shadow(0 0 4px rgba(225, 252, 255, .92));
+}
+
+#ui .stellar-command-action--primary .stellar-command-energy__tail { stroke: rgba(118, 228, 247, .82); }
+#ui .stellar-command-action--primary .stellar-command-energy__core { stroke: #e8ffff; }
+#ui .stellar-command-action--secondary { --stellar-command-delay: -5.1s; }
+#ui .stellar-command-action--settings { --stellar-command-delay: -2.8s; }
+
+@keyframes stellar-command-energy-run {
+  from { stroke-dashoffset: 0; }
+  to { stroke-dashoffset: -1000; }
+}
+
+@media (hover: hover) and (pointer: fine) {
+  #ui .stellar-command-action:hover {
+    filter: drop-shadow(0 0 10px rgba(118, 228, 247, .4)) drop-shadow(0 9px 15px rgba(0, 0, 0, .34));
+  }
+  #ui .stellar-command-action:hover .stellar-command-energy__tail {
+    stroke: rgba(118, 228, 247, .92);
+    filter: drop-shadow(0 0 5px rgba(118, 228, 247, .9));
+  }
+  #ui .stellar-command-action:hover .stellar-command-energy__core {
+    stroke: #ffffff;
+    filter: drop-shadow(0 0 6px rgba(225, 252, 255, 1));
+  }
+}
+
+#ui .stellar-command-action:active {
+  transform: scale(.982);
+  filter: drop-shadow(0 0 12px rgba(118, 228, 247, .5)) drop-shadow(0 4px 8px rgba(0, 0, 0, .35));
+}
+
+#ui .stellar-command-action:focus-visible {
+  outline: 2px solid #e1fcff;
+  outline-offset: 4px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #ui .stellar-command-action .stellar-command-energy__tail,
+  #ui .stellar-command-action .stellar-command-energy__core { animation: none; }
+  #ui .stellar-command-action .stellar-command-energy__tail { stroke-dasharray: none; opacity: .42; }
+  #ui .stellar-command-action .stellar-command-energy__core { stroke-dasharray: none; opacity: .8; }
+  #ui .stellar-command-action { transition: none; }
+}
+
+/* Pause energy is dormant while the overlay is hidden and runs only while the
+   pause screen is visible. The main-menu actions keep their existing timing. */
+#ui .stellar-command-pause-action .stellar-command-energy__tail,
+#ui .stellar-command-pause-action .stellar-command-energy__core { animation-play-state: paused; }
+#ui.in-flight.pause-open #pause .stellar-command-pause-action .stellar-command-energy__tail,
+#ui.in-flight.pause-open #pause .stellar-command-pause-action .stellar-command-energy__core { animation-play-state: running; }
+
+/* Historical interaction rules use !important for the pause controls. These
+   local overrides keep the approved command face and energy feedback intact. */
+@media (hover: hover) and (pointer: fine) {
+  #ui.in-flight.pause-open #pause .stellar-command-pause-action:hover {
+    border: 0 !important;
+    box-shadow: none !important;
+    filter: drop-shadow(0 0 10px rgba(118, 228, 247, .4)) drop-shadow(0 9px 15px rgba(0, 0, 0, .34)) !important;
+  }
+  #ui.in-flight.pause-open #pause .stellar-command-pause-action:hover::before {
+    background: linear-gradient(145deg, rgba(225, 252, 255, .92), rgba(118, 228, 247, .86) 22%, rgba(35, 107, 128, .82) 42%, rgba(7, 19, 31, .98) 80%) !important;
+    box-shadow: inset 0 0 0 1px rgba(225, 252, 255, .52), 0 0 12px rgba(118, 228, 247, .24) !important;
+  }
+  #ui.in-flight.pause-open #pause .stellar-command-pause-action:hover::after {
+    background: linear-gradient(155deg, rgba(42, 103, 126, .98), rgba(7, 19, 31, .98) 72%) !important;
+    box-shadow: inset 0 2px 0 rgba(232, 247, 255, .28), inset 0 -5px 0 rgba(0, 7, 15, .32) !important;
+  }
+}
+
+#ui.in-flight.pause-open #pause .stellar-command-pause-action:active {
+  border: 0 !important;
+  box-shadow: none !important;
+  transform: scale(.982) !important;
+  filter: drop-shadow(0 0 12px rgba(118, 228, 247, .5)) drop-shadow(0 4px 8px rgba(0, 0, 0, .35)) !important;
+}
+
+#ui.in-flight.pause-open #pause .stellar-command-pause-action:focus-visible {
+  outline: 2px solid #e1fcff !important;
+  outline-offset: 4px !important;
+}
+
+/* Recovery controls intentionally use a static command surface. This panel
+   must remain usable when Babylon/WebGL is unavailable, so it has no animated
+   SVG energy layer, renderer dependency, timer, or heavy filter. */
+#runtime-recovery .stellar-command-recovery-action {
+  --recovery-edge: #76e4f7;
+  --recovery-face: linear-gradient(145deg, rgba(18, 53, 72, .98), rgba(7, 19, 31, .98));
+  --recovery-rim: linear-gradient(145deg, rgba(225, 252, 255, .8), rgba(118, 228, 247, .62) 24%, rgba(35, 107, 128, .8) 72%, rgba(7, 19, 31, .98));
+  --recovery-halo: rgba(118, 228, 247, .28);
+  position: relative;
+  isolation: isolate;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-width: 176px;
+  min-height: 44px;
+  margin: 4px;
+  padding: 10px 16px;
+  box-sizing: border-box;
+  overflow: hidden;
+  border: 0;
+  border-radius: 0;
+  clip-path: polygon(3.5% 0, 94% 0, 100% 18%, 100% 82%, 94% 100%, 3.5% 100%, 0 82%, 0 18%);
+  color: #e8f7ff;
+  background: transparent;
+  box-shadow: none;
+  font: 700 12px/1.1 var(--ui-font, system-ui, sans-serif);
+  letter-spacing: .06em;
+  text-transform: uppercase;
+  touch-action: manipulation;
+  transition: color 160ms ease, filter 160ms ease, transform 120ms ease;
+}
+
+#runtime-recovery .stellar-command-recovery-action::before,
+#runtime-recovery .stellar-command-recovery-action::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  clip-path: inherit;
+}
+
+#runtime-recovery .stellar-command-recovery-action::before {
+  z-index: -2;
+  background: var(--recovery-rim);
+  box-shadow: inset 0 0 0 1px rgba(225, 252, 255, .35);
+}
+
+#runtime-recovery .stellar-command-recovery-action::after {
+  z-index: -1;
+  inset: 2px;
+  background: var(--recovery-face);
+  box-shadow: inset 0 1px 0 rgba(232, 247, 255, .16), inset 0 -3px 0 rgba(0, 7, 15, .34);
+}
+
+#runtime-recovery .stellar-command-recovery-action--secondary {
+  --recovery-edge: #e3b86e;
+  --recovery-face: linear-gradient(145deg, rgba(57, 48, 35, .98), rgba(19, 22, 28, .98));
+  --recovery-rim: linear-gradient(145deg, rgba(255, 224, 157, .72), rgba(217, 173, 101, .58) 26%, rgba(104, 76, 40, .78) 72%, rgba(15, 18, 24, .98));
+  --recovery-halo: rgba(227, 184, 110, .25);
+  color: #fff1d2;
+}
+
+#runtime-recovery .stellar-command-recovery-icon {
+  position: relative;
+  z-index: 1;
+  display: inline-grid;
+  place-items: center;
+  width: 18px;
+  height: 18px;
+  flex: 0 0 18px;
+  color: var(--recovery-edge);
+  font-size: 19px;
+  line-height: 1;
+}
+
+#runtime-recovery .stellar-command-recovery-action:not(:disabled):focus-visible {
+  color: #fff;
+  filter: drop-shadow(0 0 8px var(--recovery-halo));
+}
+
+#runtime-recovery .stellar-command-recovery-action:not(:disabled):focus-visible::before {
+  box-shadow: inset 0 0 0 1px var(--recovery-edge), 0 0 8px var(--recovery-halo);
+}
+
+#runtime-recovery .stellar-command-recovery-action:not(:disabled):active {
+  transform: scale(.985);
+  filter: drop-shadow(0 0 9px var(--recovery-halo));
+}
+
+#runtime-recovery .stellar-command-recovery-action:focus-visible {
+  outline: 2px solid var(--recovery-edge);
+  outline-offset: 2px;
+}
+
+#runtime-recovery .stellar-command-recovery-action:disabled,
+#runtime-recovery .stellar-command-recovery-action[aria-disabled="true"] {
+  cursor: not-allowed;
+  opacity: .52;
+  filter: saturate(.55);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  #runtime-recovery .stellar-command-recovery-action:not(:disabled):hover {
+    color: #fff;
+    filter: drop-shadow(0 0 8px var(--recovery-halo));
+  }
+
+  #runtime-recovery .stellar-command-recovery-action:not(:disabled):hover::before {
+    box-shadow: inset 0 0 0 1px var(--recovery-edge), 0 0 8px var(--recovery-halo);
+  }
+}
+
+@media (max-width: 520px) {
+  #runtime-recovery .stellar-command-recovery-action {
+    min-width: 0;
+    width: calc(50% - 12px);
+    padding-inline: 10px;
+    letter-spacing: .035em;
+  }
+}
+
+@media (max-width: 370px) {
+  #runtime-recovery .stellar-command-recovery-action {
+    display: flex;
+    width: calc(100% - 8px);
+    margin-inline: 4px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #runtime-recovery .stellar-command-recovery-action { transition: none; }
+}
+

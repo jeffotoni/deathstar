@@ -977,9 +977,21 @@ export class Game {
     panel.id = 'runtime-recovery'; panel.className = 'runtime-recovery';
     panel.setAttribute('role', 'alert');
     const message = document.createElement('p'); message.textContent = t('runtime.failure');
-    const retry = document.createElement('button'); retry.textContent = t('runtime.retry');
+    const retry = document.createElement('button');
+    retry.className = 'stellar-command-recovery-action stellar-command-recovery-action--primary';
+    const retryIcon = document.createElement('span');
+    retryIcon.className = 'stellar-command-recovery-icon';
+    retryIcon.setAttribute('aria-hidden', 'true');
+    retryIcon.textContent = '↻';
+    retry.append(retryIcon, document.createTextNode(t('runtime.retry')));
     retry.onclick = () => { if (!this.rendererLost) this.start(this.progression.fast); };
-    const reload = document.createElement('button'); reload.textContent = t('runtime.reload');
+    const reload = document.createElement('button');
+    reload.className = 'stellar-command-recovery-action stellar-command-recovery-action--secondary';
+    const reloadIcon = document.createElement('span');
+    reloadIcon.className = 'stellar-command-recovery-icon';
+    reloadIcon.setAttribute('aria-hidden', 'true');
+    reloadIcon.textContent = '⟳';
+    reload.append(reloadIcon, document.createTextNode(t('runtime.reload')));
     reload.onclick = () => location.reload();
     panel.append(message, retry, reload); document.body.append(panel);
   }
