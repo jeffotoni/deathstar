@@ -2,6 +2,7 @@ import './style.css';
 import './readability.css';
 import './interaction.css';
 import './menu-polish.css';
+import './stellar-command-ui.css';
 import { createEngine } from './core/Engine';
 import { getLocale, t } from './localization/i18n';
 import { readPerformanceTestOptions } from './core/PerformanceDiagnostics';
